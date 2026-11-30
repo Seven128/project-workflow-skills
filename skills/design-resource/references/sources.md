@@ -1,0 +1,96 @@
+# 能力来源、适用边界与许可
+
+这里记录原始方法、阅读范围和取舍。外部目录、技能和文章提供线索，进入经验层的内容按[经验收录条件](design-method.md#参考留存与经验积累)筛选。
+
+| 来源 | 使用方式 | 明确不继承 |
+| --- | --- | --- |
+| [Anthropic frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | 原文随插件保留在 `upstream/frontend-design/guide.md`；主题驱动的视觉方向、排版与实际画面修订 | 通用审美偏好不能覆盖已采用系统/产品范围 |
+| [LucasSantana-Dev frontend-reference-hunt](https://github.com/LucasSantana-Dev/frontend-reference-hunt) | 原文及 2 份参考随插件保留；真实参考、借鉴/避开与跨方向比较 | 固定数量、硬编码 `.claude` 目录、全局风格禁令、自动写记忆 |
+| [Emil skills](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills) | animate/choreograph/gestures 的触发、连续、编排与直接操控方法已适配进 `motion.md` | 固定曲线/频率硬门槛、禁止用户所需探索、强制录屏逐帧、将 Web 依赖硬套到非 Web 目标平台 |
+| [Motion Prompt](https://github.com/showheyohtaki/motion-prompt/tree/683ecca0548a1754ada141d10dc3a009d4c59bef) | `upstream/motion-prompt`：guide、porting、单文件 CLI 与 MIT 许可；按需搜索/取代码/kit | 强制用户挑选、视频优先、整库复制、自动循环即交互 |
+| [Motion](https://github.com/motiondivision/motion) 及 [AI kit](https://github.com/motiondivision/ai-kit/tree/1e424943582cbbdb6e3f410687e39f96451447bb/plugins/motion) | Web 原型需要时核官方文档/API；免费库可实现弹簧与编排 | 自动安装 MCP、付费 Motion+ 组件/源码、默认性能审计 |
+| [Google Labs stitch-skills](https://github.com/google-labs-code/stitch-skills) | 吸收细化/探索/重构、针对性编辑、设计系统与内容分离、源码提取语义 | 强制 Stitch、将去脚本快照当交互稿、重复远端镜像 |
+| [Impeccable](https://github.com/pbakaus/impeccable/tree/d41d9860b0094dcb68030657da63461212835aaa) | 借鉴从主题/文化语境寻找不同视觉方向、保产品事实、查看真实结果 | 固定七候选/随机分配方向、额外二进制/hook/PRODUCT.md/页面 brief 体系 |
+| [Taste](https://github.com/Leonxlnx/taste-skill/tree/f6b76575f949707b4e3c37cd86cb44b0b98643e8)、[Elaya](https://github.com/elayadesign/ai-design-skills/tree/456d9e0d3e2d84c748bb143c6ca3d90c4516213) | 主题素材、图文关系、完整状态作为可参考思想 | 每屏固定高度、强制标签揭示、禁用大量字体/布局、广告页结构泛化到产品 UI |
+
+前两个并非都来自 Anthropic：Frontend Design 来自 Anthropic，Reference Hunt 来自 LucasSantana-Dev。保留原有两个技能的实际内容，不把来源混称。
+
+## 专业方法与模式依据
+
+以下为已核读正文的公开专业指南，提供问题框定、模式选择及结果观察依据。`design-method`、`patterns`、`visual-language`、`color-systems` 与 `motion` 中的判断方法是综合转述和通用适配；不是唯一的“专家流程”，也不使来源中的平台规则自动成为具体项目要求。
+
+| 来源 | 吸收的判断方法 | 未直接采用的部分 |
+| --- | --- | --- |
+| [Design Council：Framework for Innovation](https://www.designcouncil.org.uk/resources/framework-for-innovation/) | 分清对问题的探索和对解法的探索，发散与收敛可回返 | 固定阶段交付、每次重开研究 |
+| [IBM：Enterprise Design Thinking](https://www.ibm.com/training/enterprise-design-thinking/framework) | 用户结果区别于功能清单；观察、反思、制作形成反馈 | 企业工作坊、角色制度、指标套餐 |
+| [NN/g：10 Usability Heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) | 从反馈、熟悉概念、控制/恢复和一致性定位问题 | 启发式总分、把专家推断当真实用户证据 |
+| [GOV.UK：Patterns](https://design-system.service.gov.uk/patterns/)、[Accordion](https://design-system.service.gov.uk/components/accordion/)、[Details](https://design-system.service.gov.uk/components/details/) | 模式按用户任务组织；折叠、tab、内联展示有不同条件和隐藏成本 | 政府网站外观、固定服务步骤、额外研究门槛 |
+| [Apple HIG：Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)、[Motion](https://developer.apple.com/design/human-interface-guidelines/motion) | 保留任务上下文、区分模态与非模态、清楚反馈与可中断运动 | 将 Apple 原生 API/手势直接套到非 Apple 平台 |
+| [Material Components：Motion](https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md) | 同元素/容器变换、共享轴、淡出后淡入按关系选择；运动参数也有语义 | Android 专属实现与品牌参数；文档示例不证明目标项目运行能力 |
+| [Carbon：Motion](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview) | 从信息/任务到运动作用，效率和表现按场景协调 | 固定时长/曲线、IBM 品牌风格与额外专项范围 |
+
+另核 [Impeccable Operate](https://github.com/pbakaus/impeccable/blob/main/skill/reference/operate.md) 与 [Critique](https://github.com/pbakaus/impeccable/blob/main/skill/reference/critique.md)：任务界面重视熟悉性，修改建议联系具体用户影响；不引入固定字号/时长、自动检测、评分、人设矩阵或远端上传。专业文档仅作选择依据，图示/字体/样例的生产使用权须另核；详细规范和 API 仅在任务需要时查当前官方源。
+
+## Design Engineer Notes 与参考库
+
+按问题使用的外部参考入口归 [reference-routing.md](reference-routing.md)。已吸收的审美判断与交互细节来源包括：
+
+- **Denotes 审美判断 01–07 课**：[判断依据](https://denotes.dev/learn/judgment-01)、[从目标推导](https://denotes.dev/learn/judgment-02)、[内容组织](https://denotes.dev/learn/judgment-03)、[视觉品质与产品特点](https://denotes.dev/learn/judgment-04)、[《说不出哪里不对，是因为缺词》](https://denotes.dev/learn/judgment-05)、[《靠眼睛判断的活，留给自己》](https://denotes.dev/learn/judgment-06)（规则可验项与靠眼拍板项分工、4 步视觉修正闭环、异形标志视觉等重校准）、[《好用的交互，都满足这四条》](https://denotes.dev/learn/judgment-07)（任务起止闭环、反馈重量匹配、按代价分层退路、犹豫时就地递话、两遍走查法）。
+- **[Topinspo Design Vocabulary](https://www.topinspo.design/vocabulary)**：吸收按肉眼症状（`Cramped / No focus / Muddy / Stiff`）反查设计词汇的诊断框架，以及同心圆角、减少嵌套卡片、留白代分割线、发丝描边、多层阴影、Scrim、边缘渐隐、平衡断行、中间截断、Inline Code、`Switch vs. Checkbox`、来源感知与退场动效及按需 AI UI 模式；**不继承**示例里写死的具体色值或像素参数。
+- **[Notion《审美提升工作流》](https://app.notion.com/p/ianneo/369e091a785680918a0ad7a712848405)**：吸收“骨架（信任/不乱）+ 皮囊（统一/出彩）”双层锚定与拆解视角、参考取材三分法（体验模式 / 项目调性 / 视觉表达）及高质外部参考源；**不继承**人类日常刷图训练习惯、临摹流程、“绝不用 `#000` / 间距必须 4px 倍数”等个人绝对数值规定。
+
+资源是作者的课程、策展或实例来源，不作为统一设计规范，不复制付费材料、参考作品或个人数据。
+
+## Topinspo 设计技能
+
+从 [Topinspo Design Skills 目录](https://www.topinspo.design/skills) 筛选吸收的通用增量：
+
+| 用在什么判断上 | 具体取舍 | 对应原文 |
+| --- | --- | --- |
+| 分析点错的原因 | 区分想对却按错、按对却预期了另一种结果。前者看操控，后者看用户如何理解动作和结果。 | [design-everyday-things](https://github.com/wondelai/skills/blob/c5265583b1a9740f06831e1d3e89b35bba3eb430/design-everyday-things/SKILL.md) · [Don Norman 说明](https://jnd.org/preface-design-of-everyday-things-revised-edition/) |
+| 窄容器与真实内容 | 用容易混淆的长名称、允许缺省的值暴露布局冲突，由内容开始放不下的位置决定重排。 | [break-ui](https://github.com/emilkowalski/skills/blob/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/break-ui/SKILL.md) · [better-layout](https://github.com/jakubkrehel/skills/blob/672ae44ace6aaed65b86cbb1e2fd6fbea0e79578/skills/better-layout/SKILL.md) |
+| 变化读数 | 对需比较或持续变化的数字，检查字形宽度、位数和符号怎样影响相邻内容位置。 | [better-typography](https://github.com/jakubkrehel/skills/blob/672ae44ace6aaed65b86cbb1e2fd6fbea0e79578/skills/better-typography/SKILL.md) |
+| 数据配色和透明叠加 | 连续色阶突变会夸大局部差异；以 ColorBrewer 核对类别/顺序/发散色标条件，核对透明前景与亮暗实际背景合成。 | [color-expert](https://github.com/meodai/skill.color-expert/blob/5bf7c7704d56bccc6aeea38c36bcf449abe56a6c/SKILL.md) · [ColorBrewer](https://colorbrewer2.org/learnmore/schemes_full.html) · [better-colors](https://github.com/jakubkrehel/skills/blob/672ae44ace6aaed65b86cbb1e2fd6fbea0e79578/skills/better-colors/SKILL.md) |
+| 多元素动效 | 按主次和参照分配变化；同义动作可延续同一风格，节奏随尺寸调整。 | [Carbon 动效编排](https://www.carbondesignsystem.com/building-blocks/foundations/motion/choreography) · [motion-art-direction](https://github.com/iart-ai/motion-design-skills/blob/b85e50c4cef5ff17aa2187a10d49d2dae9226c74/skills/motion-art-direction/SKILL.md) |
+| 同组图标的视觉重量 | 以同尺寸视觉重量为判断依据，兼顾过密线条；修形幅度随使用尺寸和图标家族决定。 | [IBM 图标设计](https://www.ibm.com/design/language/iconography/ui-icons/design/) · [icon-set-generator](https://github.com/jezweb/claude-skills/blob/1260fa7439b36b18dbf16648ccc7fb44783f6c23/plugins/design-assets/skills/icon-set-generator/SKILL.md) |
+
+## 设计师与开源方法的增量
+
+下列只保留对后续设计选择有用的机制增量；热门程度、指令完整和开源许可均不证明设计质量。
+
+| 一手来源 | 吸收的机制 | 不直接继承 |
+| --- | --- | --- |
+| [Rauno：Invisible Details of Interaction Design](https://rauno.me/craft/interaction-design)；[Emil：Great Animations](https://emilkowal.ski/ui/great-animations) | 反馈起点与提交时机分开，按可逆性/明确意图选动作时机，考虑触点遮挡、熟悉隐喻和使用频率 | 固定频率/时长阈值、录像逐帧、把单一平台细节硬套到其他平台 |
+| [Jakub：explain-interface](https://github.com/jakubkrehel/skills/blob/main/skills/explain-interface/SKILL.md)、[variant](https://github.com/jakubkrehel/skills/blob/main/skills/variant/SKILL.md)、[state-machine](https://github.com/jakubkrehel/skills/blob/main/skills/state-machine/SKILL.md) | 从数值读出走到感知机制；明确比较问题；在实际内容、周边和适用状态中看候选 | 固定三候选、禁止主动推荐、临时生产路由/测试工作台、每次遍历全部状态 |
+| [Interface Design](https://github.com/Dammyjay93/interface-design/blob/main/.claude/skills/interface-design/SKILL.md)；[Impeccable](https://github.com/pbakaus/impeccable/blob/main/skill/SKILL.src.md) | 按具体使用片段而非行业标签判断任务、密度和表达；主题取材与共享系统延续已有方法 | 每组件强制表格、固定色彩/字级/深度规则、以独特性压过熟悉控件 |
+| [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/main/.claude/skills/ui-ux-pro-max/SKILL.md) | 按任务结果/问题域组织知识检索，核命中对象与适用平台 | 关键词命中等同推理、按行业自动选配色、新建 MASTER.md、跨平台照搬框架规则 |
+| [OpenDesign](https://github.com/nexu-io/open-design) | 绑定已有系统、只补重要缺口；拆分参考中保留的关系、要改的内容及不可复制项 | 闭合风格词表/硬编码默认、固定文件包/阶段/评分、HTML 固定载体 |
+| [gstack design-consultation](https://github.com/garrytan/gstack/blob/main/design-consultation/SKILL.md.tmpl) | 分开成熟约定、流行表达与本产品有依据的偏离；给有理由的建议 | 强制固定竞品数、外部代理审批、字体禁令、自动写记忆 |
+| [Anthony Hobday：Notes on visual design](https://anthonyhobday.com/blog/20260411)；[Linear：A calmer interface](https://linear.app/now/behind-the-latest-design-refresh) | 分别考虑结构秩序和表现个性；信息量与视觉竞争分开，结构退后、任务内容领先 | 个人审美当普适事实、复制 Linear 尺寸/色调、每个项目建调色器 |
+
+## 光学间距与原则到方案
+
+- [Material Components 按钮样式](https://github.com/material-components/material-components-android/blob/master/lib/java/com/google/android/material/button/res/values/styles.xml)：`Widget.Material3.Button.Icon` 按图标位置调整留白以取得视觉平衡，后置图标对应调整另一侧。
+- [Adobe Spectrum：Using icons](https://spectrum.adobe.com/foundations/icons-and-illustrations/using-icons)：区分图标画布与实际图形、预留安全空间，并按所用字体调整图标与文字垂直位置。
+- [NN/g 启发式](https://www.nngroup.com/articles/ten-usability-heuristics/)：原则、模式与实际观察相互校准，不能只靠推演证明方案有效。
+
+## 抽象设计逻辑与经验的重新组织
+
+经验层解释条件下“做什么、达到什么效果、为什么有效、怎样做”；抽象逻辑层（[design-reasoning.md](design-reasoning.md)）指导“为达成产品或风格美感目的，沿哪些思路展开”，综合自 Denotes、NN/g、Impeccable（[Shape](https://github.com/pbakaus/impeccable/blob/main/skill/reference/shape.md)、[New visual work](https://github.com/pbakaus/impeccable/blob/main/skill/reference/new-work-world.md)）、Anthony Hobday、Linear、[Don Norman：Affordances and Design](https://jnd.org/affordances-and-design/)、[Apple：Designing Fluid Interfaces](https://developer.apple.com/videos/play/wwdc2018/803/)、Jakub 与 OpenDesign。思考方向按当前目的使用，持续接受经验和反例修正。
+
+## 界面配色逻辑与场景体系
+
+[色彩上层逻辑](design-reasoning.md#用色彩建立秩序情绪与焦点)与 13 套场景化经验架构（[color-systems.md](color-systems.md)）综合自：
+
+| 来源类别 | 吸收的机制与架构 | 明确不继承 |
+| --- | --- | --- |
+| 经典色彩理论与感知模型：Josef Albers、Johannes Itten（7 对比）、小林重顺 Color Image Scale、日本色研 PCCS、OKLCH / CIELAB / APCA | 色彩相对论、面积与冷暖/纯度/同时对比、冷暖×软硬情绪象限、PCCS 同色调跨色相调和、感知明度与极性/字重对比度 | 把心理象限当文化绝对规律，或以数学对比度替代真实画面核查 |
+| 现代设计系统与工程实践：Radix Colors（12 阶）、Linear（LCH Base/Accent/Contrast）、Material 3（HCT 5 级容器）、Stripe（CIELAB）、Apple HIG（语义色与 Vibrancy）、Refactoring UI、Erik Kennedy（Hue Shifting）、Anthony Hobday | 按角色拆色道与阶梯、暗底逐层微提亮与降饱和、带 1–5% 倾向中性色且不混冷暖、明暗色相偏移防发泥 | 照搬某套设计系统的具体色号、固定 12 阶命名或全量自动主题引擎 |
+| 真实产品与上下文参考：Airbnb、Wise、Dieter Rams/Braun、Teenage Engineering、Aesop、Headspace、Calm、Vercel、Duolingo、Spotify、Apple Weather/Maps、Notion/Figma、SkySafari/驾驶舱红光模式、[Happy Hues](https://www.happyhues.co/) | 按场景与预期目的选型（13 套架构）及对应避坑边界；上下文角色对照而非孤立色卡 | 将单一场景套路泛化为全产品通用公式，或复制品牌专属色板 |
+
+## 许可与版本
+
+- `upstream/frontend-design` 与 `upstream/frontend-reference-hunt` 为 Apache-2.0，随附各自 LICENSE；入口文件命名为 `guide.md` 以避免被宿主误扫为嵌套独立 Skill。
+- `upstream/motion-prompt` 随附 MIT 许可与单文件 CLI；CLI 检索的目录随远端更新，实际借用元素须保留其许可、编号与当次代码。
+- Emil 适配方法随附 [MIT 许可](upstream/emil/LICENSE)。Stitch/Impeccable 为 Apache-2.0，Taste/Elaya/Motion 为 MIT（未复制其工具与完整框架）。
+- Skill 与代码许可不授予参考图片、字体、音乐、品牌标志或受限示例的生产使用权。

@@ -1,0 +1,11 @@
+{
+  "name": "project-workflow-skills",
+  "displayName": "Project Workflow Skills",
+  "version": "0.1.0",
+  "description": "跨项目复用的研发全流程工作流技能套件：方案调研（solution-research）、UI/UX 设计资源（design-resource）、前期立项与唯一方案（durable-goal）、授权开发与验证闭环（development-execution）及定案交接（handoff）。",
+  "suggestedPrompts": [
+    "使用 solution-research 对比 3 套技术方案与完整成本",
+    "使用 durable-goal 建立唯一任务索引与可实施方案",
+    "使用 handoff 整理定案并生成下一轮续作提示词"
+  ]
+}

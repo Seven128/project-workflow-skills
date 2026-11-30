@@ -1,0 +1,32 @@
+{
+  "name": "project-workflow-skills",
+  "version": "0.1.0",
+  "description": "Read-only global R&D workflow skills plugin (Antigravity native plugin + cross-host CLI for Codex, Claude Code, and custom skill directories).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "wf-skills": "bin/wf-skills.mjs",
+    "project-workflow-skills": "bin/wf-skills.mjs"
+  },
+  "files": [
+    "README.md",
+    "plugin.json",
+    "bin",
+    "lib",
+    "skills"
+  ],
+  "scripts": {
+    "test": "node --test tests/installer.test.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "keywords": [
+    "antigravity",
+    "codex",
+    "claude-code",
+    "agent-skills",
+    "workflow-skills",
+    "plugin"
+  ]
+}

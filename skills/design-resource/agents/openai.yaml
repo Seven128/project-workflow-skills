@@ -1,0 +1,6 @@
+interface:
+  display_name: "UI/UX 设计专家"
+  short_description: "从产品目标和期望感受推导设计，讨论关键取舍，按需制作可操作的交互稿"
+  default_prompt: "使用 $design-resource，从我正在讨论的产品目标和期望感受出发，结合适用经验给出你的设计判断，和我讨论取舍。"
+policy:
+  allow_implicit_invocation: false
