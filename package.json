@@ -3,12 +3,22 @@
   "version": "0.1.0",
   "description": "Read-only global R&D workflow skills plugin (Antigravity native plugin + cross-host CLI for Codex, Claude Code, and custom skill directories).",
   "license": "MIT",
+  "author": "Seven128",
+  "homepage": "https://github.com/Seven128/project-workflow-skills#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Seven128/project-workflow-skills.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Seven128/project-workflow-skills/issues"
+  },
   "type": "module",
   "bin": {
     "wf-skills": "bin/wf-skills.mjs",
     "project-workflow-skills": "bin/wf-skills.mjs"
   },
   "files": [
+    "LICENSE",
     "README.md",
     "plugin.json",
     "bin",

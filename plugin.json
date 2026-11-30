@@ -2,6 +2,15 @@
   "name": "project-workflow-skills",
   "displayName": "Project Workflow Skills",
   "version": "0.1.0",
+  "author": {
+    "name": "Seven128",
+    "url": "https://github.com/Seven128"
+  },
+  "homepage": "https://github.com/Seven128/project-workflow-skills#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Seven128/project-workflow-skills"
+  },
   "description": "跨项目复用的研发全流程工作流技能套件：方案调研（solution-research）、UI/UX 设计资源（design-resource）、前期立项与唯一方案（durable-goal）、授权开发与验证闭环（development-execution）及定案交接（handoff）。",
   "suggestedPrompts": [
     "使用 solution-research 对比 3 套技术方案与完整成本",
