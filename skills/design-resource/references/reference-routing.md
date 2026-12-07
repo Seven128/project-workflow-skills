@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 画面觉得挤/平/糊/僵，想反查专业词和前后对比 | [Topinspo Design Vocabulary](https://www.topinspo.design/vocabulary) | 按 `Cramped / No focus / Muddy / Stiff / UI patterns / AI UI` 定位具体术语与交互对照；只借因果机制，不照抄示例里的固定色值或像素 |
 | 组件叫什么、近似模式有何不同、哪些系统有实例 | [The Component Gallery](https://component.gallery/) | 定位名称/别名、相关模式和系统来源，再核所选系统的当前官方指南 |
-| 真实成熟 App / 网页的流程、状态与交互细节 | [Mobbin](https://mobbin.com/discover/apps/ios/latest) · [60FPS](https://60fps.design/pro) · [SEESAW](https://www.seesaw.website) | 查特定流程（校验、空/错态、筛选、导航、动效反馈）的成熟做法，聚焦模式而非皮肤 |
+| 真实成熟 App / 网页的流程、状态与交互细节 | [Mobbin](https://mobbin.com/discover/apps/ios/latest) · [Refero](https://refero.design) · [60FPS](https://60fps.design/pro) · [SEESAW](https://www.seesaw.website) | 查特定流程（校验、空/错态、筛选、导航、动效反馈）的成熟做法，聚焦模式而非皮肤；Mobbin（移动端为主）与 Refero（Web/移动端）亦适合**用户自行拖拽截图以图找相似真实产品**后挑 1–2 张发回给 Agent |
 | 理解交互与动效为何有效，或提取案例机制 | [Rauno 交互拆解](https://rauno.me/craft/interaction-design) · [Emil 动效文章](https://emilkowal.ski/ui/great-animations) · [Jakub skills](https://github.com/jakubkrehel/skills) | 按反馈、意图、空间关系或层次机制查对应段落；区分观察与推断，不抄固定数值或测试工作台 |
 | 查特定设计问题的上游技能与课程正文 | [Topinspo Design Skills](https://www.topinspo.design/skills) · [Denotes 课程](https://denotes.dev/learn) | 先查[已吸收的方法](sources.md#topinspo-设计技能)与[课程记录](sources.md#design-engineer-notes-与参考库)；仍有缺口再核实作者最新已发布正文 |
 
@@ -29,6 +29,7 @@
 | 探索配图风格、Logo 语境或方案表达 | [Ian 的 Figma 素材库](https://www.figma.com/design/MwD2VZ8EzMRVKMCht3ylmD/?node-id=0-1) | 借鉴目标/基线、方案比较、感受词到视觉手段的表达，不把样例指标当研究证据 |
 | 查字体、OKLCH 色彩、对比度、缓动曲线或组件工艺工具 | [Topinspo Design Tools](https://www.topinspo.design/tools) · [伊恩日刊](https://iandaily.xyz/) | 按 Craft（含 OKLCH Color Picker、Color.review）/ Type / Motion / Components 定位工具，或从日刊摘要回溯原站核实真实能力 |
 
-## 迁移原则
+## 迁移原则与低成本人机分工
 
-从参考中提取与当前任务相关的关系（主次、组距、图文比例、身份连续或状态反馈），放回本项目真实内容中判断。迁移前明确三件事：**保留哪种关系、随本项目改哪些内容与条件、哪些资产/参数不能直接复制**。采用任何外部图片、字体或代码前，先核对目标平台能力与商业/开源许可。
+- **风格探索与丑稿找标杆：能自动先自动，受阻/重型主动提议**：主要用于开放风格探索、全新定调或丑稿重塑气质（固定风格小改不触发）。Pinterest 网页端无本地直传搜图入口且噪音高，Mobbin / Refero 依赖登录态，自动化以图搜图耗时高 Token 且易匹配到同样平庸的布局。因此 Agent **先自动把丑图/现状逆向拆成 4 轴（形态与任务 / 要治的毛病 / 要借的层级 / 精准英文检索词与同类标杆名）并用轻量文本检索补 2–4 个免登录公网标杆**；若判断需要登录墙以图搜相似 UI 或跨平台浏览器建完整参考板（L4 `frontend-reference-hunt`），**不静默跳过**，主动把精准检索词与 Refero / Mobbin / Topinspo 直达入口递给用户 10 秒挑回 1–2 张，或直接询问是否由 Agent 代跑免登录画廊参考板（撞登录墙即降级）。
+- **先划借/不抄边界再动稿**：从参考中提取与当前任务相关的关系（主次、组距、图文比例、身份连续或状态反馈），放回本项目真实内容中判断。迁移前明确三件事：**只借哪种关系、明确不搬哪些元素（如原图深色底、无关多级菜单或品牌皮肤）、哪些资产/参数不能直接复制**。采用任何外部图片、字体或代码前，先核对目标平台能力与商业/开源许可。

@@ -35,9 +35,10 @@
 
 按问题使用的外部参考入口归 [reference-routing.md](reference-routing.md)。已吸收的审美判断与交互细节来源包括：
 
-- **Denotes 审美判断 01–07 课**：[判断依据](https://denotes.dev/learn/judgment-01)、[从目标推导](https://denotes.dev/learn/judgment-02)、[内容组织](https://denotes.dev/learn/judgment-03)、[视觉品质与产品特点](https://denotes.dev/learn/judgment-04)、[《说不出哪里不对，是因为缺词》](https://denotes.dev/learn/judgment-05)、[《靠眼睛判断的活，留给自己》](https://denotes.dev/learn/judgment-06)（规则可验项与靠眼拍板项分工、4 步视觉修正闭环、异形标志视觉等重校准）、[《好用的交互，都满足这四条》](https://denotes.dev/learn/judgment-07)（任务起止闭环、反馈重量匹配、按代价分层退路、犹豫时就地递话、两遍走查法）。
+- **Denotes 审美判断 01–10 课**：[判断依据](https://denotes.dev/learn/judgment-01)、[从目标推导](https://denotes.dev/learn/judgment-02)、[内容组织](https://denotes.dev/learn/judgment-03)、[视觉品质与产品特点](https://denotes.dev/learn/judgment-04)、[《说不出哪里不对，是因为缺词》](https://denotes.dev/learn/judgment-05)、[《靠眼睛判断的活，留给自己》](https://denotes.dev/learn/judgment-06)（规则可验项与靠眼拍板项分工、4 步视觉修正闭环、异形标志视觉等重校准）、[《好用的交互，都满足这四条》](https://denotes.dev/learn/judgment-07)（任务起止闭环、反馈重量匹配、按代价分层退路、犹豫时就地递话、两遍走查法）、[《判断一个界面好不好，分三层看》](https://denotes.dev/learn/judgment-08)（由下往上三层评审与分层止损、断连降级/超限补救/离散微调兜底、跨页成套复用、表里一致且顶层巧思不拆底层台）、[《AI 做不对，先看你说清楚没》](https://denotes.dev/learn/judgment-09)（转为 Agent 侧机制：宽泛需求最小三前提、参考材料借/不抄边界拆解、复杂页三步分阶段自建与验一眼、脏上下文止损重锚；**不继承**面向人类用户的开新窗口/改写提示词话术教程）、[《先做能点的原型，让坏点子早点露馅》](https://denotes.dev/learn/judgment-10)（先立标准再按需探路、同切换条拉齐完成度多思路对比、用压力真内容逼出结构隐患、拍板只带采纳结论与淘汰理由进正式开发）。
 - **[Topinspo Design Vocabulary](https://www.topinspo.design/vocabulary)**：吸收按肉眼症状（`Cramped / No focus / Muddy / Stiff`）反查设计词汇的诊断框架，以及同心圆角、减少嵌套卡片、留白代分割线、发丝描边、多层阴影、Scrim、边缘渐隐、平衡断行、中间截断、Inline Code、`Switch vs. Checkbox`、来源感知与退场动效及按需 AI UI 模式；**不继承**示例里写死的具体色值或像素参数。
 - **[Notion《审美提升工作流》](https://app.notion.com/p/ianneo/369e091a785680918a0ad7a712848405)**：吸收“骨架（信任/不乱）+ 皮囊（统一/出彩）”双层锚定与拆解视角、参考取材三分法（体验模式 / 项目调性 / 视觉表达）及高质外部参考源；**不继承**人类日常刷图训练习惯、临摹流程、“绝不用 `#000` / 间距必须 4px 倍数”等个人绝对数值规定。
+- **[Notion《没开 Figma 也没写长提示词，怎么用 Gemini 4 Neon 磨出这套界面》](https://app.notion.com/p/ianneo/20-Figma-Gemini-4-Neon-42be091a7856807c8728e036f7e82799)**：吸收关键区 200% 局部放大自查、严禁靠删细节/删动效“退化性修复”、首屏选型看扩页延展性、同源续写防后页滑回平庸卡片并先查领域常识穿帮、无色线框/白模纯比构图与同源多视角素材一致、静稿稳后再补微动效；**不继承**固定开局三版、绑定单文件 HTML 或特定模型、21:9 作品集过程拼图与人类日常刷图习惯。
 
 资源是作者的课程、策展或实例来源，不作为统一设计规范，不复制付费材料、参考作品或个人数据。
 
