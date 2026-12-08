@@ -9,7 +9,6 @@
 | [Emil skills](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills) | animate/choreograph/gestures 的触发、连续、编排与直接操控方法已适配进 `motion.md` | 固定曲线/频率硬门槛、禁止用户所需探索、强制录屏逐帧、将 Web 依赖硬套到非 Web 目标平台 |
 | [Motion Prompt](https://github.com/showheyohtaki/motion-prompt/tree/683ecca0548a1754ada141d10dc3a009d4c59bef) | `upstream/motion-prompt`：guide、porting、单文件 CLI 与 MIT 许可；按需搜索/取代码/kit | 强制用户挑选、视频优先、整库复制、自动循环即交互 |
 | [Motion](https://github.com/motiondivision/motion) 及 [AI kit](https://github.com/motiondivision/ai-kit/tree/1e424943582cbbdb6e3f410687e39f96451447bb/plugins/motion) | Web 原型需要时核官方文档/API；免费库可实现弹簧与编排 | 自动安装 MCP、付费 Motion+ 组件/源码、默认性能审计 |
-| [Google Labs stitch-skills](https://github.com/google-labs-code/stitch-skills) | 吸收细化/探索/重构、针对性编辑、设计系统与内容分离、源码提取语义 | 强制 Stitch、将去脚本快照当交互稿、重复远端镜像 |
 | [Impeccable](https://github.com/pbakaus/impeccable/tree/d41d9860b0094dcb68030657da63461212835aaa) | 借鉴从主题/文化语境寻找不同视觉方向、保产品事实、查看真实结果 | 固定七候选/随机分配方向、额外二进制/hook/PRODUCT.md/页面 brief 体系 |
 | [Taste](https://github.com/Leonxlnx/taste-skill/tree/f6b76575f949707b4e3c37cd86cb44b0b98643e8)、[Elaya](https://github.com/elayadesign/ai-design-skills/tree/456d9e0d3e2d84c748bb143c6ca3d90c4516213) | 主题素材、图文关系、完整状态作为可参考思想 | 每屏固定高度、强制标签揭示、禁用大量字体/布局、广告页结构泛化到产品 UI |
 
@@ -93,5 +92,5 @@
 
 - `upstream/frontend-design` 与 `upstream/frontend-reference-hunt` 为 Apache-2.0，随附各自 LICENSE；入口文件命名为 `guide.md` 以避免被宿主误扫为嵌套独立 Skill。
 - `upstream/motion-prompt` 随附 MIT 许可与单文件 CLI；CLI 检索的目录随远端更新，实际借用元素须保留其许可、编号与当次代码。
-- Emil 适配方法随附 [MIT 许可](upstream/emil/LICENSE)。Stitch/Impeccable 为 Apache-2.0，Taste/Elaya/Motion 为 MIT（未复制其工具与完整框架）。
+- Emil 适配方法随附 [MIT 许可](upstream/emil/LICENSE)。Impeccable 为 Apache-2.0，Taste/Elaya/Motion 为 MIT（未复制其工具与完整框架）。
 - Skill 与代码许可不授予参考图片、字体、音乐、品牌标志或受限示例的生产使用权。

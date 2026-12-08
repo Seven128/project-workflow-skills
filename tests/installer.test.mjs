@@ -191,13 +191,13 @@ test("AGY plugin install locks managed files read-only, detects drift, fails clo
   assert.equal(await lstatOrNull(pluginRoot), null);
 });
 
-test("flat-skills host (Codex) coexists safely with third-party skills and fails closed on unmanaged collisions and symlinks", async (t) => {
-  const sandbox = await createTempDir("wf-skills-codex-");
+test("flat-skills host (Claude) coexists safely with third-party skills and fails closed on unmanaged collisions and symlinks", async (t) => {
+  const sandbox = await createTempDir("wf-skills-claude-");
   t.after(async () => cleanupTempDir(sandbox));
 
-  const codexHome = path.join(sandbox, "codex-home");
-  const skillsRoot = path.join(codexHome, "skills");
-  const env = { CODEX_HOME: codexHome };
+  const claudeHome = path.join(sandbox, "claude-home");
+  const skillsRoot = path.join(claudeHome, "skills");
+  const env = { CLAUDE_HOME: claudeHome };
 
   // Pre-existing unrelated third-party skill
   const thirdPartyDir = path.join(skillsRoot, "playwright");
@@ -210,22 +210,22 @@ test("flat-skills host (Codex) coexists safely with third-party skills and fails
   await writeFile(path.join(unmanagedDir, "SKILL.md"), "# User custom durable-goal\n", "utf8");
 
   // 1. Subset install of non-colliding skills succeeds and never touches third-party or unmanaged skills
-  const subsetInstall = runCli(["install", "handoff", "solution-research", "--host", "codex", "--json"], env);
+  const subsetInstall = runCli(["install", "handoff", "solution-research", "--host", "claude", "--json"], env);
   assert.equal(subsetInstall.status, 0, subsetInstall.stderr);
   assert.equal(await readFile(path.join(thirdPartyDir, "SKILL.md"), "utf8"), "# Third-party skill\n");
 
   // 2. Install colliding with unmanaged durable-goal fails closed without --reset
-  const collideInstall = runCli(["install", "durable-goal", "--host", "codex"], env);
+  const collideInstall = runCli(["install", "durable-goal", "--host", "claude"], env);
   assert.equal(collideInstall.status, 1);
   assert.match(collideInstall.stderr, /skill_already_exists_unmanaged/);
   assert.equal(await readFile(path.join(unmanagedDir, "SKILL.md"), "utf8"), "# User custom durable-goal\n");
 
   // 3. Update & uninstall ALWAYS fail closed on unmanaged directory (even with --reset)
-  const collideUpdate = runCli(["update", "durable-goal", "--host", "codex", "--reset"], env);
+  const collideUpdate = runCli(["update", "durable-goal", "--host", "claude", "--reset"], env);
   assert.equal(collideUpdate.status, 1);
   assert.match(collideUpdate.stderr, /skill_unmanaged/);
 
-  const collideUninstall = runCli(["uninstall", "durable-goal", "--host", "codex", "--reset"], env);
+  const collideUninstall = runCli(["uninstall", "durable-goal", "--host", "claude", "--reset"], env);
   assert.equal(collideUninstall.status, 1);
   assert.match(collideUninstall.stderr, /skill_unmanaged/);
 
@@ -236,13 +236,13 @@ test("flat-skills host (Codex) coexists safely with third-party skills and fails
   const junctionTarget = path.join(skillsRoot, "design-resource");
   await symlink(outsideDir, junctionTarget, process.platform === "win32" ? "junction" : "dir");
 
-  const symlinkInstall = runCli(["install", "design-resource", "--host", "codex", "--reset"], env);
+  const symlinkInstall = runCli(["install", "design-resource", "--host", "claude", "--reset"], env);
   assert.equal(symlinkInstall.status, 1);
   assert.match(symlinkInstall.stderr, /symlink_target_forbidden|skill_target_symlink_forbidden/);
   assert.equal(await readFile(path.join(outsideDir, "SKILL.md"), "utf8"), "# Outside\n");
 
   // 5. Uninstalling managed skills preserves third-party skill and unmanaged skill untouched
-  const uninstallManaged = runCli(["uninstall", "handoff", "solution-research", "--host", "codex", "--json"], env);
+  const uninstallManaged = runCli(["uninstall", "handoff", "solution-research", "--host", "claude", "--json"], env);
   assert.equal(uninstallManaged.status, 0, uninstallManaged.stderr);
   assert.equal(await readFile(path.join(thirdPartyDir, "SKILL.md"), "utf8"), "# Third-party skill\n");
   assert.equal(await readFile(path.join(unmanagedDir, "SKILL.md"), "utf8"), "# User custom durable-goal\n");

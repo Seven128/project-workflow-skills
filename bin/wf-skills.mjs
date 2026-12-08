@@ -114,7 +114,7 @@ function parseArgs(args, flags) {
     } else if (arg === "--host") {
       const value = args[i + 1];
       if (!value || value.startsWith("-")) {
-        throw new CliError(EXIT_CODES.arguments, "--host requires a value (agy | codex | claude)");
+        throw new CliError(EXIT_CODES.arguments, "--host requires a value (agy | claude)");
       }
       out.host = value;
       i += 1;
@@ -242,8 +242,8 @@ function helpText() {
   return `${PLUGIN_ID} CLI (wf-skills)
 
 Commands:
-  list      [--host agy|codex|claude | --target <dir> [--mode flat-skills|agy-plugin]] [--json]
-  status    [--host agy|codex|claude | --target <dir> [--mode flat-skills|agy-plugin]] [--json]
+  list      [--host agy|claude | --target <dir> [--mode flat-skills|agy-plugin]] [--json]
+  status    [--host agy|claude | --target <dir> [--mode flat-skills|agy-plugin]] [--json]
   install   (<name>... | --all) [--host ...] [--readonly | --no-readonly] [--reset] [--dry-run] [--json]
   update    [<name>... | --all] [--host ...] [--readonly | --no-readonly] [--reset] [--dry-run] [--json]
   uninstall (<name>... | --all) [--host ...] [--reset] [--dry-run] [--json]
