@@ -12,11 +12,11 @@
 
 | Skill | 职责 | 按需 L3 参考 |
 | --- | --- | --- |
-| `solution-research` | 问题定义核查、第一性原理根因、先澄清再比 2–3 版实质差异方案、历史溯源/反证推演与 5 维完整成本核算 | `references/full-cost-framework.md` |
-| `design-resource` | UI/UX 推理与主动设计意见、基于原稿演进的完整可操作交互稿（含默认关闭批注浮层与面向用户的审查清单）、严格增量修订、骨架/皮囊锚定与两遍走查 | `references/design-reasoning.md`、`design-method.md`、`visual-language.md`、`color-systems.md`、`patterns.md`、`motion.md`、`adoption.md`、`reference-routing.md`、`sources.md`、`upstream/**` |
-| `durable-goal` | 建立唯一索引、完整要求、唯一可实施方案与必要 Context 后停在待实施确认点；严格方案修改授权边界与产品歧义跳过协议 | `references/technical-implementation.md`、`host-antigravity.md` |
-| `development-execution` | 代码 → 本地服务与目标运行态观测 → 真机/预发升级三阶闭环、按症状取最小判别证据、模块/批量纪律与工程/运行态边界 | `references/engineering-boundaries.md`、`runtime-verification.md` |
-| `handoff` | 调研/设计定案增量落入唯一方案，或开发中切对话保存进度、有限清理并输出下一轮续作提示词（不硬依赖 `durable-goal`） | `references/host-antigravity.md` |
+| `solution-research` | 问题定义核查、第一性原理根因、开局澄清硬卡点、2–3 版实质差异方案与 4 项固定结论槽位（一阶对比 / 5 维完整成本速核 / 最强反对者反证 / 存量历史来由） | `references/full-cost-framework.md` |
+| `design-resource` | 全程贯穿「核心逻辑链 → 抽象设计逻辑 → 设计经验」的 UI/UX 推理与默认「当代现代高级感」品味基线（长对话续轮自动持续生效）、动笔前复用盘点与高 ROI 标杆逻辑/经验萃取、需求融解与分流、全屏画布 HUD 约束、基于原稿演进的完整可操作交互稿及双门禁验证（功能走查 + 独立对抗性视觉审稿子代理） | `references/design-reasoning.md`、`design-method.md`、`visual-language.md`、`color-systems.md`、`patterns.md`、`motion.md`、`adoption.md`、`reference-routing.md`、`sources.md`、`upstream/**` |
+| `durable-goal` | 建立唯一索引、完整要求、唯一可实施方案（含技术/AGY 必读约束与存量改版对照表）与必要 Context 后按 4 项停点自检停在待实施确认点；严格方案修改授权边界与产品歧义协议 | `references/technical-implementation.md`、`host-antigravity.md` |
+| `development-execution` | 代码 → 本地服务与目标运行态观测（Token→渲染链与计算样式实值）→ 真机/预发升级三阶闭环、按症状取最小判别证据、反吞错/独立审查硬规则与收口 3 行验证回执 | `references/engineering-boundaries.md`、`runtime-verification.md` |
+| `handoff` | 调研/设计定案增量落入唯一方案（含存量改版对照表），或开发中切对话落盘清理、AGY 实施期先问 token 偏好再按矩阵定稿模式与斜杠防呆、附 3 行执行回执输出续作提示词 | `references/host-antigravity.md` |
 
 ## 快速安装与日常管理（要求 Node.js 24+，零外部依赖）
 
