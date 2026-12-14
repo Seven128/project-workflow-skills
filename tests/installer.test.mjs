@@ -63,12 +63,29 @@ test("plugin.json obeys AGY allowed top-level fields and all 5 skills are self-c
   assert.equal(pluginJson.name, "project-workflow-skills");
   assert.ok(Array.isArray(pluginJson.suggestedPrompts) && pluginJson.suggestedPrompts.length <= 3);
 
+  const FORBIDDEN_SPECIFIC_LEAK_RE = /微信|wechat|wxss|wxml|miniprogram|<map>|starward/iu;
+
   const skills = await loadPackagedSkills(REPO_ROOT);
   assert.deepEqual(skills.map((s) => s.name), EXPECTED_SKILLS);
   for (const skill of skills) {
+    const skillMd = skill.files.find((f) => f.relative === "SKILL.md");
+    assert.ok(skillMd, `Missing SKILL.md in ${skill.name}`);
+    const skillMdText = skillMd.data.toString("utf8");
+    assert.match(
+      skillMdText,
+      new RegExp(`^---\\r?\\nname:\\s*${skill.name}\\r?\\ndescription:\\s*.+`, "u"),
+      `Invalid SKILL.md frontmatter in ${skill.name}`,
+    );
+
     for (const file of skill.files) {
       if (!file.relative.endsWith(".md")) continue;
       const text = file.data.toString("utf8");
+      const leakMatch = FORBIDDEN_SPECIFIC_LEAK_RE.exec(text);
+      assert.equal(
+        leakMatch,
+        null,
+        `Project/framework-specific leak (${leakMatch?.[0]}) in ${skill.name}/${file.relative}`,
+      );
       const linkRe = /\]\(([^)]+)\)/gu;
       let match;
       while ((match = linkRe.exec(text)) !== null) {
