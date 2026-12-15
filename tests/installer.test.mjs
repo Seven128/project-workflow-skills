@@ -103,6 +103,91 @@ test("plugin.json obeys AGY allowed top-level fields and all 5 skills are self-c
   }
 });
 
+test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier re-anchoring, risk-triggered frame regression, and three-light pre-gate", async () => {
+  const skills = await loadPackagedSkills(REPO_ROOT);
+  const readSkillFile = (skillName, relPath) => {
+    const skill = skills.find((s) => s.name === skillName);
+    assert.ok(skill, `Missing skill ${skillName}`);
+    const file = skill.files.find((f) => f.relative === relPath);
+    assert.ok(file, `Missing file ${skillName}/${relPath}`);
+    return file.data.toString("utf8");
+  };
+
+  // 1. handoff & durable-goal: anti-lossy reconciliation + first-class reference source + AGY /swarm propagation
+  for (const [skillName, relPath] of [
+    ["handoff", "SKILL.md"],
+    ["durable-goal", "SKILL.md"],
+    ["durable-goal", "references/technical-implementation.md"],
+  ]) {
+    const text = readSkillFile(skillName, relPath);
+    assert.match(text, /反有损压缩/u, `${skillName}/${relPath} missing anti-lossy contract`);
+    assert.match(text, /git diff/u, `${skillName}/${relPath} missing reference git diff reconciliation`);
+    assert.match(text, /并列一等事实源/u, `${skillName}/${relPath} missing first-class source binding`);
+    assert.match(text, /单条.*职责.*有界/u, `${skillName}/${relPath} missing bounded checklist item scope`);
+  }
+
+  const handoffAgy = readSkillFile("handoff", "references/host-antigravity.md");
+  assert.match(handoffAgy, /并列一等事实源/u);
+  assert.match(handoffAgy, /参考源.*git diff.*逐项/u);
+  assert.match(handoffAgy, /共享组件.*显式归属|显式指派\s*owner/u);
+  assert.match(handoffAgy, /横切.*单一.*清零|单一收口/u);
+
+  // 2. development-execution: source-level reconciliation, parallel gap prevention, cross-cutting sweep, verifier re-anchoring & honest UNVERIFIED
+  const devSkill = readSkillFile("development-execution", "SKILL.md");
+  const devBoundaries = readSkillFile("development-execution", "references/engineering-boundaries.md");
+  const devRuntime = readSkillFile("development-execution", "references/runtime-verification.md");
+
+  for (const [label, text] of [
+    ["development-execution/SKILL.md", devSkill],
+    ["development-execution/references/runtime-verification.md", devRuntime],
+  ]) {
+    assert.match(text, /源码级逐条映射落地/u, `${label} missing source-level reference mapping`);
+    assert.match(text, /禁止只看方案一句话摘要凭记忆重写/u, `${label} missing anti-summary-rewrite rule`);
+  }
+
+  for (const [label, text] of [
+    ["development-execution/SKILL.md", devSkill],
+    ["development-execution/references/engineering-boundaries.md", devBoundaries],
+  ]) {
+    assert.match(text, /并行.*防夹缝|落入并行.*边界夹缝/u, `${label} missing parallel shared-component gap guard`);
+    assert.match(text, /公共\/共享组件.*owner.*显式指派/u, `${label} missing explicit shared-component owner assignment`);
+    assert.match(text, /全仓横切替换.*单一收口方/u, `${label} missing single owner for cross-cutting replacements`);
+    assert.match(text, /全仓检索\s*\+\s*明确例外清单/u, `${label} missing repo-wide search + exception list sweep`);
+  }
+
+  for (const [label, text] of [
+    ["development-execution/SKILL.md", devSkill],
+    ["development-execution/references/engineering-boundaries.md", devBoundaries],
+    ["development-execution/references/runtime-verification.md", devRuntime],
+  ]) {
+    assert.match(text, /回锚上游.*参考源\s*diff/u, `${label} missing verifier upstream reference diff re-anchoring`);
+    assert.match(text, /非默认边界态/u, `${label} missing non-default boundary state verification`);
+    assert.match(text, /单独标.*`UNVERIFIED`.*严禁并入\s*`PASS`/u, `${label} missing strict UNVERIFIED separation from PASS`);
+  }
+
+  // 3. development-execution/references/runtime-verification.md: risk-category-triggered frame/memory regression
+  assert.match(devRuntime, /高渲染风险类别/u);
+  assert.match(devRuntime, /切页\/导航转场/u);
+  assert.match(devRuntime, /重型抽屉或长列表/u);
+  assert.match(devRuntime, /原生\/画布合成层进出/u);
+  assert.match(devRuntime, /手势驱动控件/u);
+  assert.match(devRuntime, /弹键盘输入层/u);
+  assert.match(devRuntime, /整页主题切换/u);
+  assert.match(devRuntime, /帧级\/内存回归核销/u);
+  assert.match(devRuntime, /不对普通文案.*纯静态改动执行重型性能采集/u);
+
+  // 4. design-resource/SKILL.md Step 2: runtime baseline performance three-light pre-gate
+  const designSkill = readSkillFile("design-resource", "SKILL.md");
+  const step2Match = designSkill.match(/### Step 2[\s\S]*?(?=### Step 3)/u);
+  assert.ok(step2Match, "Missing Step 2 section in design-resource/SKILL.md");
+  const step2Text = step2Match[0];
+  assert.match(step2Text, /运行基座性能上限三灯前置门禁/u);
+  assert.match(step2Text, /红灯直接否决/u);
+  assert.match(step2Text, /黄灯显式标注前提与降级边界/u);
+  assert.match(step2Text, /绿灯放行/u);
+  assert.match(step2Text, /严禁先画超上限理想稿再等开发卡顿后盲砍/u);
+});
+
 test("AGY plugin install locks managed files read-only, detects drift, fails closed, resets, and uninstalls cleanly on Windows", async (t) => {
   const sandbox = await createTempDir("wf-skills-agy-");
   t.after(async () => cleanupTempDir(sandbox));
