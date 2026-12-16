@@ -15,8 +15,8 @@
 | `solution-research` | 问题定义核查、第一性原理根因、开局澄清硬卡点、2–3 版实质差异方案与 4 项固定结论槽位（一阶对比 / 5 维完整成本速核 / 最强反对者反证 / 存量历史来由） | `references/full-cost-framework.md` |
 | `design-resource` | 全程贯穿「核心逻辑链 → 抽象设计逻辑 → 设计经验」的 UI/UX 推理与默认「当代现代高级感」品味基线（长对话续轮自动持续生效）、动笔前复用盘点/运行基座性能上限三灯前置门禁（红否决/黄标边界/绿放行）与高 ROI 标杆逻辑/经验萃取、需求融解与分流、全屏画布 HUD 约束、基于原稿演进的完整可操作交互稿及双门禁验证（功能走查 + 独立对抗性视觉审稿 7 问，含同容器上下段层级一致与跨端视觉可行性显式标注） | `references/design-reasoning.md`、`design-method.md`、`visual-language.md`、`color-systems.md`、`patterns.md`、`motion.md`、`adoption.md`、`reference-routing.md`、`sources.md`、`upstream/**` |
 | `durable-goal` | 建立唯一索引、完整要求、唯一可实施方案（含技术/AGY 必读约束、职责有界的结构化可判伪验收清单四元组、反有损压缩参考源 `git diff` 清点与并列一等事实源绑定、多波次 Wave 间闸门、存量改版对照表与视觉层级底线）与必要 Context 后按 4 项停点自检停在待实施确认点；严格方案修改授权边界与产品歧义协议 | `references/technical-implementation.md`、`host-antigravity.md` |
-| `development-execution` | 代码 → 本地服务与 `git diff` 驱动运行态观测（Token→渲染链与参考源源码级逐项对账、空间/状态出口与非默认边界态完整、禁静默视觉降级、`SIMULATOR_ONLY` 边界、高渲染风险类按需触发帧级/内存回归）→ 真机/预发升级三阶闭环、多轨并行防夹缝与全仓横切项单一清零、Wave 间轻量核销、按改动复杂度/风险面自动触发独立只读 Verifier（含回锚参考源 diff 查漏与未覆盖边界态单标 `UNVERIFIED`）、阻断量化/契约反向劣化与逐项核销 + 3 行汇总回执 | `references/engineering-boundaries.md`、`runtime-verification.md` |
-| `handoff` | 调研/设计定案增量落入唯一方案（含反有损压缩参考源 `git diff` 反向清点、并列一等事实源绑定、存量改版对照表、视觉层级底线与结构化验收清单），或开发中切对话落盘清理、AGY 实施期先问 token 偏好再按矩阵定稿模式与斜杠防呆（明示省 token 不跳过交付前独立只读 Verifier）、直接承接结构化验收清单并透传参考源 diff 对账/共享组件显式归属/横切项单一清零约束，附 3 行执行回执输出续作提示词 | `references/host-antigravity.md` |
+| `development-execution` | 机械规范前移秒级静态门禁 → 本地服务与受控批跑脚本驱动 `git diff` 运行态观测（Token→渲染链与参考源源码级逐项对账、空间/状态出口与非默认边界态完整、禁静默视觉降级、Stage 2/3 分工去重与 `SIMULATOR_ONLY` 边界、高渲染风险类按需触发帧级/内存回归）→ 真机/预发接力三阶闭环；按真实依赖 DAG 排程与拆分胖 Worker、并行防夹缝与全仓横切项单一清零、Coordinator 单一独占共享 GUI 与轻量 Wave 闸门；按改动复杂度/风险面自动触发独立只读 Verifier 并与长耗时 CI/部署强制并行（含异步等待纪律、回锚参考源 diff 查漏与未覆盖边界态单标 `UNVERIFIED`）；阻断量化/契约反向劣化与逐项核销 + 3 行汇总回执 | `references/engineering-boundaries.md`、`runtime-verification.md` |
+| `handoff` | 全程业务代码只读不改，覆盖三类场景：单对话调研/设计定案增量落盘（含反有损压缩参考源 `git diff` 反向清点、并列一等事实源绑定、存量改版对照表、视觉层级底线与结构化验收清单）、开发中切对话落盘清理，以及**场景 3 多会话/多来源汇聚整理**（强制「先对齐、再汇总、后审计」：逐源建账、代码只读核对、冲突/联动暴露、4 段防漏映射输出与 100% 覆盖审计）；AGY 实施期先问 token 偏好再按矩阵定稿模式与斜杠防呆（明示省 token 不跳过交付前独立只读 Verifier），附 4 行执行回执输出续作提示词 | `references/host-antigravity.md`、`multi-source-consolidation.md` |
 
 ## 快速安装与日常管理（要求 Node.js 24+，零外部依赖）
 
@@ -50,5 +50,5 @@ node bin/wf-skills.mjs uninstall --all --host agy
 - UI/UX 设计与交互稿：使用 `design-resource`（项目补充见 `.agents/workflow/design-resource.md`）
 - 任务立项与唯一方案：使用 `durable-goal`（项目补充见 `.agents/workflow/durable-goal.md`）
 - 授权开发与验证闭环：使用 `development-execution`（项目补充见 `.agents/workflow/development-execution.md`）
-- 定案落方案 / 切对话交接：使用 `handoff`（项目补充见 `.agents/workflow/handoff.md`）
+- 定案落方案 / 多会话汇聚整理 / 切对话交接：使用 `handoff`（项目补充见 `.agents/workflow/handoff.md`）
 ```

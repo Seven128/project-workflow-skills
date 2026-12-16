@@ -132,6 +132,33 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(handoffAgy, /共享组件.*显式归属|显式指派\s*owner/u);
   assert.match(handoffAgy, /横切.*单一.*清零|单一收口/u);
 
+  // 1b. handoff Scenario 3 (multi-source consolidation: strict code read-only + Align -> Consolidate -> Audit)
+  const handoffSkill = readSkillFile("handoff", "SKILL.md");
+  const handoffMulti = readSkillFile("handoff", "references/multi-source-consolidation.md");
+  const durableGoalSkill = readSkillFile("durable-goal", "SKILL.md");
+
+  assert.match(handoffSkill, /严禁修改任何业务\/项目代码/u);
+  assert.match(handoffSkill, /场景 3（多会话 \/ 多来源汇聚整理）/u);
+  assert.match(handoffSkill, /references\/multi-source-consolidation\.md/u);
+  assert.match(handoffSkill, /先对齐[\s\S]*再汇总[\s\S]*后审计/u);
+  assert.match(handoffSkill, /4 行执行回执/u);
+  assert.match(handoffSkill, /来源覆盖与代码只读审计/u);
+  assert.match(handoffSkill, /业务源码零改动核验/u);
+
+  assert.match(handoffMulti, /严禁修改任何业务\/项目代码/u);
+  assert.match(handoffMulti, /阶段一：先对齐/u);
+  assert.match(handoffMulti, /阶段二：再汇总/u);
+  assert.match(handoffMulti, /阶段三：后审计/u);
+  assert.match(handoffMulti, /逐来源全量映射表/u);
+  assert.match(handoffMulti, /跨源冲突、代码偏差与联动影响清单/u);
+  assert.match(handoffMulti, /待用户确认决策点/u);
+  assert.match(handoffMulti, /100% 去向闭环/u);
+  assert.match(handoffMulti, /零私自拍板/u);
+  assert.match(handoffMulti, /业务代码零改动核验/u);
+  assert.match(handoffMulti, /subagent/u);
+
+  assert.match(durableGoalSkill, /多来源输入先对齐再汇总/u);
+
   // 2. development-execution: source-level reconciliation, parallel gap prevention, cross-cutting sweep, verifier re-anchoring & honest UNVERIFIED
   const devSkill = readSkillFile("development-execution", "SKILL.md");
   const devBoundaries = readSkillFile("development-execution", "references/engineering-boundaries.md");
@@ -175,6 +202,39 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(devRuntime, /整页主题切换/u);
   assert.match(devRuntime, /帧级\/内存回归核销/u);
   assert.match(devRuntime, /不对普通文案.*纯静态改动执行重型性能采集/u);
+
+  // 3b. development-execution: DAG scheduling, fat-worker splitting, GUI exclusivity, Stage 2/3 dedup + batching, parallel Verifier + async wait, static shift-left
+  for (const [label, text] of [
+    ["development-execution/SKILL.md", devSkill],
+    ["development-execution/references/engineering-boundaries.md", devBoundaries],
+  ]) {
+    assert.match(text, /真实依赖\s*DAG\s*排程/u, `${label} missing DAG scheduling`);
+    assert.match(text, /零文件重叠且零接口依赖的独立轨/u, `${label} missing independent track parallel launch`);
+    assert.match(text, /拆分胖\s*Worker/u, `${label} missing fat worker splitting rule`);
+    assert.match(text, /Coordinator\s*单一独占复用/u, `${label} missing Coordinator exclusive GUI ownership`);
+    assert.match(text, /严禁各实施\s*Worker\s*各自私开\s*GUI\s*窗口/u, `${label} missing ban on worker private GUI windows`);
+    assert.match(text, /严禁每波次重复执行完整多模式\s*GUI\s*巡检/u, `${label} missing lightweight wave gate boundary`);
+    assert.match(text, /立即并行派发只读\s*Verifier/u, `${label} missing parallel Verifier after push`);
+    assert.match(text, /严禁每\s*30[–-]60\s*秒高频空轮询/u, `${label} missing async wait anti-polling discipline`);
+    assert.match(text, /沉淀为秒级静态检查脚本前移到\s*Stage\s*0[–-]1/u, `${label} missing Stage 0-1 static shift-left`);
+  }
+
+  for (const [label, text] of [
+    ["development-execution/SKILL.md", devSkill],
+    ["development-execution/references/runtime-verification.md", devRuntime],
+  ]) {
+    assert.match(text, /1\s*份受控批量自动化脚本/u, `${label} missing single controlled batch automation script rule`);
+    assert.match(text, /禁止每点一个控件走一轮\s*LLM\s*往返/u, `${label} missing ban on per-click LLM round-trips`);
+    assert.match(text, /Stage\s*3\s*真实目标设备\/环境可用且即将验收时/u, `${label} missing Stage 2 vs Stage 3 dedup condition`);
+    assert.match(text, /模拟器已知平台盲区/u, `${label} missing immediate SIMULATOR_ONLY transfer on simulator blind spots`);
+    assert.match(text, /Stage\s*3\s*不可用\/受阻时/u, `${label} missing Stage 3 unavailable fallback guardrail`);
+  }
+
+  const durableGoalTech = readSkillFile("durable-goal", "references/technical-implementation.md");
+  assert.match(durableGoalTech, /真实依赖\s*DAG/u);
+  assert.match(handoffAgy, /真实依赖\s*DAG\s*排程/u);
+  assert.match(handoffAgy, /Coordinator\s*单一独占复用/u);
+  assert.match(handoffAgy, /立即并行派发\s*`@verifier`/u);
 
   // 4. design-resource/SKILL.md Step 2: runtime baseline performance three-light pre-gate
   const designSkill = readSkillFile("design-resource", "SKILL.md");
