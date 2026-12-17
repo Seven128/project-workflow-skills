@@ -243,6 +243,8 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   const designVisual = readSkillFile("design-resource", "references/visual-language.md");
   const designPatterns = readSkillFile("design-resource", "references/patterns.md");
   const designColors = readSkillFile("design-resource", "references/color-systems.md");
+  const designAdoption = readSkillFile("design-resource", "references/adoption.md");
+  const designMotion = readSkillFile("design-resource", "references/motion.md");
 
   const step2Match = designSkill.match(/### Step 2[\s\S]*?(?=### Step 3)/u);
   assert.ok(step2Match, "Missing Step 2 section in design-resource/SKILL.md");
@@ -278,6 +280,17 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designPatterns, /高频上下文切换与防盲选预披露/u);
   assert.match(designPatterns, /单面板控件语法收敛与正向列表信号/u);
   assert.match(designColors, /克制前提下的相邻档位功能性对比/u);
+
+  // Reuse-First closed-loop guardrails (full-prototype primitive scan, per-widget lock, code-level audit, negative-proof receipt & catalog)
+  assert.match(designSkill, /暂存于具体场景脚本里的跨页\/跨形态交互与动效原语/u);
+  assert.match(step2Text, /逐控件原语复用锁/u);
+  assert.match(step2Text, /全量原型符号检索无同类原语/u);
+  assert.match(designSkill, /代码级复用复查/u);
+  assert.match(designSkill, /既有组件\/原语复用与新建举证/u);
+  assert.match(designAdoption, /共享组件与跨页交互\/动效原语台账/u);
+  assert.match(designAdoption, /新建举证倒置/u);
+  assert.match(designMethod, /代码级复用复查/u);
+  assert.match(designMotion, /暂存于具体场景脚本中的跨页动效原语/u);
 
   // Core reasoning chain & SKILL.md conciseness guardrail + root AGENTS.md alignment gate
   assert.match(designSkill, /产品目标与期望感受 → 上层抽象设计逻辑/u);
