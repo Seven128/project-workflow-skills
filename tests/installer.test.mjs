@@ -236,16 +236,64 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(handoffAgy, /Coordinator\s*单一独占复用/u);
   assert.match(handoffAgy, /立即并行派发\s*`@verifier`/u);
 
-  // 4. design-resource/SKILL.md Step 2: runtime baseline performance three-light pre-gate
+  // 4. design-resource/SKILL.md Step 2 & upgraded craft/blind-review contracts
   const designSkill = readSkillFile("design-resource", "SKILL.md");
+  const designReasoning = readSkillFile("design-resource", "references/design-reasoning.md");
+  const designMethod = readSkillFile("design-resource", "references/design-method.md");
+  const designVisual = readSkillFile("design-resource", "references/visual-language.md");
+  const designPatterns = readSkillFile("design-resource", "references/patterns.md");
+  const designColors = readSkillFile("design-resource", "references/color-systems.md");
+
   const step2Match = designSkill.match(/### Step 2[\s\S]*?(?=### Step 3)/u);
   assert.ok(step2Match, "Missing Step 2 section in design-resource/SKILL.md");
   const step2Text = step2Match[0];
+  assert.match(step2Text, /动笔前 5 行专家决策锁/u);
   assert.match(step2Text, /运行基座性能上限三灯前置门禁/u);
   assert.match(step2Text, /红灯直接否决/u);
   assert.match(step2Text, /黄灯显式标注前提与降级边界/u);
   assert.match(step2Text, /绿灯放行/u);
   assert.match(step2Text, /严禁先画超上限理想稿再等开发卡顿后盲砍/u);
+
+  // Concept split (高级感 as holistic abstract logic outcome vs 简洁美感 as default style), draft unbinding & dual-bucket review
+  assert.match(designSkill, /高级感 ≠ 某一种特定视觉风格/u);
+  assert.match(designSkill, /默认风格选择：当代简洁美感/u);
+  assert.match(designSkill, /解绑前序聊天草图惯性/u);
+  assert.match(designSkill, /原文透传完整 7 问/u);
+  assert.match(designSkill, /\[A\. 硬伤阻断\]/u);
+  assert.match(designSkill, /\[B\. 体验与高级感提纯\]/u);
+  assert.match(designSkill, /保底占\s*≥5\s*条/u);
+
+  assert.match(designReasoning, /防盲选预披露（Information Scent）/u);
+  assert.match(designReasoning, /高频上下文切换器前置到首屏视线顶部/u);
+  assert.match(designReasoning, /T1 决定去留的唯一主角/u);
+  assert.match(designReasoning, /控件语法强收敛/u);
+  assert.match(designReasoning, /克制绝不等于压糊功能性对比/u);
+
+  assert.match(designMethod, /去工程报告体与等价冗余/u);
+  assert.match(designMethod, /原文透传下方全部 7 问/u);
+  assert.match(designMethod, /\[A\. 硬伤阻断\]/u);
+  assert.match(designMethod, /\[B\. 体验与高级感提纯\]/u);
+  assert.match(designVisual, /## 高级感来源与默认简洁风格/u);
+  assert.match(designVisual, /土 \/ 杂 \/ 模板感/u);
+  assert.match(designPatterns, /高频上下文切换与防盲选预披露/u);
+  assert.match(designPatterns, /单面板控件语法收敛与正向列表信号/u);
+  assert.match(designColors, /克制前提下的相邻档位功能性对比/u);
+
+  // Core reasoning chain & SKILL.md conciseness guardrail + root AGENTS.md alignment gate
+  assert.match(designSkill, /产品目标与期望感受 → 上层抽象设计逻辑/u);
+  for (const stepNum of [1, 2, 3, 4, 5, 6]) {
+    assert.match(designSkill, new RegExp(`### Step ${stepNum}\\b`, "u"), `Missing Step ${stepNum} in design-resource/SKILL.md`);
+  }
+  const designSkillLines = designSkill.trimEnd().split(/\r?\n/u).length;
+  assert.ok(
+    designSkillLines <= 120,
+    `design-resource/SKILL.md has ${designSkillLines} lines (> 120); move detailed logic/experience into references/ or explicitly align with maintainer first`,
+  );
+
+  const repoAgentsMd = await readFile(path.join(REPO_ROOT, "AGENTS.md"), "utf8");
+  assert.match(repoAgentsMd, /核心架构与护栏变更门禁/u);
+  assert.match(repoAgentsMd, /动手修改前必须先向迭代者说清改动原因/u);
+  assert.match(repoAgentsMd, /产品目标与期望感受 → 抽象设计逻辑 → 设计经验/u);
 });
 
 test("AGY plugin install locks managed files read-only, detects drift, fails closed, resets, and uninstalls cleanly on Windows", async (t) => {
