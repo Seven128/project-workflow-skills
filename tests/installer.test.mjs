@@ -315,6 +315,44 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designMethod, /代码级复用复查/u);
   assert.match(designMotion, /暂存于具体场景脚本中的跨页动效原语/u);
 
+  // Anti-regression execution-enforcement locks (prevent future slimming from clipping anti-bypass guardrails)
+  assert.match(designSkill, /严禁跳步直写代码/u);
+  assert.match(designSkill, /症状 ≠ 字面处方/u);
+  assert.match(designSkill, /绝不字面过拟合单句要求/u);
+  assert.match(designSkill, /长对话必重读/u);
+  assert.match(designSkill, /重新现读本地适配文件与台账/u);
+  assert.match(designSkill, /含长对话中后段/u);
+  assert.match(designSkill, /严禁靠开场记忆跳过回查/u);
+  assert.match(designSkill, /严禁把前序草图排法当圣旨机械直译/u);
+  assert.match(step2Text, /绝不以“固定风格”跳过/u);
+  assert.match(step2Text, /严禁内心一笔带过，未锁清禁止写第一行代码/u);
+  assert.match(step2Text, /严禁把 T1 主角与 T2 配角塞进等大卡片格平起平坐/u);
+  assert.match(step2Text, /绝不把不同语义角色与 T1\/T2 权重拍扁成等宽“砖块墙”/u);
+  assert.match(designSkill, /提案请拍板前与 Tier M\/L 动笔前均必执行/u);
+  assert.match(designSkill, /同样构成 100% 需求覆盖，禁为怕漏全摊首屏/u);
+  assert.match(designSkill, /第 1 关全绿不代表审美可交付/u);
+  assert.match(designSkill, /逐条交账禁吞项/u);
+  assert.match(designSkill, /严禁只挑轻松样式小修而悄悄吞掉结构性批评/u);
+  assert.match(designSkill, /主代理修净并复验截图后才交付用户/u);
+  assert.match(designSkill, /逐行明账，禁压缩成一句话/u);
+  assert.match(designSkill, /禁凭记忆挂大厂名/u);
+  assert.match(designSkill, /精准读取纪律/u);
+  assert.match(designSkill, /必读 `color-systems\.md`/u);
+
+  assert.match(designReasoning, /严禁为求整齐把不同权重选项拍扁成等宽“砖块墙”/u);
+  assert.match(designPatterns, /Wall of Pills/u);
+  assert.match(designMethod, /绝不字面过拟合单句要求/u);
+  assert.match(designMethod, /判断能否折叠看用户何时需要以及到时能否找到/u);
+  assert.match(designMethod, /警惕“看着很完整”时悄悄放低检查标准/u);
+  assert.match(designMethod, /逐条交账禁吞项/u);
+  assert.match(designMethod, /不论首轮、文字提案请拍板前还是长对话中新增\/重构子模块/u);
+  assert.match(designMethod, /无分布含义的装饰直方图柱/u);
+  assert.match(designVisual, /内部留白足但外廓不肥肿/u);
+  assert.match(designVisual, /标签切换权重失衡/u);
+  assert.match(designAdoption, /严禁合并压缩成一句话/u);
+  assert.match(designAdoption, /严禁凭记忆挂大厂名/u);
+  assert.match(designAdoption, /严禁悄悄吞掉结构性批评/u);
+
   // Core reasoning chain & SKILL.md conciseness guardrail + root AGENTS.md alignment gate
   assert.match(designSkill, /产品目标与期望感受 → 上层抽象设计逻辑/u);
   for (const stepNum of [1, 2, 3, 4, 5, 6]) {

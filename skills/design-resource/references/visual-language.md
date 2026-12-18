@@ -56,16 +56,16 @@
 | --- | --- | --- | --- |
 | **挤 / 闷（Cramped）** | 段内多行粘连或**中文正文行高偏紧/行宽超 45 字拉通宽屏**；相邻项目分不清组；内容紧贴边框；卡片层层套娃；长名称撑爆窄栏；信息一次全摊 | `Line Height`（中文正文 `1.55–1.75`）、`Measure`（行宽）、`Gap / Proximity`、`Padding`、`Whitespace`、`Nested Cards`、`Line Clamp / Middle Truncation`、`Progressive Disclosure` | 同为“挤”，改错属性会越改越松散；优先拉开组间/组内反差并收束行宽，不只统一加 padding |
 | **散 / 歪 / 尬空（Scattered / Unbalanced）** | 去掉边框后各块各自缩进缺少共享对齐轴；元素微偏 `4–8px` 像没对齐的伪错位；高对比/大块重元素全挤向一侧导致画面倾斜；模块拼完正中裂出四面被围死的空白死洞 | `Shared Alignment Axis`、`Visual Weight Balance`、`Controlled Grid Break`、`Active vs. Trapped Whitespace`、`Optical Alignment` | 解药不是把灰方框画回来，而是收束隐形对齐轴、把受困空洞挤出边缘；破格错位要么果断且全屏 `≤1–2` 处，要么彻底对齐 |
-| **没重点 / 平（No focus）** | 所有元素字重和对比相近；**整页五五对半均分或等大砖块墙缺少比例反差**；长文/表单滥用居中失去扫读基线；满屏灰线切碎视线；按钮主次不明；图上文字被背景淹没 | `Hierarchy`、`Asymmetric Ratio (1:2 / 3:7)`、`Font Weight`、`Divider vs. Space`、`Accent / Muted Text`、`Button Hierarchy`、`Scrim`、`Layer-Cake Scanning` | 窄栏标题易读但扫视易漏时，先试加字重与明度反差而非盲目放大字号（防长标题折行） |
+| **没重点 / 平（No focus）** | 所有元素字重和对比相近；**整页五五对半均分或等大砖块墙缺少比例反差**；长文/表单滥用居中失去扫读基线；满屏灰线切碎视线；按钮主次不明；图上文字被背景淹没；标签切换权重失衡 | `Hierarchy`、`Asymmetric Ratio (1:2 / 3:7)`、`Font Weight`、`Divider vs. Space`、`Accent / Muted Text`、`Button Hierarchy`、`Scrim`、`Tabs vs. Segmented`、`Step Indicator`、`Layer-Cake Scanning` | 窄栏标题易读但扫视易漏时，先试加字重与明度反差而非盲目放大字号（防长标题折行） |
 | **发糊 / 发脏 / 不精致（Muddy）** | 文字与背景对比弱；**相邻关键状态色明度/色相过近糊成一片或暗夜/单色态对比塌陷**；数字刷新左右跳动；标题断行孤字；粗灰描边或脏黑阴影；嵌套圆角厚薄不均；图文/标志肉眼偏歪；横滚边缘生硬截断；命令或路径混在正文中 | `Contrast`、`Adjacent-Tier Contrast / Pattern Encoding`、`Tint & Shade`、`Tabular Numbers`、`Text Balance`、`Tracking / Baseline Alignment`、`Hairline Border`、`Layered Shadow`、`Concentric Radius`、`Optical Alignment`、`Edge Fade`、`Inline Code` | 精致感来自边界干净与功能对比利落，不靠加渐变/发光掩盖脏底色，也不因怕土气把相邻档位压糊 |
-| **土 / 杂 / 模板感（Tacky / Patchy）** | 同一轻面板内混拼大卡片、参差小胶囊与高饱和冲突主按钮；选项与标题堆满工程报告体、括号备注或免责副标；把 T1 决策主角与 T2 配角塞进等大灰方格；浏览卡堆满扎眼的红斜线负向禁用图标 | `Unified Control Grammar`、`T1/T2 Weight Split`、`Copy Distillation`、`Positive-Only List Meta`、`Restrained Unified Accent` | 解药不是换一套渐变色或加毛玻璃，而是先砍废话、把主角托出来、并把同屏控件收敛成唯一一套极简语法 |
+| **土 / 杂 / 模板感（Tacky / Patchy）** | 同一轻面板内混拼大卡片、参差小胶囊与高饱和冲突主按钮；选项与标题堆满工程报告体、括号备注或免责副标；把 T1 决策主角与 T2 配角塞进等大灰方格；浏览卡堆满扎眼的红斜线负向禁用图标 | `Unified Control Grammar`、`T1/T2 Weight Split`、`Copy Distillation`、`Positive-Only List Meta`、`Restrained Unified Accent` | 解药不是换一套渐变色或加毛玻璃，而是先砍废话、把主角托出来、并把同屏控件收敛到统一的底层视觉语法（同时保留主角/配角节奏，不拍成等宽砖块墙） |
 | **僵硬 / 呆板（Stiff）** | 线性匀速起停；弹层凭空出现与触发源无关；按下无即时回馈；关闭拖沓；撤销生硬 | `Easing / Spring`、`Origin-Aware Motion`、`Directional Motion`、`Shared Element`、`Press State / Loading Button`、`Exit Motion`、`Undo Toast` | 动效服务于因果和手感，不拉长时长拖慢高频任务 |
 
 ## 高频视觉与几何工艺
 
 以下条目用于把原则落实成“一眼显得专业”的具体处理；实际色值、像素和圆角大小仍以采用系统为准，不机械套死固定参数（来源：[Topinspo Vocabulary](sources.md#design-engineer-notes-与参考库)）。
 
-- **嵌套同心圆角（Concentric Radius）**：容器内再嵌卡片、图片或按钮时，内外圆角若相同，拐角处留白会显厚薄不均。按 `内圆角 ≈ 外圆角 - 内外间距` 收窄内层圆角（间距大于等于外圆角时取小圆角或直角），视觉边界立刻贴合。
+- **容器比例与嵌套同心圆角（Proportion & Concentric Radius）**：明确区分大容器克制圆角、内嵌**同心圆角**（按 `内圆角 ≈ 外圆角 - 内外间距` 收窄防拐角留白厚薄不均；间距 ≥ 外圆角时取小圆角或直角）与轻浮全圆角胶囊/无框图标，做到**内部留白足但外廓不肥肿**，告别到处千篇一律的 `8px/12px` 塑料块。
 - **减少嵌套卡片与用留白代分割线（Nested Cards / Divider vs. Space）**：卡片套卡片会叠出多层边框和内边距损耗空间；同一信息流里优先靠对齐、留白反差与相邻接近性（Proximity）分组，仅在相邻项边界确实模糊或需要明确隔断时才加轻量分割线。
 - **发丝描边与多层柔化阴影（Hairline Border / Layered Shadow）**：浅底或深底的边界优先用极低对比细描边区分层次，避免粗硬灰线抢戏；需要抬升感时，用近距紧阴影加远距柔扩散的多层阴影（按系统亮暗底色调整），避免单层高不透明度阴影发黑发脏。
 - **图上遮罩与边缘渐隐（Scrim / Edge Fade）**：在摄影或变化背景上叠放文字/图标，单靠改字色往往在亮暗交界处失效，需加方向性渐变遮罩（Scrim）在文字区域压稳对比度，同时不蒙灰整张主体图；横向滚动区域在溢出侧加窄边缘渐隐（Edge Fade），比加粗滚动条更自然地暗示可继续滑动。
