@@ -241,6 +241,7 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   const designReasoning = readSkillFile("design-resource", "references/design-reasoning.md");
   const designMethod = readSkillFile("design-resource", "references/design-method.md");
   const designVisual = readSkillFile("design-resource", "references/visual-language.md");
+  const designLayout = readSkillFile("design-resource", "references/layout-typography.md");
   const designPatterns = readSkillFile("design-resource", "references/patterns.md");
   const designColors = readSkillFile("design-resource", "references/color-systems.md");
   const designAdoption = readSkillFile("design-resource", "references/adoption.md");
@@ -256,15 +257,26 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(step2Text, /绿灯放行/u);
   assert.match(step2Text, /严禁先画超上限理想稿再等开发卡顿后盲砍/u);
 
-  // Concept split (高级感 as holistic abstract logic outcome vs 简洁美感 as default style), draft unbinding & dual-bucket review
+  // Concept split (within-standard universal hard standards incl. product logic & high signal-to-noise vs above-standard multi-solution aesthetics), draft unbinding & dual-bucket review
   assert.match(designSkill, /高级感 ≠ 某一种特定视觉风格/u);
-  assert.match(designSkill, /默认风格选择：当代简洁美感/u);
+  assert.match(designSkill, /跨一切风格的底层共性硬标准/u);
+  assert.match(designSkill, /标准之上——合法多解与超预期空间/u);
+  assert.match(designSkill, /独立思考最高优先级/u);
+  assert.match(designSkill, /先审合理性/u);
+  assert.match(designSkill, /敢于拿因果逻辑/u);
+  assert.match(designSkill, /决策成本 × 决策质量/u);
+  assert.match(designSkill, /误判影响面/u);
+  assert.match(designSkill, /直觉动效/u);
   assert.match(designSkill, /解绑前序聊天草图惯性/u);
   assert.match(designSkill, /原文透传完整 7 问/u);
   assert.match(designSkill, /\[A\. 硬伤阻断\]/u);
   assert.match(designSkill, /\[B\. 体验与高级感提纯\]/u);
   assert.match(designSkill, /保底占\s*≥5\s*条/u);
 
+  assert.match(designReasoning, /## 用严密产品逻辑推导分层与冲突求解/u);
+  assert.match(designReasoning, /决策成本.*决策质量/u);
+  assert.match(designReasoning, /误杀半径|误判影响面/u);
+  assert.match(designReasoning, /## 用空间构图与排版建立秩序、平衡与张力/u);
   assert.match(designReasoning, /防盲选预披露（Information Scent）/u);
   assert.match(designReasoning, /高频上下文切换器前置到首屏视线顶部/u);
   assert.match(designReasoning, /T1 决定去留的唯一主角/u);
@@ -272,11 +284,22 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designReasoning, /克制绝不等于压糊功能性对比/u);
 
   assert.match(designMethod, /去工程报告体与等价冗余/u);
+  assert.match(designMethod, /记忆只指路，从不作证据/u);
+  assert.match(designMethod, /显而易见却被他们故意砍掉的功能/u);
+  assert.match(designMethod, /全员共识/u);
   assert.match(designMethod, /原文透传下方全部 7 问/u);
   assert.match(designMethod, /\[A\. 硬伤阻断\]/u);
   assert.match(designMethod, /\[B\. 体验与高级感提纯\]/u);
-  assert.match(designVisual, /## 高级感来源与默认简洁风格/u);
+  assert.match(designVisual, /## 共性硬标准与标准之上美学空间/u);
   assert.match(designVisual, /土 \/ 杂 \/ 模板感/u);
+  assert.match(designLayout, /## 8 套场景布局构图骨架/u);
+  assert.match(designLayout, /受控破格/u);
+  assert.match(designLayout, /受困留白/u);
+  assert.match(designLayout, /W3C CLReq/u);
+  assert.match(designPatterns, /## 信息架构与导航拓扑/u);
+  assert.match(designPatterns, /## 表单与录入人体工学/u);
+  assert.match(designPatterns, /## 数据可视化与仪表盘/u);
+  assert.match(designPatterns, /## 跨端拓扑变换与双速体验/u);
   assert.match(designPatterns, /高频上下文切换与防盲选预披露/u);
   assert.match(designPatterns, /单面板控件语法收敛与正向列表信号/u);
   assert.match(designColors, /克制前提下的相邻档位功能性对比/u);

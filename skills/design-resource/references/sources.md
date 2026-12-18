@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [Anthropic frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | 原文随插件保留在 `upstream/frontend-design/guide.md`；主题驱动的视觉方向、排版与实际画面修订 | 通用审美偏好不能覆盖已采用系统/产品范围 |
 | [LucasSantana-Dev frontend-reference-hunt](https://github.com/LucasSantana-Dev/frontend-reference-hunt) | 原文及 2 份参考随插件保留；真实参考、借鉴/避开与跨方向比较 | 固定数量、硬编码 `.claude` 目录、全局风格禁令、自动写记忆 |
-| [Emil skills](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills) | animate/choreograph/gestures 的触发、连续、编排与直接操控方法已适配进 `motion.md` | 固定曲线/频率硬门槛、禁止用户所需探索、强制录屏逐帧、将 Web 依赖硬套到非 Web 目标平台 |
+| [Emil skills](https://github.com/emilkowalski/skills) | `animate/choreograph/gestures` 的触发、连续、编排与直接操控方法已适配进 `motion.md`；`ui-research` 的“先定决策问题、4 类异源取材、记忆只指路不作证据、齐口径深剖（含故意没做什么与什么不动）、共识/分裂/孤例三态研判与外部内容仅作数据”已适配进 `design-method.md` | 固定曲线/频率与 4–6 标杆硬门槛、禁止用户所需探索、强制脚本/录屏实测竞品、独立 Handoff 模板、开场白话术及外部 Skill/宿主命名 |
 | [Motion Prompt](https://github.com/showheyohtaki/motion-prompt/tree/683ecca0548a1754ada141d10dc3a009d4c59bef) | `upstream/motion-prompt`：guide、porting、单文件 CLI 与 MIT 许可；按需搜索/取代码/kit | 强制用户挑选、视频优先、整库复制、自动循环即交互 |
 | [Motion](https://github.com/motiondivision/motion) 及 [AI kit](https://github.com/motiondivision/ai-kit/tree/1e424943582cbbdb6e3f410687e39f96451447bb/plugins/motion) | Web 原型需要时核官方文档/API；免费库可实现弹簧与编排 | 自动安装 MCP、付费 Motion+ 组件/源码、默认性能审计 |
 | [Impeccable](https://github.com/pbakaus/impeccable/tree/d41d9860b0094dcb68030657da63461212835aaa) | 借鉴从主题/文化语境寻找不同视觉方向、保产品事实、查看真实结果 | 固定七候选/随机分配方向、额外二进制/hook/PRODUCT.md/页面 brief 体系 |
@@ -87,6 +87,17 @@
 | 经典色彩理论与感知模型：Josef Albers、Johannes Itten（7 对比）、小林重顺 Color Image Scale、日本色研 PCCS、OKLCH / CIELAB / APCA | 色彩相对论、面积与冷暖/纯度/同时对比、冷暖×软硬情绪象限、PCCS 同色调跨色相调和、感知明度与极性/字重对比度 | 把心理象限当文化绝对规律，或以数学对比度替代真实画面核查 |
 | 现代设计系统与工程实践：Radix Colors（12 阶）、Linear（LCH Base/Accent/Contrast）、Material 3（HCT 5 级容器）、Stripe（CIELAB）、Apple HIG（语义色与 Vibrancy）、Refactoring UI、Erik Kennedy（Hue Shifting）、Anthony Hobday | 按角色拆色道与阶梯、暗底逐层微提亮与降饱和、带 1–5% 倾向中性色且不混冷暖、明暗色相偏移防发泥 | 照搬某套设计系统的具体色号、固定 12 阶命名或全量自动主题引擎 |
 | 真实产品与上下文参考：Airbnb、Wise、Dieter Rams/Braun、Teenage Engineering、Aesop、Headspace、Calm、Vercel、Duolingo、Spotify、Apple Weather/Maps、Notion/Figma、SkySafari/驾驶舱红光模式、[Happy Hues](https://www.happyhues.co/) | 按场景与预期目的选型（13 套架构）及对应避坑边界；上下文角色对照而非孤立色卡 | 将单一场景套路泛化为全产品通用公式，或复制品牌专属色板 |
+
+## 版式构图、排版与产品架构依据
+
+[空间构图与排版逻辑](design-reasoning.md#用空间构图与排版建立秩序平衡与张力)、8 套场景布局骨架与中文排版工艺（[layout-typography.md](layout-typography.md)）及信息架构/表单/可视化/跨端经验（[patterns.md](patterns.md)）综合自：
+
+| 来源类别 | 吸收的机制与架构 | 明确不继承 |
+| --- | --- | --- |
+| 经典感知、网格与留白理论：Rudolf Arnheim《艺术与视知觉》、Josef Müller-Brockmann《平面设计中的网格系统》、Emil Ruder《排版造型》、格式塔心理学（共同区域/连续/接近）、NN/g 眼动扫视（Layer-Cake）、Anthony Hobday | 画布结构骨架与视觉重量跷跷板配平、隐形对齐轴收束、80/20 受控破格（有意错位 vs 伪错位红线）、微观/宏观留白分工与消灭受困空洞（Trapped Whitespace）、非对半比例与层蛋糕扫视节奏 | 纯艺术或固定印刷页幅的僵硬栏宽、把黄金比例螺旋或“永远禁用居中/必须 8px 倍数”当教条 |
+| 排版与中文标准：Robert Bringhurst《字体排印风格要素》、Matthew Butterick《Practical Typography》、[W3C CLReq 中文排版需求](https://www.w3.org/TR/clreq/) | 字号/字重/明度三杠杆层级、字号-行高-字距反比律、西文 `45–75ch` 与中文 `35–45` 字舒适行宽、中文宽裕行高（`1.55–1.75`）、禁中文假斜体、中西数光学间隙与标点避头尾禁则 | 照搬某套字库商业授权方案或强行固定整站唯一字号梯队 |
+| 信息架构、表单与跨端体系：Sophia Prater《OOUX》、Dan Brown《信息架构八大原则》、[Baymard Institute 表单可用性研究](https://baymard.com/blog/form-field-usability)、Luke Wroblewski / Adam Silver、[Material 3 Canonical Layouts](https://m3.material.io/foundations/layout/canonical-layouts/overview)、[Apple HIG Adaptivity & Navigation](https://developer.apple.com/design/human-interface-guidelines/layout) | 对象先于页面的心智对齐、导航拓扑按深度/对象数/频率选型与多前门自洽、单列/外置顶标签/早奖晚罚校验与宽容输入、跨端结构变形（Sidebar↔Rail↔Tab Bar、List-Detail↔钻取）与无 Hover 兜底 | 电商结账专属字段模板、平台原生 API 硬编码或脱离产品设计的纯组织管理条目 |
+| 数据可视化与仪表盘：Tamara Munzner《Visualization Analysis and Design》、Edward Tufte《数据墨水比》、Stephen Few《Information Dashboard Design》 | 人眼视觉通道精度排序（共轴位置 > 长度 > 角度 > 面积 > 明度）、高数据墨水比与直标线尾、仪表盘核心读数必配参照上下文（Delta / 基准 / Sparkline） | 学术制图复杂统计公式、或禁用一切轻量表现性图形的绝对教条 |
 
 ## 许可与版本
 
