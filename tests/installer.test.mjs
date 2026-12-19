@@ -236,7 +236,7 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(handoffAgy, /Coordinator\s*单一独占复用/u);
   assert.match(handoffAgy, /立即并行派发\s*`@verifier`/u);
 
-  // 4. design-resource/SKILL.md Step 2 & upgraded craft/blind-review contracts
+  // 4. design-resource/SKILL.md causal ordering, thinking mindset, three-tier routing & pure-visual blind-review contracts
   const designSkill = readSkillFile("design-resource", "SKILL.md");
   const designReasoning = readSkillFile("design-resource", "references/design-reasoning.md");
   const designMethod = readSkillFile("design-resource", "references/design-method.md");
@@ -248,24 +248,52 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   const designMotion = readSkillFile("design-resource", "references/motion.md");
 
   const step2Match = designSkill.match(/### Step 2[\s\S]*?(?=### Step 3)/u);
-  assert.ok(step2Match, "Missing Step 2 section in design-resource/SKILL.md");
+  const step3Match = designSkill.match(/### Step 3[\s\S]*?(?=### Step 4)/u);
+  const step4Match = designSkill.match(/### Step 4[\s\S]*?(?=### Step 5)/u);
+  const step6Match = designSkill.match(/### Step 6[\s\S]*?(?=## 知识库精准路由)/u);
+  assert.ok(step2Match && step3Match && step4Match && step6Match, "Missing Step 2/3/4/6 sections in design-resource/SKILL.md");
   const step2Text = step2Match[0];
-  assert.match(step2Text, /动笔前 5 行专家决策锁/u);
-  assert.match(step2Text, /运行基座性能上限三灯前置门禁/u);
-  assert.match(step2Text, /红灯直接否决/u);
-  assert.match(step2Text, /黄灯显式标注前提与降级边界/u);
-  assert.match(step2Text, /绿灯放行/u);
-  assert.match(step2Text, /严禁先画超上限理想稿再等开发卡顿后盲砍/u);
+  const step3Text = step3Match[0];
+  const step4Text = step4Match[0];
+  const step6Text = step6Match[0];
 
-  // Concept split (within-standard universal hard standards incl. product logic & high signal-to-noise vs above-standard multi-solution aesthetics), draft unbinding & dual-bucket review
+  // Causal chain: Step 2 deduces logic & dissolves requirements -> Step 3 researches & stops for unanchored/fork decisions -> Step 4 locks 5-line decision & 3-light performance gate before coding
+  assert.match(step2Text, /绝不以“固定风格”跳过/u);
+  assert.match(step2Text, /决策成本 × 决策质量/u);
+  assert.match(step2Text, /误判影响面/u);
+  assert.match(step2Text, /同样构成 100% 需求覆盖，禁为怕漏全摊首屏/u);
+
+  assert.match(step3Text, /提案请拍板前与 Tier L 动笔前均必执行/u);
+  assert.match(step3Text, /纯微调或直接复用本仓成熟组件跳过/u);
+  assert.match(step3Text, /纯咨询\/评审.*请用户定锚/u);
+
+  assert.match(step4Text, /动笔前 5 行专家决策锁/u);
+  assert.match(step4Text, /严禁内心一笔带过，未锁清禁止写第一行代码/u);
+  assert.match(step4Text, /严禁把 T1 主角与 T2 配角塞进等大卡片格平起平坐/u);
+  assert.match(step4Text, /绝不把不同语义角色与 T1\/T2 权重拍扁成等宽“砖块墙”/u);
+  assert.match(step4Text, /全元素比例尺/u);
+  assert.match(step4Text, /写明本轮按需实读的 1–3 份经验抽屉/u);
+  assert.match(step4Text, /运行基座性能上限三灯前置门禁/u);
+  assert.match(step4Text, /红灯直接否决/u);
+  assert.match(step4Text, /黄灯显式标注前提与降级边界/u);
+  assert.match(step4Text, /绿灯放行/u);
+  assert.match(step4Text, /严禁先画超上限理想稿再等开发卡顿后盲砍/u);
+
+  assert.match(step6Text, /上半区/u);
+  assert.match(step6Text, /下半区/u);
+  assert.match(step6Text, /定案升正闭环/u);
+
+  // Thinking mindset (universal shared logic standards -> multi-solution expression space -> adding detail to product goal on demand), three-tier split & dual-bucket review
+  assert.match(designSkill, /好的逻辑有共性，共性即跨一切风格的底层硬标准/u);
   assert.match(designSkill, /高级感 ≠ 某一种特定视觉风格/u);
-  assert.match(designSkill, /跨一切风格的底层共性硬标准/u);
-  assert.match(designSkill, /标准之上——合法多解与超预期空间/u);
+  assert.match(designSkill, /标准之上是多解表达空间/u);
+  assert.match(designSkill, /给产品目标增添细节/u);
   assert.match(designSkill, /独立思考最高优先级/u);
   assert.match(designSkill, /先审合理性/u);
   assert.match(designSkill, /敢于拿因果逻辑/u);
-  assert.match(designSkill, /决策成本 × 决策质量/u);
-  assert.match(designSkill, /误判影响面/u);
+  assert.match(designSkill, /Tier S（纯局部微调）/u);
+  assert.match(designSkill, /Tier M（既有系统常规增改）/u);
+  assert.match(designSkill, /Tier L（实质新建 \/ 重构 \/ 审美破局）/u);
   assert.match(designSkill, /直觉动效/u);
   assert.match(designSkill, /解绑前序聊天草图惯性/u);
   assert.match(designSkill, /原文透传完整 7 问/u);
@@ -290,6 +318,15 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designMethod, /原文透传下方全部 7 问/u);
   assert.match(designMethod, /\[A\. 硬伤阻断\]/u);
   assert.match(designMethod, /\[B\. 体验与高级感提纯\]/u);
+  const blindBlockMatch = designMethod.match(/### 交付前毒舌视觉减法自审[\s\S]*?(?=\*\*由下往上三层评审)/u);
+  assert.ok(blindBlockMatch, "Missing verbatim blind-review 7-question block in design-method.md");
+  assert.match(blindBlockMatch[0], /7\.\s*\*\*整体审美气韵与去模板感一票否决/u);
+  assert.doesNotMatch(
+    blindBlockMatch[0],
+    /\]\([^)]*\.md/u,
+    "Verbatim blind-review 7 questions must not embed markdown doc links that tempt the image-only critic to break its 2-step budget",
+  );
+
   assert.match(designVisual, /## 共性硬标准与标准之上美学空间/u);
   assert.match(designVisual, /土 \/ 杂 \/ 模板感/u);
   assert.match(designLayout, /## 8 套场景布局构图骨架/u);
@@ -306,12 +343,15 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
 
   // Reuse-First closed-loop guardrails (full-prototype primitive scan, per-widget lock, code-level audit, negative-proof receipt & catalog)
   assert.match(designSkill, /暂存于具体场景脚本里的跨页\/跨形态交互与动效原语/u);
-  assert.match(step2Text, /逐控件原语复用锁/u);
-  assert.match(step2Text, /全量原型符号检索无同类原语/u);
+  assert.match(step4Text, /逐控件原语复用锁/u);
+  assert.match(step4Text, /全量原型符号检索无同类原语/u);
   assert.match(designSkill, /代码级复用复查/u);
   assert.match(designSkill, /既有组件\/原语复用与新建举证/u);
   assert.match(designAdoption, /共享组件与跨页交互\/动效原语台账/u);
   assert.match(designAdoption, /新建举证倒置/u);
+  assert.match(designAdoption, /定案升正闭环/u);
+  assert.match(designAdoption, /上半区/u);
+  assert.match(designAdoption, /下半区/u);
   assert.match(designMethod, /代码级复用复查/u);
   assert.match(designMotion, /暂存于具体场景脚本中的跨页动效原语/u);
 
@@ -324,26 +364,18 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designSkill, /含长对话中后段/u);
   assert.match(designSkill, /严禁靠开场记忆跳过回查/u);
   assert.match(designSkill, /严禁把前序草图排法当圣旨机械直译/u);
-  assert.match(step2Text, /绝不以“固定风格”跳过/u);
-  assert.match(step2Text, /严禁内心一笔带过，未锁清禁止写第一行代码/u);
-  assert.match(step2Text, /严禁把 T1 主角与 T2 配角塞进等大卡片格平起平坐/u);
-  assert.match(step2Text, /绝不把不同语义角色与 T1\/T2 权重拍扁成等宽“砖块墙”/u);
-  assert.match(designSkill, /提案请拍板前与 Tier M\/L 动笔前均必执行/u);
-  assert.match(designSkill, /同样构成 100% 需求覆盖，禁为怕漏全摊首屏/u);
   assert.match(designSkill, /第 1 关全绿不代表审美可交付/u);
   assert.match(designSkill, /逐条交账禁吞项/u);
   assert.match(designSkill, /严禁只挑轻松样式小修而悄悄吞掉结构性批评/u);
   assert.match(designSkill, /主代理修净并复验截图后才交付用户/u);
   assert.match(designSkill, /逐行明账，禁压缩成一句话/u);
   assert.match(designSkill, /禁凭记忆挂大厂名/u);
-  assert.match(designSkill, /精准读取纪律/u);
+  assert.match(designSkill, /精准路由/u);
   assert.match(designSkill, /必读 `layout-typography\.md`/u);
   assert.match(designSkill, /必读 `visual-language\.md`/u);
   assert.match(designSkill, /必读 `patterns\.md`/u);
   assert.match(designSkill, /必读 `color-systems\.md`/u);
   assert.match(designSkill, /必读 `motion\.md`/u);
-  assert.match(step2Text, /全元素比例尺/u);
-  assert.match(step2Text, /写明本轮按需实读的 1–3 份经验抽屉/u);
 
   assert.match(designReasoning, /严禁为求整齐把不同权重选项拍扁成等宽“砖块墙”/u);
   assert.match(designReasoning, /边界表达按视觉墨水由轻到重选/u);
@@ -354,10 +386,10 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designMethod, /判断能否折叠看用户何时需要以及到时能否找到/u);
   assert.match(designMethod, /警惕“看着很完整”时悄悄放低检查标准/u);
   assert.match(designMethod, /逐条交账禁吞项/u);
-  assert.match(designMethod, /不论首轮、文字提案请拍板前还是长对话中新增\/重构子模块/u);
+  assert.match(designMethod, /常规 Tier M 直接复用本仓成熟组件且无交互分歧时坚决跳过/u);
   assert.match(designMethod, /无分布含义的装饰直方图柱/u);
   assert.match(designMethod, /壳内图标塞满（`>55%`）/u);
-  assert.match(designMethod, /纯中文紧凑胶囊\/按钮因西文降部导致的肉眼偏下/u);
+  assert.match(designMethod, /纯中文紧凑胶囊\/按钮有无因西文降部导致汉字肉眼偏下/u);
   assert.match(designVisual, /内部留白足但外廓不肥肿/u);
   assert.match(designVisual, /热区与视壳严格分离/u);
   assert.match(designVisual, /壳内图标留气 `45%–52%`/u);
@@ -368,21 +400,35 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designAdoption, /严禁凭记忆挂大厂名/u);
   assert.match(designAdoption, /严禁悄悄吞掉结构性批评/u);
 
-  // Core reasoning chain & SKILL.md conciseness guardrail + root AGENTS.md alignment gate
+  // Core reasoning chain, SKILL.md & drawer conciseness budgets + root AGENTS.md alignment gate
   assert.match(designSkill, /产品目标与期望感受 → 上层抽象设计逻辑/u);
   for (const stepNum of [1, 2, 3, 4, 5, 6]) {
     assert.match(designSkill, new RegExp(`### Step ${stepNum}\\b`, "u"), `Missing Step ${stepNum} in design-resource/SKILL.md`);
   }
+  const countNonWs = (s) => [...s.replace(/\s+/gu, "")].length;
   const designSkillLines = designSkill.trimEnd().split(/\r?\n/u).length;
   assert.ok(
     designSkillLines <= 120,
     `design-resource/SKILL.md has ${designSkillLines} lines (> 120); move detailed logic/experience into references/ or explicitly align with maintainer first`,
+  );
+  assert.ok(
+    countNonWs(designSkill) <= 6000,
+    `design-resource/SKILL.md has ${countNonWs(designSkill)} non-whitespace chars (> 6000 budget)`,
+  );
+  assert.ok(
+    countNonWs(designReasoning) <= 12000,
+    `design-resource/references/design-reasoning.md has ${countNonWs(designReasoning)} non-whitespace chars (> 12000 budget)`,
+  );
+  assert.ok(
+    countNonWs(designMethod) <= 12000,
+    `design-resource/references/design-method.md has ${countNonWs(designMethod)} non-whitespace chars (> 12000 budget)`,
   );
 
   const repoAgentsMd = await readFile(path.join(REPO_ROOT, "AGENTS.md"), "utf8");
   assert.match(repoAgentsMd, /核心架构与护栏变更门禁/u);
   assert.match(repoAgentsMd, /动手修改前必须先向迭代者说清改动原因/u);
   assert.match(repoAgentsMd, /产品目标与期望感受 → 抽象设计逻辑 → 设计经验/u);
+  assert.match(repoAgentsMd, /共性即跨风格硬标准/u);
 });
 
 test("AGY plugin install locks managed files read-only, detects drift, fails closed, resets, and uninstalls cleanly on Windows", async (t) => {
