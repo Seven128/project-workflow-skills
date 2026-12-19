@@ -337,9 +337,18 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designSkill, /逐行明账，禁压缩成一句话/u);
   assert.match(designSkill, /禁凭记忆挂大厂名/u);
   assert.match(designSkill, /精准读取纪律/u);
+  assert.match(designSkill, /必读 `layout-typography\.md`/u);
+  assert.match(designSkill, /必读 `visual-language\.md`/u);
+  assert.match(designSkill, /必读 `patterns\.md`/u);
   assert.match(designSkill, /必读 `color-systems\.md`/u);
+  assert.match(designSkill, /必读 `motion\.md`/u);
+  assert.match(step2Text, /全元素比例尺/u);
+  assert.match(step2Text, /写明本轮按需实读的 1–3 份经验抽屉/u);
 
   assert.match(designReasoning, /严禁为求整齐把不同权重选项拍扁成等宽“砖块墙”/u);
+  assert.match(designReasoning, /边界表达按视觉墨水由轻到重选/u);
+  assert.match(designReasoning, /全元素比例尺/u);
+  assert.match(designReasoning, /表观体积（尺寸 × 底图明度反差 × 填充实度）/u);
   assert.match(designPatterns, /Wall of Pills/u);
   assert.match(designMethod, /绝不字面过拟合单句要求/u);
   assert.match(designMethod, /判断能否折叠看用户何时需要以及到时能否找到/u);
@@ -347,8 +356,14 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designMethod, /逐条交账禁吞项/u);
   assert.match(designMethod, /不论首轮、文字提案请拍板前还是长对话中新增\/重构子模块/u);
   assert.match(designMethod, /无分布含义的装饰直方图柱/u);
+  assert.match(designMethod, /壳内图标塞满（`>55%`）/u);
+  assert.match(designMethod, /纯中文紧凑胶囊\/按钮因西文降部导致的肉眼偏下/u);
   assert.match(designVisual, /内部留白足但外廓不肥肿/u);
+  assert.match(designVisual, /热区与视壳严格分离/u);
+  assert.match(designVisual, /壳内图标留气 `45%–52%`/u);
+  assert.match(designVisual, /边界墨水梯度、去嵌套与软抬升/u);
   assert.match(designVisual, /标签切换权重失衡/u);
+  assert.match(designLayout, /纯中文紧凑控件去拉丁降部光学居中/u);
   assert.match(designAdoption, /严禁合并压缩成一句话/u);
   assert.match(designAdoption, /严禁凭记忆挂大厂名/u);
   assert.match(designAdoption, /严禁悄悄吞掉结构性批评/u);
