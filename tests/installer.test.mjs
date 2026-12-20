@@ -236,6 +236,26 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(handoffAgy, /Coordinator\s*单一独占复用/u);
   assert.match(handoffAgy, /立即并行派发\s*`@verifier`/u);
 
+  // 3c. Durable Context active deletion + verified anti-misdeletion alignment
+  const researchSkill = readSkillFile("solution-research", "SKILL.md");
+  for (const [label, text] of [
+    ["handoff/SKILL.md", handoffSkill],
+    ["durable-goal/SKILL.md", durableGoalSkill],
+    ["solution-research/SKILL.md", researchSkill],
+  ]) {
+    assert.match(text, /对照代码与当前事实核实前提确已失效/u, `${label} missing verified precondition check before deleting Context`);
+    assert.match(text, /context\.toml/u, `${label} missing context.toml cleanup when deleting empty Context file`);
+    assert.match(text, /被否决方案.*活坑点|活坑点.*被否决方案/u, `${label} missing living rejected-options/gotchas preservation boundary`);
+    assert.match(text, /拿不准.*保留|拿不准.*不.*猜删/u, `${label} missing retain-when-uncertain guardrail`);
+  }
+  assert.match(handoffSkill, /role\s*=\s*"archive"/u);
+  assert.match(durableGoalSkill, /role\s*=\s*"archive"/u);
+  assert.match(durableGoalSkill, /唯一方案.*耐久 Context.*不保留“旧选择已取代”/u);
+  assert.match(durableGoalTech, /核实前提确已失效的旧架构约束同步原地删除/u);
+  assert.match(devSkill, /经核实已由可执行静态检查\/类型\/测试完整兜底后，顺手原地删除\s*Context\s*中对应的冗余文字表述/u);
+  assert.match(devSkill, /不要搬进源码注释/u);
+  assert.match(devBoundaries, /经核实已由可执行检查\/类型\/测试完整兜底后，顺手删除\s*Context\s*对应冗余文字/u);
+
   // 4. design-resource/SKILL.md causal ordering, thinking mindset, three-tier routing & pure-visual blind-review contracts
   const designSkill = readSkillFile("design-resource", "SKILL.md");
   const designReasoning = readSkillFile("design-resource", "references/design-reasoning.md");
