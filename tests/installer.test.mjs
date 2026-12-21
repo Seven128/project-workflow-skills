@@ -256,6 +256,28 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(devSkill, /不要搬进源码注释/u);
   assert.match(devBoundaries, /经核实已由可执行检查\/类型\/测试完整兜底后，顺手删除\s*Context\s*对应冗余文字/u);
 
+  // 3d. Lightweight design-to-dev visual fidelity loop (ref-shots retention, conditional dev-skill auto-load, side-by-side visual diff)
+  const designSkillPre = readSkillFile("design-resource", "SKILL.md");
+  const designAdoptionPre = readSkillFile("design-resource", "references/adoption.md");
+  assert.match(designSkillPre, /改动页终稿图覆写留存至本地参考图目录/u);
+  assert.match(designAdoptionPre, /留存改动页终稿视觉锚点/u);
+  assert.match(designAdoptionPre, /\.ref-shots\//u);
+
+  assert.match(handoffSkill, /条件自启动开发规范/u);
+  assert.match(handoffSkill, /无须用户另行手动调用技能/u);
+  assert.match(handoffSkill, /动手修改第一行业务代码前必须先实读并遵循\s*`development-execution`/u);
+  assert.match(handoffSkill, /严禁误当临时草稿清理/u);
+  assert.match(handoffAgy, /条件自启动开发规范/u);
+  assert.match(handoffAgy, /无须用户另行手动调用技能/u);
+  assert.match(handoffAgy, /双图并排找茬/u);
+
+  assert.match(devSkill, /改样式前先扫一眼改动页原型终稿图/u);
+  assert.match(devSkill, /顺手为本轮改动页各存\s*1\s*张实装图/u);
+  assert.match(devSkill, /直接在同一次\s*Verifier\s*核销内把改动页的原型终稿图与\s*Stage\s*2\s*实装图成对并排看图找茬/u);
+  assert.match(devRuntime, /动手改样式前先看一眼该改动页的原型终稿参考图/u);
+  assert.match(devRuntime, /改动页「原型终稿图 vs 实装图」并排一眼找茬/u);
+  assert.match(devRuntime, /不为全量普通控件维护跨端易碎的机械数值映射表/u);
+
   // 4. design-resource/SKILL.md causal ordering, thinking mindset, three-tier routing & pure-visual blind-review contracts
   const designSkill = readSkillFile("design-resource", "SKILL.md");
   const designReasoning = readSkillFile("design-resource", "references/design-reasoning.md");
