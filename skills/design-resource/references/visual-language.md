@@ -20,7 +20,7 @@
 
 ### 固定风格的双层稳定锚点（骨架与皮囊）
 
-已有固定风格时，新页面、新功能与局部改版必须分两层锁死跨页不变量，只在允许范围内随任务调整构图与局部变体（来源见[工作流拆解](sources.md#design-engineer-notes-与参考库)）：
+已有固定风格时，新页面、新功能与局部改版必须分两层锁死跨页不变量，只在允许范围内随任务调整构图与局部变体（**若用户本轮明确要求重构配色、排版或风格气质，则显式解锁对应层整套重推，绝不拿旧色板反向锁死或只换主按钮敷衍**；来源见[工作流拆解](sources.md#design-engineer-notes-与参考库)）：
 
 - **骨架层（建立信任感，解决“不乱”）**：网格与对齐精度、信息层级与字级节奏、留白与分组密度、视觉动线。骨架一松，界面会立刻显得散乱或像拼凑模板。
 - **皮囊层（建立风格一致与辨识度，解决“统一且出彩”）**：圆角体系（含嵌套同心关系）、表面层次与描边/阴影语法、中性文字灰阶与语义色角色、图标线宽与视觉重量、图像裁切氛围及运动语言。
@@ -48,7 +48,7 @@
 | **挤 / 闷（Cramped）** | 段内多行粘连或**中文正文行高偏紧/行宽超 45 字拉通宽屏**；相邻项目分不清组；内容紧贴边框；卡片层层套娃；长名称撑爆窄栏；信息一次全摊 | `Line Height`（中文正文 `1.55–1.75`）、`Measure`（行宽）、`Gap / Proximity`、`Padding`、`Whitespace`、`Nested Cards`、`Line Clamp / Middle Truncation`、`Progressive Disclosure` | 同为“挤”，改错属性会越改越松散；优先拉开组间/组内反差并收束行宽，不只统一加 padding |
 | **散 / 歪 / 尬空（Scattered / Unbalanced）** | 去掉边框后各块各自缩进缺少共享对齐轴；元素微偏 `4–8px` 像没对齐的伪错位；高对比/大块重元素全挤向一侧导致画面倾斜；模块拼完正中裂出四面被围死的空白死洞 | `Shared Alignment Axis`、`Visual Weight Balance`、`Controlled Grid Break`、`Active vs. Trapped Whitespace`、`Optical Alignment` | 解药不是把灰方框画回来，而是收束隐形对齐轴、把受困空洞挤出边缘；破格错位要么果断且全屏 `≤1–2` 处，要么彻底对齐 |
 | **没重点 / 平（No focus）** | 所有元素字重和对比相近；**整页五五对半均分或等大砖块墙缺少比例反差**；长文/表单滥用居中失去扫读基线；满屏灰线切碎视线；按钮主次不明；**低频圆底图标/角标视觉过肥抢过主标题**；图上文字被背景淹没；标签切换权重失衡 | `Hierarchy`、`Component Scale & Apparent Weight`、`Asymmetric Ratio (1:2 / 3:7)`、`Font Weight`、`Divider vs. Space`、`Accent / Muted Text`、`Button Hierarchy`、`Scrim`、`Tabs vs. Segmented`、`Step Indicator`、`Layer-Cake Scanning` | 窄栏标题易读但扫视易漏时，先试加字重与明度反差而非盲目放大字号（防长标题折行） |
-| **发糊 / 发脏 / 不精致（Muddy）** | 文字与背景对比弱；**相邻关键状态色明度/色相过近糊成一片或暗夜/单色态对比塌陷**；数字刷新左右跳动；标题断行孤字；粗灰描边或脏黑阴影；嵌套圆角厚薄不均；图文/标志肉眼偏歪；横滚边缘生硬截断；命令或路径混在正文中 | `Contrast`、`Adjacent-Tier Contrast / Pattern Encoding`、`Tint & Shade`、`Tabular Numbers`、`Text Balance`、`Tracking / Baseline Alignment`、`Hairline Border`、`Layered Shadow`、`Concentric Radius`、`Optical Alignment`、`Edge Fade`、`Inline Code` | 精致感来自边界干净与功能对比利落，不靠加渐变/发光掩盖脏底色，也不因怕土气把相邻档位压糊 |
+| **发糊 / 发脏 / 不精致（Muddy）** | 文字与背景对比弱；**冷暖灰混用、中性底发死/表面色阶拉不开、或亮色按钮配白字发飘**；**相邻关键状态色明度/色相过近糊成一片或暗夜/单色态对比塌陷**；数字刷新左右跳动；标题断行孤字；粗灰描边或脏黑阴影；嵌套圆角厚薄不均；图文/标志肉眼偏歪；横滚边缘生硬截断；命令或路径混在正文中 | `Contrast`、`Neutral Temp / Surface Ladder`、`Adjacent-Tier Contrast / Pattern Encoding`、`Tint & Shade`、`Tabular Numbers`、`Text Balance`、`Tracking / Baseline Alignment`、`Hairline Border`、`Layered Shadow`、`Concentric Radius`、`Optical Alignment`、`Edge Fade`、`Inline Code` | 精致感来自边界干净、灰温统一与功能对比利落，不靠加渐变/发光掩盖脏底色，也不因怕土气把相邻档位压糊（重算色阶查 [color-systems.md](color-systems.md#已有界面改配色4-步联动重构法)） |
 | **土 / 杂 / 模板感（Tacky / Patchy）** | 同一轻面板内混拼大卡片、参差小胶囊与高饱和冲突主按钮；选项与标题堆满工程报告体、括号备注或免责副标；把 T1 决策主角与 T2 配角塞进等大灰方格；浏览卡堆满扎眼的红斜线负向禁用图标 | `Unified Control Grammar`、`T1/T2 Weight Split`、`Copy Distillation`、`Positive-Only List Meta`、`Restrained Unified Accent` | 解药不是换一套渐变色或加毛玻璃，而是先砍废话、把主角托出来、并把同屏控件收敛到统一的底层视觉语法（同时保留主角/配角节奏，不拍成等宽砖块墙） |
 | **僵硬 / 呆板（Stiff）** | 线性匀速起停；弹层凭空出现与触发源无关；按下无即时回馈；关闭拖沓；撤销生硬 | `Easing / Spring`、`Origin-Aware Motion`、`Directional Motion`、`Shared Element`、`Press State / Loading Button`、`Exit Motion`、`Undo Toast` | 动效服务于因果和手感，不拉长时长拖慢高频任务 |
 

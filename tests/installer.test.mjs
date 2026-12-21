@@ -382,6 +382,31 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designPatterns, /高频上下文切换与防盲选预披露/u);
   assert.match(designPatterns, /单面板控件语法收敛与正向列表信号/u);
   assert.match(designColors, /克制前提下的相邻档位功能性对比/u);
+  assert.match(designColors, /## 角色阶梯与 OKLCH 定量标尺/u);
+  assert.match(designColors, /## 已有界面改配色（4 步联动重构法）/u);
+  assert.match(designColors, /贴膏药式换色/u);
+  assert.match(designColors, /油漆桶式泼色/u);
+  assert.match(designColors, /先做去色灰度体检/u);
+  assert.match(designColors, /4 条色道整套联动重写/u);
+
+  // Leaf-drawer task-intent routing, single-dimension refactor Tier L & unlock, Step 4 color lock, and regular UI color blind review
+  assert.match(designSkill, /用户明确要求重构配色\/排版\/风格\/动效时显式解锁对应维度整套重推/u);
+  assert.match(designSkill, /全页或系统级改配色\/换主题、风格\/排版\/动效手感重构/u);
+  assert.match(step4Text, /涉及配色\/换主题须同步锁主角与架构、冷暖灰温及 4 条色道分工/u);
+  assert.match(designSkill, /新建主题\/改配色与换肤\/亮暗模式\/多档色标\/数据色带\/单色红光 → 必读 `color-systems\.md`/u);
+  assert.match(designSkill, /页面骨架\/排布\/对齐留白\/字体字级行高\/中文混排 → 必读 `layout-typography\.md`/u);
+  assert.match(designSkill, /风格定调\/材质表面\/去模板感\/控件图标圆角\/症状反查 → 必读 `visual-language\.md`/u);
+  assert.match(designSkill, /导航\/弹窗抽屉\/筛选表单\/反馈空错态\/可视化\/跨端\/画布 HUD\/AI 交互 → 必读 `patterns\.md`/u);
+  assert.match(designSkill, /转场\/微动效手感\/跟手拖动\/弹簧\/折叠过渡\/滚数\/首帧 Reflow → 必读 `motion\.md`/u);
+  assert.match(designReasoning, /当在既有界面上改配色或重构主题时，必须先查灰度骨架再整套色道联动/u);
+  assert.match(designReasoning, /三要素推导顺序/u);
+  assert.match(designReasoning, /自由度锁定/u);
+  assert.match(designReasoning, /物理光影与固有明度律/u);
+  assert.match(designReasoning, /主色寄生/u);
+  assert.match(designReasoning, /反“色彩通胀”律/u);
+  assert.match(designMethod, /全站中性灰温是否统一/u);
+  assert.match(designMethod, /只换主按钮像贴膏药/u);
+  assert.match(designMethod, /亮底按钮配白字发飘/u);
 
   // Reuse-First closed-loop guardrails (full-prototype primitive scan, per-widget lock, code-level audit, negative-proof receipt & catalog)
   assert.match(designSkill, /暂存于具体场景脚本里的跨页\/跨形态交互与动效原语/u);
