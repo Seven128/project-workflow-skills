@@ -467,6 +467,48 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designAdoption, /严禁凭记忆挂大厂名/u);
   assert.match(designAdoption, /严禁悄悄吞掉结构性批评/u);
 
+  // Efficiency & orthogonal phase-routing guardrails (exploratory vs final polish, batch capture, parallel grouped blind review, modular candidates)
+  assert.match(designSkill, /方向探索态/u);
+  assert.match(designSkill, /收尾定案态/u);
+  assert.match(designSkill, /严禁直接升正/u);
+  assert.match(designSkill, /≥3`?\s*画面\/状态优先用单次批量取证脚本/u);
+  assert.match(designSkill, /禁\s*LLM\s*串行手点截屏循环/u);
+  assert.match(designSkill, /收尾\s*`?≥6`?\s*图\/多群组可并行派\s*`?2–3`?\s*个同类子代理拆审/u);
+  assert.match(designSkill, /修后仅复审受影响分组/u);
+  assert.match(designSkill, /拆最小增量文件防单文件巨石/u);
+  assert.match(designSkill, /长对话必重读，同回合并行/u);
+  assert.match(designSkill, /同任务已实查同题续轮复用/u);
+  assert.match(designSkill, /先跑秒级语法\/断链快筛/u);
+  assert.match(designSkill, /内置溢出\/遮挡\/破图等机械断言、支持局部子集重拍/u);
+
+  assert.match(designMethod, /迭代阶段分流/u);
+  assert.match(designMethod, /方向探索态/u);
+  assert.match(designMethod, /收尾定案态/u);
+  assert.match(designMethod, /主模式\s*vs\s*收尾辅模式清单/u);
+  assert.match(designMethod, /收尾必跑专项自动断言/u);
+  assert.match(designMethod, /可复用批量取证脚本路径与调用命令/u);
+  assert.match(designMethod, /零耗时守住性能三灯红线、语义类名与主题\s*Token\s*切口/u);
+  assert.match(designMethod, /严禁将探索稿直接定案升正/u);
+  assert.match(designMethod, /秒级静态快筛清零\s*JS\s*语法、本地资源断链与关键\s*ID\s*拼写错/u);
+  assert.match(designMethod, /优先编写或复用单次批量自动化取证脚本/u);
+  assert.match(designMethod, /内置毫秒级机械\s*`\[A\]`\s*断言/u);
+  assert.match(designMethod, /合理逻辑清晰度输出截图/u);
+  assert.match(designMethod, /按画面\/状态过滤以便局部微修仅重拍受影响子集/u);
+  assert.match(designMethod, /单回合并行\s*`read_file`\s*看图定位/u);
+  assert.match(designMethod, /禁止主模型在浏览器\s*MCP\s*上串行循环/u);
+  assert.match(designMethod, /按页面\/主题群组并行派发\s*`2`\s*个（最多\s*`3`\s*个）/u);
+  assert.match(designMethod, /仅重测受改动影响的画面与对应分组/u);
+  assert.match(designMethod, /多张无依赖配图同回合一次并行生图/u);
+  assert.match(designMethod, /同任务续轮复用/u);
+
+  assert.match(designAdoption, /处于方向探索态的候选稿严禁直接升正/u);
+  assert.match(designAdoption, /候选原型模块化轻装与长会话维护/u);
+  assert.match(designAdoption, /按独立子区域或职责拆分最小增量样式与脚本文件/u);
+  assert.match(designAdoption, /适时压缩上下文或按阶段切新会话进入收尾定案/u);
+  assert.match(designAdoption, /当前为方向探索稿（已验主模式核心画面，辅模式与全量终审将在方向定锚后收尾集中补齐）/u);
+  assert.match(designAdoption, /写明复用前轮已实查结论/u);
+  assert.match(designAdoption, /严禁拿探索自检冒充全量终审/u);
+
   // Core reasoning chain, SKILL.md & drawer conciseness budgets + root AGENTS.md alignment gate
   assert.match(designSkill, /产品目标与期望感受 → 上层抽象设计逻辑/u);
   for (const stepNum of [1, 2, 3, 4, 5, 6]) {
