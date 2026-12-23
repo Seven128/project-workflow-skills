@@ -480,10 +480,18 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designSkill, /同任务已实查同题续轮复用/u);
   assert.match(designSkill, /先跑秒级语法\/断链快筛/u);
   assert.match(designSkill, /内置溢出\/遮挡\/破图等机械断言、支持局部子集重拍/u);
+  assert.match(designSkill, /Tier L 未经用户看图拍板方向的首稿\/大改途中默认本态/u);
+  assert.match(designSkill, /≥6`?\s*图主代理先看拼图总览、仅单读异常图防爆上下文/u);
+  assert.match(designSkill, /第 2 轮复审起冻结\s*`\[B\]`\s*大改/u);
+  assert.match(designSkill, /残余\s*`1–2`\s*图单点复核/u);
+  assert.match(designSkill, /同\s*`\[A\]`\s*连修 2 轮未收敛即熔断问用户/u);
+  assert.match(designSkill, /单轮含\s*`≥2`\s*个独立大模块重构默认按模块分轮出稿/u);
 
   assert.match(designMethod, /迭代阶段分流/u);
   assert.match(designMethod, /方向探索态/u);
   assert.match(designMethod, /收尾定案态/u);
+  assert.match(designMethod, /Tier L 未经用户看图拍板方向的首稿及多轮大改途中默认本态/u);
+  assert.match(designMethod, /单轮若同时涉及\s*\*\*≥2 个独立大页面或重子系统重构\*\*/u);
   assert.match(designMethod, /主模式\s*vs\s*收尾辅模式清单/u);
   assert.match(designMethod, /收尾必跑专项自动断言/u);
   assert.match(designMethod, /可复用批量取证脚本路径与调用命令/u);
@@ -493,11 +501,15 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(designMethod, /优先编写或复用单次批量自动化取证脚本/u);
   assert.match(designMethod, /内置毫秒级机械\s*`\[A\]`\s*断言/u);
   assert.match(designMethod, /合理逻辑清晰度输出截图/u);
+  assert.match(designMethod, /带编号拼图总览供主代理扫视/u);
   assert.match(designMethod, /按画面\/状态过滤以便局部微修仅重拍受影响子集/u);
   assert.match(designMethod, /单回合并行\s*`read_file`\s*看图定位/u);
   assert.match(designMethod, /禁止主模型在浏览器\s*MCP\s*上串行循环/u);
   assert.match(designMethod, /按页面\/主题群组并行派发\s*`2`\s*个（最多\s*`3`\s*个）/u);
+  assert.match(designMethod, /第 2 轮复审起冻结\s*`\[B\]`\s*大改/u);
   assert.match(designMethod, /仅重测受改动影响的画面与对应分组/u);
+  assert.match(designMethod, /仅喂该\s*`1–2`\s*张图单点复核/u);
+  assert.match(designMethod, /若同一\s*`\[A\]`\s*硬伤连修 2 轮仍反复冲突未收敛，立刻熔断停循环/u);
   assert.match(designMethod, /多张无依赖配图同回合一次并行生图/u);
   assert.match(designMethod, /同任务续轮复用/u);
 
