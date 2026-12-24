@@ -1,0 +1,1411 @@
+#!/usr/bin/env node
+// Zero-dependency batch evidence capture for design prototypes.
+// Drives a local Chromium via the DevTools Protocol: screenshots + mechanical [A] asserts
+// + measurable craft lint [C] + contact sheets. Node >= 22 (global WebSocket).
+import { spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const HELP = `Usage: node capture.mjs --config <scenes.json> [options]
+
+Options:
+  --config <file>     Scenes config (JSON, // comments allowed). Required.
+  --out <dir>         Output dir (default: config "out", else <config dir>/.capture).
+  --only <list>       Comma list of scene names or prefix globs (detail-*); merges into existing report.
+  --list              Print scene names and exit.
+  --dry-run           Validate config and print resolved scenes; no browser needed.
+  --browser <path>    Chromium/Chrome/Edge executable (or env CAPTURE_BROWSER).
+  --no-lint           Skip [C] craft lint; keep [A] asserts.
+  --sheet-size <n>    Tiles per contact sheet (default 9, 3 columns).
+  --help              Show this help.
+
+Exit codes: 0 no [A] in scenes shot this run | 1 at least one [A] | 2 usage/config error | 3 browser not found / launch failure.
+Outputs: <scene>.png, report.json, report.md, contact-sheet-<n>.png.`;
+
+const STEP_KEYS = ["waitFor", "click", "fill", "press", "scroll", "hover", "wait", "eval"];
+const STEP_TIMEOUT = 5000;
+
+// ---------- args / config ----------
+function parseArgs(argv) {
+  const a = { sheetSize: 9, lint: true };
+  for (let i = 0; i < argv.length; i++) {
+    const k = argv[i];
+    const val = () => {
+      const v = argv[++i];
+      if (v === undefined) throw new UsageError(`Missing value for ${k}`);
+      return v;
+    };
+    if (k === "--config") a.config = val();
+    else if (k === "--out") a.out = val();
+    else if (k === "--only") a.only = val().split(",").map((s) => s.trim()).filter(Boolean);
+    else if (k === "--list") a.list = true;
+    else if (k === "--dry-run") a.dryRun = true;
+    else if (k === "--browser") a.browser = val();
+    else if (k === "--no-lint") a.lint = false;
+    else if (k === "--sheet-size") {
+      a.sheetSize = Number.parseInt(val(), 10);
+      if (!(a.sheetSize >= 1 && a.sheetSize <= 60)) throw new UsageError("--sheet-size must be 1..60");
+    } else if (k === "--help" || k === "-h") a.help = true;
+    else throw new UsageError(`Unknown option: ${k}`);
+  }
+  return a;
+}
+
+class UsageError extends Error {}
+class BrowserError extends Error {}
+
+function stripJsonComments(src) {
+  let out = "";
+  let inStr = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    const nx = src[i + 1];
+    if (inStr) {
+      out += ch;
+      if (ch === "\\") out += src[++i] ?? "";
+      else if (ch === '"') inStr = false;
+    } else if (ch === '"') {
+      inStr = true;
+      out += ch;
+    } else if (ch === "/" && nx === "/") {
+      while (i < src.length && src[i] !== "\n") i++;
+      out += "\n";
+    } else if (ch === "/" && nx === "*") {
+      const end = src.indexOf("*/", i + 2);
+      i = end < 0 ? src.length : end + 1;
+    } else out += ch;
+  }
+  return out;
+}
+
+const isAbsUrl = (s) => /^[a-z][a-z0-9+.-]*:/i.test(s) && !/^[a-z]:[\\/]/i.test(s);
+
+function resolveBase(base, configDir) {
+  if (!base) return null;
+  return isAbsUrl(base) ? base : pathToFileURL(path.resolve(configDir, base)).href;
+}
+
+function resolveSceneUrl(u, baseUrl, configDir) {
+  if (!u) return baseUrl;
+  if (isAbsUrl(u)) return u;
+  if (/^[a-z]:[\\/]/i.test(u) || path.isAbsolute(u)) return pathToFileURL(u).href;
+  if (!baseUrl) {
+    if (u.startsWith("?") || u.startsWith("#")) return null;
+    return pathToFileURL(path.resolve(configDir, u)).href;
+  }
+  const b = new URL(baseUrl);
+  if (u.startsWith("?")) {
+    b.search = u;
+    b.hash = "";
+    return b.href;
+  }
+  if (u.startsWith("#")) {
+    b.hash = u;
+    return b.href;
+  }
+  return new URL(u, b).href;
+}
+
+function validateViewport(vp, where, errs) {
+  if (vp === undefined) return;
+  if (!vp || typeof vp !== "object") return errs.push(`${where}.viewport must be an object`);
+  for (const k of ["width", "height"]) {
+    if (vp[k] !== undefined && !(Number.isInteger(vp[k]) && vp[k] >= 100 && vp[k] <= 4000)) errs.push(`${where}.viewport.${k} must be an integer 100..4000`);
+  }
+  if (vp.deviceScaleFactor !== undefined && !(vp.deviceScaleFactor > 0 && vp.deviceScaleFactor <= 4)) errs.push(`${where}.viewport.deviceScaleFactor must be 0..4`);
+  if (vp.mobile !== undefined && typeof vp.mobile !== "boolean") errs.push(`${where}.viewport.mobile must be boolean`);
+}
+
+function validateStep(step, where, errs) {
+  if (!step || typeof step !== "object" || Array.isArray(step)) return errs.push(`${where} must be an object`);
+  const keys = Object.keys(step).filter((k) => k !== "timeout");
+  if (keys.length !== 1 || !STEP_KEYS.includes(keys[0])) return errs.push(`${where} needs exactly one action of ${STEP_KEYS.join("/")} (got ${keys.join(",") || "none"})`);
+  if (step.timeout !== undefined && !(Number.isFinite(step.timeout) && step.timeout > 0)) errs.push(`${where}.timeout must be a positive number`);
+  const k = keys[0];
+  const v = step[k];
+  const str = typeof v === "string" && v.length > 0;
+  if (["waitFor", "click", "hover", "press", "eval"].includes(k) && !str) errs.push(`${where}.${k} must be a non-empty string`);
+  if (k === "fill" && !(Array.isArray(v) && v.length === 2 && typeof v[0] === "string" && typeof v[1] === "string")) errs.push(`${where}.fill must be [selector, text]`);
+  if (k === "wait" && !(Number.isFinite(v) && v >= 0 && v <= 60000)) errs.push(`${where}.wait must be ms 0..60000`);
+  if (k === "scroll" && !(str || Number.isFinite(v) || (Array.isArray(v) && v.length === 2 && typeof v[0] === "string" && Number.isFinite(v[1])))) errs.push(`${where}.scroll must be selector | number | [selector, number]`);
+}
+
+function loadConfig(file) {
+  const abs = path.resolve(file);
+  let raw;
+  try {
+    raw = fs.readFileSync(abs, "utf8");
+  } catch (e) {
+    throw new UsageError(`Cannot read config: ${abs} (${e.code || e.message})`);
+  }
+  let cfg;
+  try {
+    cfg = JSON.parse(stripJsonComments(raw.replace(/^\uFEFF/, "")));
+  } catch (e) {
+    throw new UsageError(`Invalid JSON in ${abs}: ${e.message}`);
+  }
+  const errs = [];
+  const dir = path.dirname(abs);
+  if (!cfg || typeof cfg !== "object") throw new UsageError("Config must be a JSON object");
+  if (cfg.baseUrl !== undefined && typeof cfg.baseUrl !== "string") errs.push("baseUrl must be a string");
+  if (cfg.out !== undefined && typeof cfg.out !== "string") errs.push("out must be a string");
+  validateViewport(cfg.viewport, "config", errs);
+  const schemeOk = (s) => s === undefined || s === "light" || s === "dark";
+  if (!schemeOk(cfg.colorScheme)) errs.push('colorScheme must be "light" | "dark"');
+  for (const k of ["critical", "ignore"]) {
+    if (cfg[k] !== undefined && !(Array.isArray(cfg[k]) && cfg[k].every((s) => typeof s === "string" && s))) errs.push(`${k} must be an array of selectors`);
+  }
+  if (!Array.isArray(cfg.scenes) || cfg.scenes.length === 0) errs.push("scenes must be a non-empty array");
+  const baseUrl = typeof cfg.baseUrl === "string" ? resolveBase(cfg.baseUrl, dir) : null;
+  const names = new Set();
+  const scenes = [];
+  (Array.isArray(cfg.scenes) ? cfg.scenes : []).forEach((s, i) => {
+    const w = `scenes[${i}]`;
+    if (!s || typeof s !== "object") return errs.push(`${w} must be an object`);
+    if (typeof s.name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$/.test(s.name)) errs.push(`${w}.name must match [A-Za-z0-9][A-Za-z0-9._-]* (used as file name)`);
+    else if (names.has(s.name)) errs.push(`${w}.name duplicated: ${s.name}`);
+    names.add(s.name);
+    if (s.url !== undefined && typeof s.url !== "string") errs.push(`${w}.url must be a string`);
+    validateViewport(s.viewport, w, errs);
+    if (!schemeOk(s.colorScheme)) errs.push(`${w}.colorScheme must be "light" | "dark"`);
+    if (s.steps !== undefined && !Array.isArray(s.steps)) errs.push(`${w}.steps must be an array`);
+    (Array.isArray(s.steps) ? s.steps : []).forEach((st, j) => validateStep(st, `${w}.steps[${j}]`, errs));
+    if (s.fullPage !== undefined && typeof s.fullPage !== "boolean") errs.push(`${w}.fullPage must be boolean`);
+    if (s.clip !== undefined && typeof s.clip !== "string") errs.push(`${w}.clip must be a selector string`);
+    if (s.critical !== undefined && !(Array.isArray(s.critical) && s.critical.every((x) => typeof x === "string" && x))) errs.push(`${w}.critical must be an array of selectors`);
+    let url = null;
+    try {
+      url = resolveSceneUrl(s.url, baseUrl, dir);
+    } catch (e) {
+      errs.push(`${w}.url cannot be resolved: ${e.message}`);
+    }
+    if (!url && typeof s.name === "string") errs.push(`${w}: no url (set baseUrl or scene url)`);
+    const vp = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true, ...(cfg.viewport || {}), ...(s.viewport || {}) };
+    scenes.push({
+      name: s.name,
+      url,
+      viewport: vp,
+      colorScheme: s.colorScheme || cfg.colorScheme || "light",
+      steps: Array.isArray(s.steps) ? s.steps : [],
+      fullPage: !!s.fullPage,
+      clip: s.clip || null,
+      critical: [...(cfg.critical || []), ...(s.critical || [])],
+      ignore: [...(cfg.ignore || [])],
+    });
+  });
+  if (errs.length) throw new UsageError(`Config errors in ${abs}:\n  - ${errs.join("\n  - ")}`);
+  return { file: abs, dir, out: cfg.out ? path.resolve(dir, cfg.out) : path.join(dir, ".capture"), scenes };
+}
+
+function selectScenes(scenes, only) {
+  if (!only) return scenes;
+  const picked = new Set();
+  for (const pat of only) {
+    const re = new RegExp(`^${pat.replace(/[.+^${}()|[\]\\?]/g, "\\$&").replace(/\*/g, ".*")}$`);
+    const hit = scenes.filter((s) => re.test(s.name));
+    if (!hit.length) throw new UsageError(`--only pattern matched no scene: ${pat}`);
+    hit.forEach((s) => picked.add(s.name));
+  }
+  return scenes.filter((s) => picked.has(s.name));
+}
+
+// ---------- browser discovery / launch ----------
+function exists(p) {
+  try {
+    return !!p && fs.statSync(p).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function playwrightCandidates() {
+  const roots = [];
+  if (process.env.PLAYWRIGHT_BROWSERS_PATH) roots.push(process.env.PLAYWRIGHT_BROWSERS_PATH);
+  const home = os.homedir();
+  if (process.platform === "win32") roots.push(path.join(process.env.LOCALAPPDATA || path.join(home, "AppData", "Local"), "ms-playwright"));
+  else if (process.platform === "darwin") roots.push(path.join(home, "Library", "Caches", "ms-playwright"));
+  else roots.push(path.join(home, ".cache", "ms-playwright"));
+  const rel = {
+    chromium: ["chrome-win64/chrome.exe", "chrome-win/chrome.exe", "chrome-linux64/chrome", "chrome-linux/chrome", "chrome-mac-arm64/Chromium.app/Contents/MacOS/Chromium", "chrome-mac/Chromium.app/Contents/MacOS/Chromium", "chrome-mac-x64/Chromium.app/Contents/MacOS/Chromium"],
+    chromium_headless_shell: ["chrome-headless-shell-win64/chrome-headless-shell.exe", "chrome-win/headless_shell.exe", "chrome-headless-shell-linux64/chrome-headless-shell", "chrome-linux/headless_shell", "chrome-headless-shell-mac-arm64/chrome-headless-shell", "chrome-headless-shell-mac-x64/chrome-headless-shell"],
+  };
+  const out = [];
+  for (const root of roots) {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(root);
+    } catch {
+      continue;
+    }
+    for (const kind of ["chromium", "chromium_headless_shell"]) {
+      const dirs = entries
+        .filter((e) => new RegExp(`^${kind}-\\d+$`).test(e))
+        .sort((x, y) => Number(y.split("-").pop()) - Number(x.split("-").pop()));
+      for (const d of dirs) for (const r of rel[kind]) out.push(path.join(root, d, r));
+    }
+  }
+  return out;
+}
+
+function findBrowser(explicit) {
+  const forced = explicit || process.env.CAPTURE_BROWSER;
+  if (forced) return { path: exists(forced) ? forced : null, forced };
+  const c = [];
+  const env = process.env;
+  if (process.platform === "win32") {
+    for (const base of [env.PROGRAMFILES, env["PROGRAMFILES(X86)"], env.LOCALAPPDATA].filter(Boolean)) {
+      c.push(path.join(base, "Google/Chrome/Application/chrome.exe"), path.join(base, "Microsoft/Edge/Application/msedge.exe"), path.join(base, "Chromium/Application/chrome.exe"));
+    }
+  } else if (process.platform === "darwin") {
+    c.push("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge");
+  } else {
+    for (const dir of (env.PATH || "").split(path.delimiter)) {
+      for (const n of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable"]) c.push(path.join(dir, n));
+    }
+  }
+  c.push(...playwrightCandidates());
+  return { path: c.find(exists) || null };
+}
+
+const BROWSER_HINT = `Set a Chromium-based browser explicitly, e.g.
+  PowerShell: $env:CAPTURE_BROWSER = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+  bash:       export CAPTURE_BROWSER=/usr/bin/chromium
+or pass --browser <path>. Any Chrome / Edge / Chromium / Playwright chromium works.`;
+
+let active = null; // { child, profile }
+
+function cleanupSync() {
+  if (!active) return;
+  const { child, profile } = active;
+  active = null;
+  try {
+    if (child && child.exitCode === null) {
+      if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+      else child.kill("SIGKILL");
+    }
+  } catch {}
+  try {
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 }); // temp profile only
+  } catch {}
+}
+process.on("exit", cleanupSync);
+for (const sig of ["SIGINT", "SIGTERM"]) {
+  process.on(sig, () => {
+    cleanupSync();
+    process.exit(130);
+  });
+}
+
+async function launchBrowser(exe) {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "design-capture-"));
+  const headlessShell = /headless/i.test(path.basename(exe));
+  const args = [
+    headlessShell ? "--headless" : "--headless=new",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profile}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-extensions",
+    "--disable-background-networking",
+    "--disable-sync",
+    "--disable-component-update",
+    "--hide-scrollbars",
+    "--mute-audio",
+    "--allow-file-access-from-files",
+    "about:blank",
+  ];
+  let child;
+  try {
+    child = spawn(exe, args, { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+  } catch (e) {
+    throw new BrowserError(`Failed to spawn ${exe}: ${e.message}`);
+  }
+  active = { child, profile };
+  const wsUrl = await new Promise((resolve, reject) => {
+    let buf = "";
+    let done = false;
+    const finish = (err, v) => {
+      if (done) return;
+      done = true;
+      clearInterval(poll);
+      clearTimeout(timer);
+      err ? reject(err) : resolve(v);
+    };
+    child.stderr.on("data", (d) => {
+      buf += d.toString();
+      const m = buf.match(/DevTools listening on (ws:\/\/\S+)/);
+      if (m) finish(null, m[1]);
+    });
+    child.on("error", (e) => finish(new BrowserError(`Browser failed to start: ${e.message}`)));
+    child.on("exit", (code) => finish(new BrowserError(`Browser exited early (code ${code}). ${buf.slice(-400)}`)));
+    const portFile = path.join(profile, "DevToolsActivePort");
+    const poll = setInterval(() => {
+      try {
+        const [port, p] = fs.readFileSync(portFile, "utf8").split(/\r?\n/);
+        if (port && p) finish(null, `ws://127.0.0.1:${port.trim()}${p.trim()}`);
+      } catch {}
+    }, 100);
+    const timer = setTimeout(() => finish(new BrowserError("Timed out (20s) waiting for DevTools endpoint")), 20000);
+  });
+  child.stderr.resume();
+  const cdp = await CDP.connect(wsUrl).catch((e) => {
+    throw new BrowserError(e.message);
+  });
+  return { cdp, child, profile };
+}
+
+async function closeBrowser(b) {
+  if (!b) return;
+  try {
+    await b.cdp.send("Browser.close", {}, undefined, 3000);
+  } catch {}
+  await new Promise((r) => {
+    if (b.child.exitCode !== null) return r();
+    const t = setTimeout(r, 3000);
+    b.child.once("exit", () => {
+      clearTimeout(t);
+      r();
+    });
+  });
+  cleanupSync();
+}
+
+class CDP {
+  constructor(ws) {
+    this.ws = ws;
+    this.id = 0;
+    this.pending = new Map();
+    this.listeners = new Set();
+    ws.addEventListener("message", (ev) => {
+      const msg = JSON.parse(typeof ev.data === "string" ? ev.data : Buffer.from(ev.data).toString("utf8"));
+      if (msg.id !== undefined) {
+        const p = this.pending.get(msg.id);
+        if (!p) return;
+        this.pending.delete(msg.id);
+        if (msg.error) p.reject(new Error(`${p.method}: ${msg.error.message}`));
+        else p.resolve(msg.result);
+      } else for (const l of [...this.listeners]) l(msg.method, msg.params, msg.sessionId);
+    });
+    ws.addEventListener("close", () => {
+      for (const p of this.pending.values()) p.reject(new Error("CDP connection closed"));
+      this.pending.clear();
+    });
+  }
+  static connect(url) {
+    return new Promise((res, rej) => {
+      const ws = new WebSocket(url);
+      ws.addEventListener("open", () => res(new CDP(ws)), { once: true });
+      ws.addEventListener("error", () => rej(new Error(`WebSocket connect failed: ${url}`)), { once: true });
+    });
+  }
+  send(method, params = {}, sessionId, timeout = 30000) {
+    const id = ++this.id;
+    const msg = { id, method, params };
+    if (sessionId) msg.sessionId = sessionId;
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`${method} timed out`));
+      }, timeout);
+      this.pending.set(id, {
+        method,
+        resolve: (v) => (clearTimeout(t), resolve(v)),
+        reject: (e) => (clearTimeout(t), reject(e)),
+      });
+      this.ws.send(JSON.stringify(msg));
+    });
+  }
+  on(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+  waitFor(method, sessionId, timeout) {
+    return new Promise((res) => {
+      const off = this.on((m, p, s) => {
+        if (m === method && s === sessionId) {
+          off();
+          clearTimeout(t);
+          res(p);
+        }
+      });
+      const t = setTimeout(() => (off(), res(null)), timeout);
+    });
+  }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- page helpers ----------
+async function evalIn(cdp, sid, expression, awaitPromise = false) {
+  const r = await cdp.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise, userGesture: true }, sid);
+  if (r.exceptionDetails) {
+    const d = r.exceptionDetails;
+    throw new Error((d.exception && (d.exception.description || d.exception.value)) || d.text || "evaluation failed");
+  }
+  return r.result.value;
+}
+
+async function waitSelector(cdp, sid, sel, timeout, visible) {
+  const expr = `(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return 0;${
+    visible ? "const r=e.getBoundingClientRect();return (r.width>0&&r.height>0&&(!e.checkVisibility||e.checkVisibility({visibilityProperty:true,opacityProperty:true})))?2:1;" : "return 2;"
+  }})()`;
+  const end = Date.now() + timeout;
+  let last = 0;
+  while (Date.now() < end) {
+    last = await evalIn(cdp, sid, expr); // invalid selector throws immediately
+    if (last === 2) return;
+    await sleep(100);
+  }
+  throw new Error(last === 1 ? `selector not visible within ${timeout}ms: ${sel}` : `selector not found within ${timeout}ms: ${sel}`);
+}
+
+async function centerOf(cdp, sid, sel) {
+  return evalIn(
+    cdp,
+    sid,
+    `(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const r=e.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const t=document.elementFromPoint(x,y);const d=t?(t.tagName.toLowerCase()+(t.id?'#'+t.id:'')+(t.classList.length?'.'+[...t.classList].slice(0,2).join('.'):'')):'nothing';return {x,y,hit:!!t&&(t===e||e.contains(t)),top:d};})()`,
+  );
+}
+
+const KEYMAP = {
+  Enter: [13, "Enter", "\r"], Escape: [27, "Escape"], Tab: [9, "Tab"], Backspace: [8, "Backspace"], Delete: [46, "Delete"],
+  ArrowUp: [38, "ArrowUp"], ArrowDown: [40, "ArrowDown"], ArrowLeft: [37, "ArrowLeft"], ArrowRight: [39, "ArrowRight"],
+  Home: [36, "Home"], End: [35, "End"], PageUp: [33, "PageUp"], PageDown: [34, "PageDown"], Space: [32, "Space", " "],
+};
+const MODS = { Alt: 1, Control: 2, Ctrl: 2, Meta: 4, Shift: 8 };
+
+async function pressKey(cdp, sid, combo) {
+  const parts = combo.split("+");
+  let key = parts.pop() || "+";
+  let modifiers = 0;
+  for (const m of parts) {
+    if (!(m in MODS)) throw new Error(`unknown modifier "${m}" in "${combo}"`);
+    modifiers |= MODS[m];
+  }
+  let ev;
+  if (KEYMAP[key]) {
+    const [vk, code, text] = KEYMAP[key];
+    ev = { key: key === "Space" ? " " : key, code, windowsVirtualKeyCode: vk, text };
+  } else if ([...key].length === 1) {
+    const up = key.toUpperCase();
+    const code = /[A-Z]/.test(up) ? `Key${up}` : /[0-9]/.test(key) ? `Digit${key}` : undefined;
+    ev = { key, code, windowsVirtualKeyCode: up.charCodeAt(0), text: modifiers & 6 ? undefined : key };
+  } else throw new Error(`unsupported key: ${key}`);
+  await cdp.send("Input.dispatchKeyEvent", { type: ev.text ? "keyDown" : "rawKeyDown", modifiers, ...ev, nativeVirtualKeyCode: ev.windowsVirtualKeyCode }, sid);
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, ...ev, text: undefined, nativeVirtualKeyCode: ev.windowsVirtualKeyCode }, sid);
+}
+
+async function mouse(cdp, sid, type, x, y) {
+  const base = { type, x, y, button: type === "mouseMoved" ? "none" : "left", pointerType: "mouse" };
+  if (type !== "mouseMoved") Object.assign(base, { clickCount: 1, buttons: type === "mousePressed" ? 1 : 0 });
+  await cdp.send("Input.dispatchMouseEvent", base, sid);
+}
+
+async function runStep(cdp, sid, step, warn) {
+  const timeout = step.timeout || STEP_TIMEOUT;
+  const [k] = Object.keys(step).filter((x) => x !== "timeout");
+  const v = step[k];
+  const S = (s) => JSON.stringify(s);
+  switch (k) {
+    case "waitFor":
+      return waitSelector(cdp, sid, v, timeout, true);
+    case "wait":
+      return sleep(v);
+    case "eval":
+      return evalIn(cdp, sid, `(async()=>{ return (${v}); })()`, true).then(() => undefined);
+    case "click":
+    case "hover": {
+      await waitSelector(cdp, sid, v, timeout, true);
+      const c = await centerOf(cdp, sid, v);
+      if (k === "hover") return mouse(cdp, sid, "mouseMoved", c.x, c.y);
+      if (!c.hit) {
+        warn(`click target not hittable (covered by ${c.top}); used element.click()`, v);
+        return evalIn(cdp, sid, `document.querySelector(${S(v)}).click()`);
+      }
+      await mouse(cdp, sid, "mouseMoved", c.x, c.y);
+      await mouse(cdp, sid, "mousePressed", c.x, c.y);
+      return mouse(cdp, sid, "mouseReleased", c.x, c.y);
+    }
+    case "fill": {
+      const [sel, text] = v;
+      await waitSelector(cdp, sid, sel, timeout, true);
+      const kind = await evalIn(
+        cdp,
+        sid,
+        `(()=>{const e=document.querySelector(${S(sel)});e.scrollIntoView({block:'center',behavior:'instant'});
+        if(e.tagName==='SELECT'){const o=[...e.options].find(o=>o.value===${S(text)}||o.textContent.trim()===${S(text)});if(!o)return 'nooption';e.value=o.value;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return 'select';}
+        e.focus();if(typeof e.select==='function')e.select();else if(e.isContentEditable){const r=document.createRange();r.selectNodeContents(e);const s=getSelection();s.removeAllRanges();s.addRange(r);}
+        return (document.activeElement===e||e.contains(document.activeElement))?'ok':'nofocus';})()`,
+      );
+      if (kind === "select") return;
+      if (kind === "nooption") throw new Error(`no <option> "${text}" in ${sel}`);
+      if (kind === "nofocus") throw new Error(`cannot focus ${sel}`);
+      if (text) await cdp.send("Input.insertText", { text }, sid);
+      else await pressKey(cdp, sid, "Delete");
+      return evalIn(cdp, sid, `document.querySelector(${S(sel)}).dispatchEvent(new Event('change',{bubbles:true}))`);
+    }
+    case "press":
+      return pressKey(cdp, sid, v);
+    case "scroll":
+      if (typeof v === "number") return evalIn(cdp, sid, `window.scrollBy({top:${v},behavior:'instant'})`);
+      if (typeof v === "string") {
+        await waitSelector(cdp, sid, v, timeout, false);
+        return evalIn(cdp, sid, `document.querySelector(${S(v)}).scrollIntoView({block:'start',behavior:'instant'})`);
+      }
+      await waitSelector(cdp, sid, v[0], timeout, false);
+      return evalIn(cdp, sid, `document.querySelector(${S(v[0])}).scrollBy({top:${v[1]},behavior:'instant'})`);
+    default:
+      throw new Error(`unknown step ${k}`);
+  }
+}
+
+// ---------- in-page audit (serialized; must be self-contained) ----------
+function pageAudit(opts) {
+  const { critical, ignore, mobile, fullPage, clip, lint, expectWidth } = opts;
+  const W = innerWidth;
+  const H = innerHeight;
+  const sx = scrollX;
+  const sy = scrollY;
+  const out = [];
+  const de = document.documentElement;
+  const body = document.body || de;
+  const cache = new Map();
+  const cs = (el) => {
+    let s = cache.get(el);
+    if (!s) cache.set(el, (s = getComputedStyle(el)));
+    return s;
+  };
+  const round = (n) => Math.round(n);
+  const docRect = (r) => (r ? { x: round(r.left + sx), y: round(r.top + sy), w: round(r.width), h: round(r.height) } : null);
+  function cssPath(el) {
+    if (!el || el.nodeType !== 1) return "";
+    const parts = [];
+    let cur = el;
+    while (cur && cur.nodeType === 1 && parts.length < 4) {
+      if (cur.id && /^[A-Za-z][\w-]*$/.test(cur.id)) {
+        parts.unshift(`#${cur.id}`);
+        break;
+      }
+      const tag = cur.tagName.toLowerCase();
+      if (tag === "html" || tag === "body") {
+        if (!parts.length) parts.unshift(tag);
+        break;
+      }
+      let s = tag;
+      const cls = [...cur.classList].filter((c) => /^[A-Za-z_][\w-]*$/.test(c) && c.length < 32).slice(0, 2);
+      if (cls.length) s += `.${cls.join(".")}`;
+      const p = cur.parentElement;
+      if (p) {
+        const sameTag = [...p.children].filter((c) => c.tagName === cur.tagName);
+        const clash = sameTag.filter((c) => cls.every((k) => c.classList.contains(k)));
+        if (clash.length > 1) s += `:nth-of-type(${sameTag.indexOf(cur) + 1})`;
+      }
+      parts.unshift(s);
+      cur = p;
+    }
+    return parts.join(" > ");
+  }
+  const add = (severity, rule, el, detail, rect) => out.push({ severity, rule, selector: el ? cssPath(el) : null, detail, rect: rect !== undefined ? rect : el ? docRect(el.getBoundingClientRect()) : null });
+
+  const badSel = [];
+  const safeAll = (sel) => {
+    try {
+      return [...document.querySelectorAll(sel)];
+    } catch {
+      badSel.push(sel);
+      return [];
+    }
+  };
+  const ignoreSel = ["[data-capture-ignore]", ...ignore.filter((s) => (safeAll(s), !badSel.includes(s)))].join(",");
+  const isIgnored = (el) => !!el.closest(ignoreSel);
+  for (const s of [...critical]) safeAll(s);
+  for (const s of new Set(badSel)) add("A", "config-selector", null, `invalid CSS selector in config: ${s}`, null);
+
+  const visRect = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return null;
+    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return null;
+    return r;
+  };
+  let region = { left: 0, top: 0, right: W, bottom: H };
+  if (fullPage) region = { left: -sx, top: -sy, right: de.scrollWidth - sx, bottom: Math.max(de.scrollHeight, body.scrollHeight) - sy };
+  if (clip) {
+    const c = document.querySelector(clip);
+    if (c) {
+      const r = c.getBoundingClientRect();
+      region = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    }
+  }
+  const inRegion = (r) => r.right > region.left && r.bottom > region.top && r.left < region.right && r.top < region.bottom;
+
+  // colors
+  let ctx;
+  const colorCache = new Map();
+  function parseColor(str) {
+    if (!str || str === "transparent") return null;
+    if (colorCache.has(str)) return colorCache.get(str);
+    let c = null;
+    let m = str.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/);
+    if (m) c = { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : m[5] ? m[4] / 100 : +m[4] };
+    else if ((m = str.match(/^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)(?:\s*\/\s*([\d.]+)(%?))?\s*\)$/))) c = { r: m[1] * 255, g: m[2] * 255, b: m[3] * 255, a: m[4] === undefined ? 1 : m[5] ? m[4] / 100 : +m[4] };
+    else {
+      try {
+        if (!ctx) {
+          const cv = document.createElement("canvas");
+          cv.width = cv.height = 1;
+          ctx = cv.getContext("2d", { willReadFrequently: true });
+        }
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = "#000";
+        ctx.fillStyle = str;
+        ctx.fillRect(0, 0, 1, 1);
+        const d = ctx.getImageData(0, 0, 1, 1).data;
+        c = { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
+      } catch {}
+    }
+    if (c && c.a <= 0) c = null;
+    colorCache.set(str, c);
+    return c;
+  }
+  const blend = (t, b) => ({ r: t.r * t.a + b.r * (1 - t.a), g: t.g * t.a + b.g * (1 - t.a), b: t.b * t.a + b.b * (1 - t.a), a: 1 });
+  const lin = (v) => {
+    v /= 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const lum = (c) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+  function oklch(c) {
+    const r = lin(c.r);
+    const g = lin(c.g);
+    const b = lin(c.b);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const mm = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const L = 0.2104542553 * l + 0.793617785 * mm - 0.0040720468 * s;
+    const A = 1.9779984951 * l - 2.428592205 * mm + 0.4505937099 * s;
+    const B = 0.0259040371 * l + 0.7827717662 * mm - 0.808675766 * s;
+    let h = (Math.atan2(B, A) * 180) / Math.PI;
+    if (h < 0) h += 360;
+    return { L, C: Math.hypot(A, B), h };
+  }
+  const hex = (c) => `#${[c.r, c.g, c.b].map((v) => round(v).toString(16).padStart(2, "0")).join("")}`;
+  const SIDES = ["Top", "Right", "Bottom", "Left"];
+  const borderSides = (s) =>
+    SIDES.filter((sd) => parseFloat(s[`border${sd}Width`]) > 0 && !["none", "hidden"].includes(s[`border${sd}Style`]) && (parseColor(s[`border${sd}Color`]) || { a: 0 }).a > 0.05);
+
+  // canvas base color
+  const darkCanvas = matchMedia("(prefers-color-scheme: dark)").matches && /dark/.test(cs(de).colorScheme || "");
+  let base = darkCanvas ? { r: 18, g: 18, b: 18, a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
+  const htmlBg = parseColor(cs(de).backgroundColor);
+  const bodyBg = body !== de ? parseColor(cs(body).backgroundColor) : null;
+  const bodyPropagated = !htmlBg && !!bodyBg;
+  if (htmlBg) base = blend(htmlBg, base);
+  else if (bodyBg) base = blend(bodyBg, base);
+  const MEDIA = new Set(["IMG", "CANVAS", "VIDEO", "PICTURE", "IFRAME", "OBJECT", "EMBED", "svg"]);
+  function effectiveBg(el, px, py) {
+    let stack = null;
+    if (px >= 0 && py >= 0 && px < W && py < H) {
+      const all = document.elementsFromPoint(px, py);
+      const i = all.indexOf(el);
+      if (i >= 0) stack = all.slice(i);
+    }
+    if (!stack) {
+      stack = [];
+      for (let c = el; c; c = c.parentElement) stack.push(c);
+    }
+    const layers = [];
+    for (const e of stack) {
+      if (e === de || (e === body && bodyPropagated)) break;
+      if (MEDIA.has(e.tagName) && e !== el) return null;
+      const st = cs(e);
+      if (st.backgroundImage && st.backgroundImage !== "none") return null;
+      const c = parseColor(st.backgroundColor);
+      if (c) {
+        layers.push(c);
+        if (c.a >= 0.999) break;
+      }
+    }
+    let b = base;
+    for (let i = layers.length - 1; i >= 0; i--) b = blend(layers[i], b);
+    return b;
+  }
+  const opacityOf = (el) => {
+    let o = 1;
+    for (let c = el; c && c !== de; c = c.parentElement) o *= parseFloat(cs(c).opacity) || 0;
+    return o;
+  };
+
+  // element inventory
+  const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "META", "LINK", "BR", "WBR", "HEAD", "TITLE"]);
+  const items = [];
+  for (const el of body.querySelectorAll("*")) {
+    if (items.length >= 8000) break;
+    if (SKIP.has(el.tagName) || el.ownerSVGElement || isIgnored(el)) continue;
+    const r = visRect(el);
+    if (r && inRegion(r)) items.push({ el, r });
+  }
+  const ownText = (el) => {
+    let t = "";
+    for (const n of el.childNodes) if (n.nodeType === 3) t += n.nodeValue;
+    return t.replace(/\s+/g, " ").trim();
+  };
+  const CJK = /[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/g;
+  const cjkCount = (t) => (t.match(CJK) || []).length;
+  function lineInfo(el, fs) {
+    const rects = [];
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.nodeValue.trim()) continue;
+      const rg = document.createRange();
+      rg.selectNodeContents(n);
+      for (const rc of rg.getClientRects()) if (rc.width > 0.5) rects.push(rc);
+    }
+    if (!rects.length) return null;
+    const tops = [];
+    let maxW = 0;
+    const lines = [];
+    for (const rc of rects.sort((a, b) => a.top - b.top)) {
+      const ln = lines.find((l) => Math.abs(l.top - rc.top) < fs * 0.5);
+      if (ln) ln.w += rc.width;
+      else lines.push({ top: rc.top, w: rc.width });
+    }
+    for (const l of lines) {
+      tops.push(l.top);
+      maxW = Math.max(maxW, l.w);
+    }
+    const n = lines.length;
+    return { lines: n, pitch: n > 1 ? (tops[n - 1] - tops[0]) / (n - 1) : 0, maxW, first: rects[0] };
+  }
+
+  // ===== [A] overflow-x / viewport =====
+  // mobile emulation zooms the layout viewport out when content overflows; compare against device width
+  const metaVp = document.querySelector('meta[name="viewport"]');
+  const hasDW = !!metaVp && /width\s*=\s*device-width/i.test(metaVp.content || "");
+  if (mobile && expectWidth && Math.abs(W - expectWidth) > 1 && !hasDW) add("A", "viewport-meta", null, `layout viewport is ${W}px but device width is ${expectWidth}px; missing or wrong <meta name="viewport" content="width=device-width">`, null);
+  const VW = mobile && expectWidth && hasDW ? expectWidth : W;
+  const docSW = de.scrollWidth;
+  if (docSW > VW + 1) {
+    const ovx = cs(de).overflowX;
+    const clipped = ["hidden", "clip"].includes(ovx) || (ovx === "visible" && body !== de && ["hidden", "clip"].includes(cs(body).overflowX));
+    const scrollerAncestor = (el) => {
+      for (let c = el.parentElement; c && c !== body && c !== de; c = c.parentElement) if (cs(c).overflowX !== "visible") return true;
+      return false;
+    };
+    const offenders = [];
+    for (const el of body.querySelectorAll("*")) {
+      if (SKIP.has(el.tagName) || el.ownerSVGElement || isIgnored(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      const over = (rr) => rr.right + sx > VW + 1 || rr.left + sx < -1;
+      if (!over(r)) continue;
+      const p = el.parentElement;
+      if (p && p !== body && over(p.getBoundingClientRect())) continue;
+      if (cs(el).position === "fixed" && r.left >= VW) continue;
+      if (scrollerAncestor(el)) continue;
+      offenders.push({ el, r });
+    }
+    offenders.sort((a, b) => b.r.right - a.r.right);
+    const list = offenders.slice(0, 3);
+    if (!list.length) add(clipped ? "C" : "A", "overflow-x", null, `document scrollWidth ${docSW}px > viewport ${VW}px${clipped ? " (clipped by overflow-x:hidden)" : ""}`, null);
+    for (const o of list) add(clipped ? "C" : "A", "overflow-x", o.el, `page scrollWidth ${docSW}px > viewport ${VW}px; element spans ${round(o.r.left + sx)}..${round(o.r.right + sx)}px${clipped ? " (clipped by overflow-x:hidden, content cut off)" : ""}`);
+  }
+
+  // ===== [A] broken images =====
+  for (const img of document.images) {
+    if (isIgnored(img) || !img.complete || img.naturalWidth !== 0) continue;
+    const src = img.currentSrc || img.getAttribute("src");
+    if (!src) continue;
+    const r = visRect(img);
+    if (!r) continue;
+    add("A", "broken-image", img, `image failed to load: ${src}`, docRect(r));
+  }
+
+  // ===== [A] leaked placeholder text =====
+  const LEAK = /\bNaN\b|\bundefined\b|\bnull\b|\[object Object\]|\{\{|\}\}|\$\{|\bTODO\b|lorem ipsum/i;
+  const LEAK_STRICT = (t) => {
+    const m = t.match(/\bNaN\b|\bundefined\b|\bnull\b|\[object Object\]|\{\{|\}\}|\$\{|\bTODO\b|lorem ipsum/i);
+    if (!m) return null;
+    const w = m[0];
+    if (/^(nan|undefined|null|todo)$/i.test(w) && !/^(NaN|undefined|null|TODO)$/.test(w)) {
+      // case-sensitive for token words; retry on the remainder
+      const rest = t.slice(m.index + w.length);
+      return LEAK_STRICT(rest);
+    }
+    return w;
+  };
+  let leaks = 0;
+  const seen = new Set();
+  const tw = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  for (let n = tw.nextNode(); n && leaks < 10; n = tw.nextNode()) {
+    const t = n.nodeValue;
+    if (!t || !LEAK.test(t)) continue;
+    const el = n.parentElement;
+    if (!el || seen.has(el) || SKIP.has(el.tagName) || el.closest("code,pre,kbd,samp,textarea") || isIgnored(el)) continue;
+    const hit = LEAK_STRICT(t);
+    if (!hit || !visRect(el)) continue;
+    seen.add(el);
+    leaks++;
+    add("A", "placeholder-text", el, `leaked "${hit}" in text: "${t.trim().slice(0, 60)}"`);
+  }
+  for (const inp of document.querySelectorAll("input:not([type=hidden]),textarea")) {
+    const v = inp.value || "";
+    const hit = v && LEAK_STRICT(v);
+    if (hit && visRect(inp) && !isIgnored(inp)) add("A", "placeholder-text", inp, `leaked "${hit}" in field value: "${v.slice(0, 60)}"`);
+  }
+
+  // ===== [A] overlap =====
+  const critEls = [];
+  for (const sel of critical) for (const el of safeAll(sel)) if (!isIgnored(el) && !critEls.some((c) => c.el === el)) {
+    const r = visRect(el);
+    if (r) critEls.push({ el, r, sel });
+  }
+  const inter = (a, b) => {
+    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    return w > 0 && h > 0 ? { w, h, area: w * h, cx: Math.max(a.left, b.left) + w / 2, cy: Math.max(a.top, b.top) + h / 2 } : null;
+  };
+  for (let i = 0; i < critEls.length; i++) for (let j = i + 1; j < critEls.length; j++) {
+    const a = critEls[i];
+    const b = critEls[j];
+    if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    const x = inter(a.r, b.r);
+    if (x && x.area > 4) add("A", "overlap-critical", a.el, `critical "${a.sel}" overlaps "${b.sel}" (${cssPath(b.el)}) by ${round(x.w)}×${round(x.h)}px`);
+  }
+  const INTERACTIVE = "button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[onclick]";
+  const ctrls = items.filter((it) => it.el.matches(INTERACTIVE) && cs(it.el).pointerEvents !== "none").slice(0, 400);
+  const area = (r) => r.width * r.height;
+  for (let i = 0; i < ctrls.length; i++) for (let j = i + 1; j < ctrls.length; j++) {
+    const a = ctrls[i];
+    const b = ctrls[j];
+    if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    const x = inter(a.r, b.r);
+    if (!x || x.area <= 0.3 * Math.min(area(a.r), area(b.r))) continue;
+    if (x.cx < 0 || x.cy < 0 || x.cx >= W || x.cy >= H) continue;
+    const top = document.elementFromPoint(x.cx, x.cy);
+    if (!top) continue;
+    let occluder = null;
+    let occluded = null;
+    if (a.el.contains(top)) [occluder, occluded] = [a, b];
+    else if (b.el.contains(top)) [occluder, occluded] = [b, a];
+    if (occluder) {
+      if (x.area / area(occluded.r) <= 0.3) continue; // small control layered on a large one (e.g. icon on a card link)
+      add("A", "overlap-control", occluded.el, `control is ${round((100 * x.area) / area(occluded.r))}% covered by control ${cssPath(occluder.el)}`);
+    } else {
+      const center = (r) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (center(a.r) === top && center(b.r) === top) continue; // a modal/backdrop covering both
+      add("A", "overlap-control", a.el, `overlapping controls ${cssPath(a.el)} and ${cssPath(b.el)}; intersection covered by ${cssPath(top)}`);
+    }
+  }
+
+  if (!lint) return out;
+
+  // ===== [C] craft lint =====
+  const textItems = [];
+  for (const it of items) {
+    const t = ownText(it.el);
+    if (!t || it.el.tagName === "OPTION") continue;
+    const s = cs(it.el);
+    textItems.push({ ...it, t, s, fs: parseFloat(s.fontSize) });
+  }
+
+  // font-sizes
+  const sizes = new Map();
+  for (const ti of textItems) {
+    const k = Math.round(ti.fs * 2) / 2;
+    sizes.set(k, (sizes.get(k) || 0) + 1);
+  }
+  if (sizes.size > 4) {
+    const list = [...sizes].sort((a, b) => a[0] - b[0]).map(([k, n]) => `${k}px×${n}`).join(", ");
+    add("C", "font-sizes", null, `${sizes.size} distinct font sizes (>4): ${list}`, null);
+  }
+
+  // cjk measure / leading / italic
+  let cjkM = 0;
+  let cjkL = 0;
+  for (const ti of textItems) {
+    const n = cjkCount(ti.t);
+    if (!n) continue;
+    if (/italic|oblique/.test(ti.s.fontStyle)) add("C", "cjk-italic", ti.el, `CJK text rendered ${ti.s.fontStyle} (synthetic slant); use weight/color for emphasis`);
+    const nonSpace = ti.t.replace(/\s/g, "").length;
+    if (n / nonSpace < 0.5 || nonSpace < 12 || /^inline/.test(ti.s.display)) continue;
+    const li = lineInfo(ti.el, ti.fs);
+    if (!li || li.lines < 2) continue;
+    const cpl = li.maxW / ti.fs;
+    if (cpl > 45 && cjkM < 6) {
+      cjkM++;
+      add("C", "cjk-measure", ti.el, `CJK line ≈${round(cpl)} chars (>45) at ${ti.fs}px over ${li.lines} lines; cap measure ~30–40em`);
+    }
+    const ratio = li.pitch / ti.fs;
+    if (ti.fs <= 18 && ratio > 0 && ratio < 1.5 && cjkL < 6) {
+      cjkL++;
+      add("C", "cjk-leading", ti.el, `CJK body line-height ${ratio.toFixed(2)} (<1.5) at ${ti.fs}px`);
+    }
+  }
+
+  const FORM = new Set(["INPUT", "SELECT", "TEXTAREA", "BUTTON", "OPTION"]);
+  // hairline borders
+  const hair = [];
+  for (const it of items) {
+    if (FORM.has(it.el.tagName)) continue;
+    const s = cs(it.el);
+    const isHair = SIDES.some((sd) => {
+      const w = parseFloat(s[`border${sd}Width`]);
+      const c = parseColor(s[`border${sd}Color`]);
+      return w > 0 && w <= 1.5 && s[`border${sd}Style`] === "solid" && c && c.a > 0.08 && oklch(c).C < 0.03;
+    });
+    if (isHair) hair.push(it.el);
+  }
+  if (hair.length) add(hair.length > 2 ? "C" : "info", "hairline-borders", null, `${hair.length} elements use 1px gray solid borders: ${hair.slice(0, 5).map(cssPath).join(" | ")}`, null);
+
+  // nested cards
+  const cardish = (el) => {
+    const s = cs(el);
+    const bg = parseColor(s.backgroundColor);
+    if (!bg || bg.a < 0.5) return false;
+    return (s.boxShadow && s.boxShadow !== "none") || borderSides(s).length >= 3;
+  };
+  let nested = 0;
+  for (const it of items) {
+    if (nested >= 5) break;
+    if (FORM.has(it.el.tagName) || it.r.width < 80 || it.r.height < 40 || !cardish(it.el)) continue;
+    let anc = it.el.parentElement;
+    for (let d = 0; d < 3 && anc && anc !== body; d++, anc = anc.parentElement) {
+      if (!cardish(anc)) continue;
+      const ar = anc.getBoundingClientRect();
+      const as = cs(anc);
+      if (["fixed", "sticky"].includes(as.position) || anc.tagName === "DIALOG" || anc.getAttribute("role") === "dialog") break;
+      if (ar.left <= 1 && ar.right >= W - 1) break; // full-bleed surface, not a card
+      if (area(it.r) < 0.1 * area(ar)) break;
+      nested++;
+      add("C", "nested-cards", it.el, `card inside card: bordered/shadowed surface nested in ${cssPath(anc)}`);
+      break;
+    }
+  }
+
+  // concentric radius
+  const radiusPx = (v, w) => {
+    const t = String(v).trim().split(/\s+/);
+    if (t.length > 1 && t[0] !== t[1]) return NaN;
+    return t[0].endsWith("%") ? (parseFloat(t[0]) / 100) * w : parseFloat(t[0]);
+  };
+  const paintsShape = (el, s) => (parseColor(s.backgroundColor) || { a: 0 }).a > 0.05 || borderSides(s).length > 0 || (s.boxShadow && s.boxShadow !== "none") || ["IMG", "VIDEO", "CANVAS"].includes(el.tagName);
+  const CORNERS = [["TopLeft", "left", "top"], ["TopRight", "right", "top"], ["BottomRight", "right", "bottom"], ["BottomLeft", "left", "bottom"]];
+  let conc = 0;
+  for (const it of items) {
+    if (conc >= 6) break;
+    const ps = cs(it.el);
+    if (!paintsShape(it.el, ps)) continue;
+    for (const ch of it.el.children) {
+      const cr = visRect(ch);
+      if (!cr) continue;
+      const chs = cs(ch);
+      if (!paintsShape(ch, chs)) continue;
+      for (const [corner, hx, vy] of CORNERS) {
+        const R = radiusPx(ps[`border${corner}Radius`], it.r.width);
+        const r = radiusPx(chs[`border${corner}Radius`], cr.width);
+        if (!(R > 0 && r > 0)) continue;
+        if (r >= Math.min(cr.width, cr.height) / 2 - 0.5) continue; // pill/circle shape is intentional
+        const dx = hx === "left" ? cr.left - it.r.left : it.r.right - cr.right;
+        const dy = vy === "top" ? cr.top - it.r.top : it.r.bottom - cr.bottom;
+        if (dx < 0 || dy < 0 || dx > 24 || dy > 24) continue;
+        const d = Math.min(dx, dy);
+        const ideal = Math.max(0, R - d);
+        if ((Math.abs(r - ideal) > 4 && r > R) || r > ideal + 6) {
+          conc++;
+          add("C", "concentric-radius", ch, `inner radius ${round(r)}px vs outer ${round(R)}px with ${round(d)}px inset; concentric ≈ ${round(ideal)}px`);
+          break;
+        }
+      }
+      if (conc >= 6) break;
+    }
+  }
+
+  // icon fill
+  for (const it of items) {
+    const { el, r } = it;
+    if (r.width > 56 || r.height > 56 || r.width < 12 || r.height < 12 || el.children.length !== 1 || ownText(el)) continue;
+    const s = cs(el);
+    if (!((parseColor(s.backgroundColor) || { a: 0 }).a > 0.05 || borderSides(s).length)) continue;
+    const ch = el.children[0];
+    const cr = visRect(ch);
+    if (!cr) continue;
+    let iw = cr.width;
+    let ih = cr.height;
+    const tag = ch.tagName.toLowerCase();
+    if (tag === "svg") {
+      try {
+        const bb = ch.getBBox();
+        const vb = ch.viewBox && ch.viewBox.baseVal;
+        const k = vb && vb.width ? Math.min(cr.width / vb.width, cr.height / vb.height) : 1;
+        if (bb.width > 0) {
+          iw = bb.width * k;
+          ih = bb.height * k;
+        }
+      } catch {}
+    } else if (tag !== "img") {
+      const t = (ch.textContent || "").trim();
+      const chS = cs(ch);
+      const iconFont = ch.children.length === 0 && t.length > 0 && (/[\ue000-\uf8ff]/.test(t) || /icon|symbol|material|awesome/i.test(chS.fontFamily));
+      if (!iconFont) continue;
+      iw = ih = parseFloat(chS.fontSize);
+    }
+    const ratio = Math.max(iw / r.width, ih / r.height);
+    if (tag === "img" && ratio >= 0.95) continue; // avatar / thumbnail fills its frame
+    if (ratio > 0.55) add("C", "icon-fill", el, `icon fills ${round(ratio * 100)}% of its ${round(r.width)}×${round(r.height)} shell (>55%); shrink glyph to ~40–50%`);
+  }
+
+  // touch targets
+  if (mobile) {
+    const small = [];
+    for (const c of ctrls) {
+      let { el, r } = c;
+      if (el.tagName === "INPUT" && /^(checkbox|radio)$/i.test(el.type)) {
+        const lab = el.closest("label") || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`));
+        if (lab) r = lab.getBoundingClientRect();
+      }
+      if (el.tagName === "A" && /^inline/.test(cs(el).display)) {
+        const p = el.parentElement;
+        const ptxt = p ? ownText(p) : "";
+        if (ptxt.length > 0) continue; // inline text link inside running text
+      }
+      if (r.width < 43.5 || r.height < 43.5) small.push({ el, r });
+    }
+    small.slice(0, 8).forEach((s, i) => add("C", "touch-target", s.el, `tap target ${round(s.r.width)}×${round(s.r.height)}px (<44×44)${i === 7 && small.length > 8 ? `; +${small.length - 8} more` : ""}`, docRect(s.r)));
+  }
+
+  // contrast
+  const lowC = [];
+  for (const ti of textItems) {
+    if (ti.el.closest(":disabled,[aria-disabled=true]")) continue;
+    const tc = parseColor(ti.s.color);
+    if (!tc) continue;
+    const li = lineInfo(ti.el, ti.fs);
+    const pr = li ? li.first : ti.r;
+    const bg = effectiveBg(ti.el, pr.left + Math.min(pr.width, 8) / 2, pr.top + pr.height / 2);
+    if (!bg) continue;
+    const fg = blend({ ...tc, a: tc.a * opacityOf(ti.el) }, bg);
+    const l1 = lum(fg);
+    const l2 = lum(bg);
+    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    const large = ti.fs >= 24 || (ti.fs >= 18.66 && parseInt(ti.s.fontWeight, 10) >= 700);
+    const need = large ? 3 : 4.5;
+    if (ratio < need - 0.05) lowC.push({ ti, ratio, need, fg, bg });
+  }
+  lowC.sort((a, b) => a.ratio - b.ratio);
+  lowC.slice(0, 10).forEach((x, i) => add("C", "contrast", x.ti.el, `contrast ${x.ratio.toFixed(2)}:1 < ${x.need} (${hex(x.fg)} on ${hex(x.bg)}, ${x.ti.fs}px) "${x.ti.t.slice(0, 24)}"${i === 9 && lowC.length > 10 ? `; +${lowC.length - 10} more` : ""}`));
+
+  // gray temperature + accent budget
+  const warm = new Map();
+  const cool = new Map();
+  const accents = new Map();
+  for (const it of items) {
+    const s = cs(it.el);
+    const cols = [];
+    const bg = parseColor(s.backgroundColor);
+    if (bg && bg.a >= 0.5) cols.push(["bg", bg]);
+    for (const sd of borderSides(s)) {
+      const c = parseColor(s[`border${sd}Color`]);
+      if (c && c.a >= 0.5) cols.push(["border", c]);
+    }
+    for (const [kind, c] of cols) {
+      const o = oklch(c);
+      const hx = hex(c);
+      if (o.C >= 0.004 && o.C <= 0.03) {
+        if (o.h >= 20 && o.h < 110) warm.set(hx, cssPath(it.el));
+        else if (o.h >= 180 && o.h < 300) cool.set(hx, cssPath(it.el));
+      } else if (kind === "bg" && o.C > 0.12 && it.r.width > 24 && it.r.height > 24) accents.set(hx, Math.floor(o.h / 30));
+    }
+  }
+  if (warm.size >= 2 && cool.size >= 2) {
+    const ex = (m) => [...m].slice(0, 3).map(([h, p]) => `${h} (${p})`).join(", ");
+    add("C", "gray-temperature", null, `mixed warm and cool neutrals — warm: ${ex(warm)}; cool: ${ex(cool)}`, null);
+  }
+  if (accents.size) {
+    const hues = new Set(accents.values());
+    add(hues.size > 3 ? "C" : "info", "accent-budget", null, `${accents.size} high-chroma fills across ${hues.size} hue bucket(s): ${[...accents.keys()].slice(0, 6).join(" ")}`, null);
+  }
+  return out;
+}
+
+// ---------- scene runner ----------
+async function shootScene(cdp, scene, outDir, lint) {
+  const t0 = Date.now();
+  const findings = [];
+  const A = (rule, detail, selector = null) => findings.push({ severity: "A", rule, selector, detail, rect: null });
+  const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+  const { sessionId: sid } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+  const inflight = new Map();
+  let lastNet = Date.now();
+  const consoleSeen = new Map();
+  const failedImages = [];
+  const pushConsole = (rule, text) => {
+    const key = `${rule}|${text}`;
+    const f = consoleSeen.get(key);
+    if (f) return void (f.count = (f.count || 1) + 1);
+    const nf = { severity: "A", rule, selector: null, detail: text.slice(0, 300), rect: null };
+    consoleSeen.set(key, nf);
+    findings.push(nf);
+  };
+  const ignorable = (u) => !u || u.startsWith("data:") || u.startsWith("blob:") || /\/favicon\.ico(\?|$)/.test(u);
+  const off = cdp.on((m, p, s) => {
+    if (s !== sid) return;
+    if (m === "Network.requestWillBeSent") {
+      inflight.set(p.requestId, { url: p.request.url, type: p.type });
+      lastNet = Date.now();
+    } else if (m === "Network.responseReceived") {
+      const st = p.response.status;
+      if (st >= 400 && !ignorable(p.response.url)) {
+        if (p.type === "Image") failedImages.push({ url: p.response.url, why: `HTTP ${st}` });
+        else pushConsole("request-failed", `HTTP ${st} ${p.type || ""} ${p.response.url}`);
+      }
+    } else if (m === "Network.loadingFinished" || m === "Network.loadingFailed") {
+      const req = inflight.get(p.requestId);
+      inflight.delete(p.requestId);
+      lastNet = Date.now();
+      if (m === "Network.loadingFailed" && !p.canceled && req && !ignorable(req.url)) {
+        if (p.type === "Image" || req.type === "Image") failedImages.push({ url: req.url, why: p.errorText });
+        else pushConsole("request-failed", `${p.errorText} ${p.type || req.type || ""} ${req.url}`);
+      }
+    } else if (m === "Runtime.consoleAPICalled" && (p.type === "error" || p.type === "assert")) {
+      const text = p.args.map((a) => (a.value !== undefined ? (typeof a.value === "string" ? a.value : JSON.stringify(a.value)) : a.description || a.unserializableValue || a.type)).join(" ");
+      const f = p.stackTrace && p.stackTrace.callFrames[0];
+      pushConsole("console-error", `console.${p.type}: ${text}${f ? ` @ ${f.url.split("/").pop()}:${f.lineNumber + 1}` : ""}`);
+    } else if (m === "Runtime.exceptionThrown") {
+      const d = p.exceptionDetails;
+      const desc = ((d.exception && d.exception.description) || d.text || "exception").split("\n")[0];
+      pushConsole("page-exception", `${desc}${d.url ? ` @ ${d.url.split("/").pop()}:${d.lineNumber + 1}` : ""}`);
+    } else if (m === "Log.entryAdded" && p.entry.level === "error" && !["network", "console-api", "violation", "intervention"].includes(p.entry.source)) {
+      pushConsole("console-error", `[${p.entry.source}] ${p.entry.text}${p.entry.url ? ` @ ${p.entry.url}` : ""}`);
+    }
+  });
+  const vp = scene.viewport;
+  let png = null;
+  try {
+    await Promise.all([
+      cdp.send("Page.enable", {}, sid),
+      cdp.send("Runtime.enable", {}, sid),
+      cdp.send("Network.enable", {}, sid),
+      cdp.send("Log.enable", {}, sid),
+    ]);
+    await cdp.send("Network.setCacheDisabled", { cacheDisabled: true }, sid);
+    await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__DESIGN_CAPTURE__ = true;" }, sid);
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, deviceScaleFactor: vp.deviceScaleFactor, mobile: !!vp.mobile }, sid);
+    if (vp.mobile) await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 }, sid);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scene.colorScheme }] }, sid);
+    const loaded = cdp.waitFor("Page.loadEventFired", sid, 15000);
+    const nav = await cdp.send("Page.navigate", { url: scene.url }, sid);
+    let ok = true;
+    if (nav.errorText) {
+      A("navigation-failed", `${nav.errorText} ${scene.url}`);
+      ok = false;
+    } else if (!(await loaded)) A("navigation-timeout", `load event not fired within 15s: ${scene.url}`);
+    if (ok) {
+      for (let i = 0; i < scene.steps.length; i++) {
+        const step = scene.steps[i];
+        try {
+          await runStep(cdp, sid, step, (msg, sel) => findings.push({ severity: "C", rule: "click-not-hittable", selector: sel, detail: msg, rect: null }));
+        } catch (e) {
+          A("step-failed", `step ${i + 1} ${JSON.stringify(step).slice(0, 120)}: ${String(e.message).split("\n")[0]}`);
+          break; // skip remaining steps; still shoot evidence
+        }
+      }
+      // settle: network idle 300ms (cap 5s) + fonts + 2 rAF + 400ms
+      const capEnd = Date.now() + 5000;
+      while (Date.now() < capEnd && (inflight.size > 0 || Date.now() - lastNet < 300)) await sleep(50);
+      await evalIn(cdp, sid, "Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,3000))]).then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1)))))", true).catch(() => {});
+      await sleep(400);
+    }
+    // screenshot
+    const shot = { format: "png", captureBeyondViewport: false };
+    if (scene.clip) {
+      const r = await evalIn(cdp, sid, `(()=>{const e=document.querySelector(${JSON.stringify(scene.clip)});if(!e)return null;const r=e.getBoundingClientRect();return {x:r.left+scrollX,y:r.top+scrollY,width:r.width,height:r.height};})()`).catch(() => null);
+      if (r && r.width >= 1 && r.height >= 1) Object.assign(shot, { clip: { ...r, scale: 1 }, captureBeyondViewport: true });
+      else A("step-failed", `clip selector not found or empty: ${scene.clip}`);
+    } else if (scene.fullPage) {
+      const m = await cdp.send("Page.getLayoutMetrics", {}, sid);
+      const cssSize = m.cssContentSize || m.contentSize;
+      const maxH = Math.floor(16000 / (vp.deviceScaleFactor || 1));
+      Object.assign(shot, { clip: { x: 0, y: 0, width: Math.ceil(cssSize.width), height: Math.min(Math.ceil(cssSize.height), maxH), scale: 1 }, captureBeyondViewport: true });
+    }
+    const { data } = await cdp.send("Page.captureScreenshot", shot, sid, 60000);
+    png = `${scene.name}.png`;
+    fs.writeFileSync(path.join(outDir, png), Buffer.from(data, "base64"));
+    // audit
+    const opts = { critical: scene.critical, ignore: scene.ignore, mobile: !!vp.mobile, fullPage: scene.fullPage, clip: scene.clip, lint, expectWidth: vp.width };
+    const res = await evalIn(cdp, sid, `(${pageAudit.toString()})(${JSON.stringify(opts)})`).catch((e) => {
+      A("audit-error", `in-page audit failed: ${e.message.split("\n")[0]}`);
+      return [];
+    });
+    for (const f of res) {
+      findings.push(f);
+    }
+  } catch (e) {
+    A("capture-error", String(e.message).split("\n")[0]);
+  } finally {
+    off();
+    await cdp.send("Target.closeTarget", { targetId }).catch(() => {});
+  }
+  // merge network image failures with in-page broken-image findings
+  for (const fi of failedImages) {
+    const f = findings.find((x) => x.rule === "broken-image" && x.detail.includes(fi.url));
+    if (f) f.detail += ` (${fi.why})`;
+    else findings.push({ severity: "A", rule: "broken-image", selector: null, detail: `image request failed (${fi.why}): ${fi.url}`, rect: null });
+  }
+  for (const f of findings) if (f.count > 1) f.detail += ` (×${f.count})`, delete f.count;
+  const counts = { A: 0, C: 0, info: 0 };
+  for (const f of findings) counts[f.severity] = (counts[f.severity] || 0) + 1;
+  return { name: scene.name, url: scene.url, viewport: vp, colorScheme: scene.colorScheme, fullPage: scene.fullPage, clip: scene.clip, screenshot: png, shotAt: new Date(t0).toISOString(), durationMs: Date.now() - t0, counts, findings };
+}
+
+// ---------- reports ----------
+const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const mdCell = (s) => String(s).replace(/\|/g, "\\|").replace(/\s+/g, " ");
+
+function totals(scenes) {
+  const t = { A: 0, C: 0, info: 0 };
+  for (const s of scenes) for (const k of Object.keys(t)) t[k] += s.counts[k] || 0;
+  return t;
+}
+
+function writeMarkdown(report, file) {
+  const t = report.totals;
+  const lines = [`# Design capture report`, ``, `${report.generatedAt} · ${report.scenes.length} scenes · browser: ${path.basename(report.browser || "?")}`, ``, `| # | scene | A | C | top findings |`, `|---|---|---|---|---|`];
+  report.scenes.forEach((s, i) => {
+    const top = [...s.findings]
+      .filter((f) => f.severity !== "info")
+      .sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "A" ? -1 : 1))
+      .slice(0, 5)
+      .map((f) => mdCell(`[${f.severity}] ${f.rule}${f.selector ? ` \`${f.selector}\`` : ""} ${f.detail}`.slice(0, 180)));
+    const more = s.findings.filter((f) => f.severity !== "info").length - top.length;
+    lines.push(`| ${i + 1} | ${mdCell(s.name)} | ${s.counts.A} | ${s.counts.C} | ${top.join("<br>") || "—"}${more > 0 ? `<br>… +${more} more in report.json` : ""} |`);
+  });
+  lines.push("", `A=${t.A} C=${t.C}`, `(info=${t.info}; [A] = hard fail, fix before review; [C] = fix or explain before blind review)`, "");
+  fs.writeFileSync(file, lines.join("\n"));
+}
+
+async function renderSheets(cdp, report, outDir, size) {
+  for (const f of fs.readdirSync(outDir)) if (/^contact-sheet-\d+\.png$/.test(f)) fs.rmSync(path.join(outDir, f), { force: true }); // generated output
+  const shots = report.scenes.filter((s) => s.screenshot && fs.existsSync(path.join(outDir, s.screenshot)));
+  if (shots.length < 2) return [];
+  const files = [];
+  const pages = Math.ceil(shots.length / size);
+  const cols = Math.min(3, size);
+  const width = cols * 360 + (cols - 1) * 12 + 32;
+  for (let p = 0; p < pages; p++) {
+    const tiles = shots.slice(p * size, p * size + size).map((s, i) => {
+      const idx = p * size + i + 1;
+      const bad = s.counts.A > 0;
+      return `<figure><div class="cap"><b>#${idx}</b><span class="n">${escHtml(s.name)}</span><span class="b ${bad ? "red" : ""}">A:${s.counts.A} C:${s.counts.C}</span></div><div class="im"><img src="${encodeURI(s.screenshot)}?t=${Date.now()}"></div></figure>`;
+    });
+    const html = `<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;padding:16px;background:#1d1d1f;font:13px/1.3 system-ui,sans-serif;color:#eee;width:${width}px}
+h1{font-size:13px;font-weight:600;margin:0 0 12px;color:#aaa}.g{display:grid;grid-template-columns:repeat(${cols},360px);gap:12px}figure{margin:0;background:#2c2c2e;border-radius:8px;overflow:hidden}
+.cap{display:flex;gap:6px;align-items:center;padding:6px 8px}.n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.b{padding:1px 6px;border-radius:9px;background:#3a3a3c;font-size:12px;font-variant-numeric:tabular-nums}.b.red{background:#d70015;color:#fff}
+.im{max-height:780px;overflow:hidden;background:#fff}img{display:block;width:100%}</style><h1>contact sheet ${p + 1}/${pages} · A=${report.totals.A} C=${report.totals.C} · ${escHtml(report.generatedAt)}</h1><div class="g">${tiles.join("")}</div>`;
+    const htmlFile = path.join(outDir, `.contact-sheet-${process.pid}.html`);
+    fs.writeFileSync(htmlFile, html);
+    const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId: sid } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+    try {
+      await cdp.send("Page.enable", {}, sid);
+      await cdp.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false }, sid);
+      const loaded = cdp.waitFor("Page.loadEventFired", sid, 15000);
+      await cdp.send("Page.navigate", { url: pathToFileURL(htmlFile).href }, sid);
+      await loaded;
+      await evalIn(cdp, sid, "Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})))", true);
+      const m = await cdp.send("Page.getLayoutMetrics", {}, sid);
+      const cssSize = m.cssContentSize || m.contentSize;
+      const { data } = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width, height: Math.ceil(cssSize.height), scale: 1 } }, sid, 60000);
+      const name = `contact-sheet-${p + 1}.png`;
+      fs.writeFileSync(path.join(outDir, name), Buffer.from(data, "base64"));
+      files.push(path.join(outDir, name));
+    } finally {
+      await cdp.send("Target.closeTarget", { targetId }).catch(() => {});
+      fs.rmSync(htmlFile, { force: true }); // generated temp page
+    }
+  }
+  return files;
+}
+
+// ---------- main ----------
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help) {
+    console.log(HELP);
+    return 0;
+  }
+  if (!args.config) throw new UsageError("--config is required");
+  const cfg = loadConfig(args.config);
+  const outDir = args.out ? path.resolve(args.out) : cfg.out;
+  const todo = selectScenes(cfg.scenes, args.only);
+  if (args.list) {
+    for (const s of cfg.scenes) console.log(s.name);
+    return 0;
+  }
+  if (args.dryRun) {
+    const b = findBrowser(args.browser);
+    console.log(`config: ${cfg.file}\nout: ${outDir}\nbrowser: ${b.path || `not found${b.forced ? ` (${b.forced})` : ""} — fine for --dry-run`}\nscenes (${todo.length}/${cfg.scenes.length}):`);
+    for (const s of todo) {
+      const v = s.viewport;
+      console.log(`  - ${s.name}  ${s.url}\n      ${v.width}x${v.height}@${v.deviceScaleFactor}${v.mobile ? " mobile" : ""} ${s.colorScheme} steps=${s.steps.length}${s.fullPage ? " fullPage" : ""}${s.clip ? ` clip=${s.clip}` : ""}${s.critical.length ? ` critical=${s.critical.length}` : ""}`);
+    }
+    return 0;
+  }
+  const found = findBrowser(args.browser);
+  if (!found.path) throw new BrowserError(found.forced ? `Browser not found at: ${found.forced}` : "No Chromium-based browser found.");
+  fs.mkdirSync(outDir, { recursive: true });
+  const t0 = Date.now();
+  let browser;
+  try {
+    browser = await launchBrowser(found.path);
+  } catch (e) {
+    throw e instanceof BrowserError ? e : new BrowserError(e.message);
+  }
+  const results = [];
+  try {
+    for (const s of todo) {
+      const r = await shootScene(browser.cdp, s, outDir, args.lint);
+      results.push(r);
+      console.log(`  ${r.counts.A ? "✗" : "✓"} ${s.name}  A=${r.counts.A} C=${r.counts.C}  (${r.durationMs}ms)`);
+    }
+    // merge with existing report when --only
+    const reportFile = path.join(outDir, "report.json");
+    let prev = [];
+    if (args.only && fs.existsSync(reportFile)) {
+      try {
+        prev = JSON.parse(fs.readFileSync(reportFile, "utf8")).scenes || [];
+      } catch {}
+    }
+    const byName = new Map(prev.map((s) => [s.name, s]));
+    for (const r of results) byName.set(r.name, r);
+    const scenes = cfg.scenes.map((s) => byName.get(s.name)).filter(Boolean);
+    const report = { tool: "design-capture", version: 1, generatedAt: new Date().toISOString(), config: cfg.file, browser: found.path, durationMs: Date.now() - t0, lint: args.lint, scenes, totals: totals(scenes) };
+    fs.writeFileSync(reportFile, JSON.stringify(report, null, 2));
+    const mdFile = path.join(outDir, "report.md");
+    writeMarkdown(report, mdFile);
+    const sheets = await renderSheets(browser.cdp, report, outDir, args.sheetSize);
+    const run = totals(results);
+    console.log(`out: ${outDir}\nreport: ${mdFile}`);
+    for (const f of sheets) console.log(`sheet: ${f}`);
+    console.log(`A=${report.totals.A} C=${report.totals.C}${args.only ? `  (this run: A=${run.A} C=${run.C})` : ""}`);
+    return run.A > 0 ? 1 : 0;
+  } finally {
+    await closeBrowser(browser);
+  }
+}
+
+main().then(
+  (code) => process.exit(code),
+  (e) => {
+    cleanupSync();
+    if (e instanceof UsageError) {
+      console.error(/^(Unknown option|Missing value|--)/.test(e.message) ? `${e.message}\n\n${HELP}` : e.message);
+      process.exit(2);
+    }
+    if (e instanceof BrowserError) {
+      console.error(`Browser error: ${e.message}\n${BROWSER_HINT}`);
+      process.exit(3);
+    }
+    console.error(e && e.stack ? e.stack : e);
+    process.exit(2);
+  },
+);

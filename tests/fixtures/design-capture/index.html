@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>capture fixture</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 system-ui, sans-serif; color: #222; background: #fff; }
+  main { padding: 12px 16px; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  .warm-a { background: #f4f1ea; } .warm-b { background: #efe8dc; }
+  .cool-a { background: #eef1f6; } .cool-b { background: #e4e9f1; }
+  .swatches { display: flex; gap: 6px; margin: 8px 0; }
+  .swatches div { width: 60px; height: 30px; border-radius: 6px; }
+  .pair { position: relative; height: 48px; margin: 8px 0; }
+  .pair button { position: absolute; top: 0; width: 120px; height: 44px; font-size: 14px; }
+  .btn-a { left: 0; } .btn-b { left: 60px; }
+  .map-box { height: 90px; background: #dfe7dc; border-radius: 8px; }
+  .primary-cta { display: block; margin: -30px 0 8px auto; width: 160px; height: 44px; border-radius: 22px; border: 0; background: #0a7cff; color: #fff; font-size: 16px; }
+  .price { font-size: 13px; }
+  .cjk { font-size: 16px; line-height: 1.3; margin: 8px 0; }
+  .muted { color: #b0b0b0; font-size: 12px; }
+  .card { border: 1px solid #d0d0d0; background: #fff; border-radius: 12px; padding: 4px; margin: 8px 0; }
+  .inner-card { border: 1px solid #d6d6d6; box-shadow: 0 1px 3px rgba(0,0,0,.15); background: #fafafa; border-radius: 16px; padding: 10px; height: 80px; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #e9e9e9; display: grid; place-items: center; padding: 0; }
+  .icon-btn svg { width: 32px; height: 32px; }
+  .hair { border: 1px solid #ccc; padding: 4px; margin: 4px 0; font-size: 14px; }
+  .wide { width: 520px; height: 30px; background: #ffd9d9; font-size: 12px; display: none; }
+  body.show-wide .wide { display: block; }
+  input[name=q] { width: 100%; height: 44px; font-size: 16px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #141414; color: #e8e8e8; }
+    .card { background: #1f1f1f; border-color: #3a3a3a; }
+    .inner-card { background: #262626; border-color: #444; }
+    .muted { color: #555; }
+  }
+</style>
+</head>
+<body data-scene="fixture">
+<main>
+  <h1>采集自测页</h1>
+  <div class="swatches"><div class="warm-a"></div><div class="warm-b"></div><div class="cool-a"></div><div class="cool-b"></div></div>
+  <div class="map-box" id="map-box"></div>
+  <button class="primary-cta">开始导航</button>
+  <div class="pair"><button class="btn-a">左按钮</button><button class="btn-b">右按钮</button></div>
+  <p class="price">价格：NaN 元</p>
+  <img src="missing-image.png" width="80" height="40" alt="">
+  <p class="cjk">这是一段很长的中文正文，用于测试行长与行高检查。这里的行高被刻意设置得偏紧，在移动端阅读时会显得拥挤；而在宽屏下每行字数会远远超过舒适的阅读范围，读者的视线需要横跨整个屏幕才能找到下一行的开头，这种情况应该被工具标记出来。<em>这里是一段斜体中文。</em></p>
+  <p class="muted">低对比度的辅助说明文字</p>
+  <div class="card"><div class="inner-card">卡片里的卡片</div></div>
+  <div class="row">
+    <button class="icon-btn" aria-label="收藏"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#555"/></svg></button>
+    <button id="toggle-wide" style="height:44px;min-width:120px">展开横幅</button>
+  </div>
+  <div class="hair">细边框一</div><div class="hair">细边框二</div><div class="hair">细边框三</div>
+  <div class="wide">这个横幅比视口更宽</div>
+  <input name="q" placeholder="搜索地点">
+</main>
+<script>
+  document.getElementById('toggle-wide').addEventListener('click', function () { document.body.classList.add('show-wide'); });
+  if (location.search.indexOf('boom') >= 0) { setTimeout(function () { throw new Error('planted exception'); }, 0); console.error('planted console error'); }
+</script>
+<script src="../../../skills/design-resource/scripts/annotate.js" defer></script>
+</body>
+</html>

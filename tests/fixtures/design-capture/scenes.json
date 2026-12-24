@@ -1,0 +1,33 @@
+{
+  // self-test scenes for skills/design-resource/scripts/capture.mjs
+  "baseUrl": "index.html",
+  "out": ".capture",
+  "viewport": { "width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": true },
+  "critical": ["#map-box", ".primary-cta"],
+  "scenes": [
+    { "name": "home-default", "fullPage": true },
+    {
+      "name": "home-wide-banner",
+      "url": "?state=wide",
+      "steps": [
+        { "waitFor": "#toggle-wide" },
+        { "click": "#toggle-wide" },
+        { "fill": ["input[name=q]", "超长的地点名称测试"] },
+        { "press": "Escape" },
+        { "hover": ".card" },
+        { "scroll": 200 },
+        { "wait": 100 },
+        { "eval": "document.body.dataset.scene = 'wide'" },
+        { "eval": "document.querySelector('input[name=q]').value === '超长的地点名称测试' || Promise.reject(new Error('fill did not set value'))" },
+        { "eval": "document.body.classList.contains('show-wide') || Promise.reject(new Error('click did not land'))" },
+        { "waitFor": ".does-not-exist", "timeout": 600 }
+      ]
+    },
+    {
+      "name": "desktop-dark",
+      "url": "?boom",
+      "colorScheme": "dark",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false }
+    }
+  ]
+}
