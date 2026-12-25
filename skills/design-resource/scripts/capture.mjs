@@ -1137,6 +1137,18 @@ function pageAudit(opts) {
     const hues = new Set(accents.values());
     add(hues.size > 3 ? "C" : "info", "accent-budget", null, `${accents.size} high-chroma fills across ${hues.size} hue bucket(s): ${[...accents.keys()].slice(0, 6).join(" ")}`, null);
   }
+
+  // transition: all with non-zero duration (initial transition-property is "all" with 0s duration, so duration > 0 is required)
+  const transAll = [];
+  for (const it of items) {
+    const s = cs(it.el);
+    const props = (s.transitionProperty || "").split(",").map((p) => p.trim());
+    const durs = (s.transitionDuration || "").split(",").map((d) => parseFloat(d) || 0);
+    if (props.some((p, i) => p === "all" && (durs[i % durs.length] || 0) > 0)) transAll.push(it.el);
+  }
+  if (transAll.length) {
+    add("C", "transition-all", transAll[0], `${transAll.length} element(s) use transition: all with non-zero duration (${transAll.slice(0, 4).map(cssPath).join(" | ")}); list exact animated properties instead`);
+  }
   return out;
 }
 

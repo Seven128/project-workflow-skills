@@ -69,6 +69,8 @@
 | [OpenDesign](https://github.com/nexu-io/open-design) | 绑定已有系统、只补重要缺口；拆分参考中保留的关系、要改的内容及不可复制项 | 闭合风格词表/硬编码默认、固定文件包/阶段/评分、HTML 固定载体 |
 | [gstack design-consultation](https://github.com/garrytan/gstack/blob/main/design-consultation/SKILL.md.tmpl) | 分开成熟约定、流行表达与本产品有依据的偏离；给有理由的建议 | 强制固定竞品数、外部代理审批、字体禁令、自动写记忆 |
 | [Anthony Hobday：Notes on visual design](https://anthonyhobday.com/blog/20260411)；[Linear：A calmer interface](https://linear.app/now/behind-the-latest-design-refresh) | 分别考虑结构秩序和表现个性；信息量与视觉竞争分开，结构退后、任务内容领先 | 个人审美当普适事实、复制 Linear 尺寸/色调、每个项目建调色器 |
+| [Transitions.dev](https://github.com/Jakubantalik/transitions.dev)（`transitions-ds` / `transitions-polish` 规则） | 瞬时响应清单（焦点/菜单/首绘/筛选/禁用态等）、非对称退场零延迟无回弹与对称可逆切换例外、通道节制与浮层微缩放下限、加载延迟与最短驻留、列表删前淡出与容器缩前淡出、错峰封顶、`transition` 可中断与减动效保留透明度/色变 | 复制或再分发其 CSS 片段库与 `_root.css`（受其 LICENSE 明确禁止）、写死一套毫秒/像素/曲线标尺、`0–100` 动效评分、Radix/Tailwind 专属适配、`transitions-ui-generation` 描边特效与付费 CLI 流程 |
+| 拟物控件交互机理拆解（旋钮 / 机械按键 / 16 格音序器） | 视觉表意形态与人体工学手势解耦及按下保值防跳变、瞬时按压 vs 锁定保持与同源多线索物理联动、单控件正交多状态视觉通道分离 | 将拟物材质作为默认视觉风格、面向人类用户的 AI 提示词写法教学 |
 
 ## 光学间距与原则到方案
 

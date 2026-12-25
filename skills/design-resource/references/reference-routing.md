@@ -10,6 +10,7 @@
 | 组件叫什么、近似模式有何不同、哪些系统有实例 | [The Component Gallery](https://component.gallery/) | 定位名称/别名、相关模式和系统来源，再核所选系统的当前官方指南 |
 | 真实成熟 App / 网页的流程、状态与交互细节 | [Mobbin](https://mobbin.com/discover/apps/ios/latest) · [Refero](https://refero.design) · [60FPS](https://60fps.design/pro) · [SEESAW](https://www.seesaw.website) | 查特定流程（校验、空/错态、筛选、导航、动效反馈）的成熟做法，聚焦模式而非皮肤；Mobbin（移动端为主）与 Refero（Web/移动端）亦适合**用户自行拖拽截图以图找相似真实产品**后挑 1–2 张发回给 Agent |
 | 理解交互与动效为何有效，或提取案例机制 | [Rauno 交互拆解](https://rauno.me/craft/interaction-design) · [Emil 动效文章](https://emilkowal.ski/ui/great-animations) · [Jakub skills](https://github.com/jakubkrehel/skills) | 按反馈、意图、空间关系或层次机制查对应段落；区分观察与推断，不抄固定数值或测试工作台 |
+| 核查常见组件的微动效状态矩阵与“不该加动画”的边界 | [Transitions.dev](https://transitions.dev)（[规则文档](https://github.com/Jakubantalik/transitions.dev)） | 仅参考其状态矩阵与通用防翻车原则（瞬时红线、退场边界、加载防闪）；不照搬固定毫秒/像素表，且受其许可约束绝不复制或再分发其 CSS 片段库 |
 | 查特定设计问题的上游技能与课程正文 | [Topinspo Design Skills](https://www.topinspo.design/skills) · [Denotes 课程](https://denotes.dev/learn) | 先查[已吸收的方法](sources.md#topinspo-设计技能)与[课程记录](sources.md#design-engineer-notes-与参考库)；仍有缺口再核实作者最新已发布正文 |
 
 ## 2. 看项目调性与构图（只借整体氛围、骨架与节奏，不照搬局部控件）
