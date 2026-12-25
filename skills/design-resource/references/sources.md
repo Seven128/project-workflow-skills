@@ -27,6 +27,8 @@
 | [Apple HIG：Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)、[Motion](https://developer.apple.com/design/human-interface-guidelines/motion) | 保留任务上下文、区分模态与非模态、清楚反馈与可中断运动 | 将 Apple 原生 API/手势直接套到非 Apple 平台 |
 | [Material Components：Motion](https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md) | 同元素/容器变换、共享轴、淡出后淡入按关系选择；运动参数也有语义 | Android 专属实现与品牌参数；文档示例不证明目标项目运行能力 |
 | [Carbon：Motion](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview) | 从信息/任务到运动作用，效率和表现按场景协调 | 固定时长/曲线、IBM 品牌风格与额外专项范围 |
+| [Material 3：Carousel](https://m3.material.io/components/carousel/guidelines)；[CSS Scroll Snap](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_scroll_snap) | 集合浏览按 multi-browse / uncontained / hero / full-screen 区分；露出下一项作线索；强吸附与就近吸附的适用条件 | M3 具体尺寸与 Android 实现；扇形叠牌与景深堆叠为本技能按同一逻辑补充 |
+| Apple Music 播放页取色背景、tvOS 顶部焦点背景、Apple Weather 全页天气背景（产品实观察） | 沉浸类情绪靠环境随焦点同步换场，而非把演出关在单个容器内 | 具体动画参数、平台专属材质与实时模糊实现 |
 
 另核 [Impeccable Operate](https://github.com/pbakaus/impeccable/blob/main/skill/reference/operate.md) 与 [Critique](https://github.com/pbakaus/impeccable/blob/main/skill/reference/critique.md)：任务界面重视熟悉性，修改建议联系具体用户影响；不引入固定字号/时长、自动检测、评分、人设矩阵或远端上传。专业文档仅作选择依据，图示/字体/样例的生产使用权须另核；详细规范和 API 仅在任务需要时查当前官方源。
 
@@ -95,7 +97,7 @@
 | 来源类别 | 吸收的机制与架构 | 明确不继承 |
 | --- | --- | --- |
 | 经典感知、网格与留白理论：Rudolf Arnheim《艺术与视知觉》、Josef Müller-Brockmann《平面设计中的网格系统》、Emil Ruder《排版造型》、格式塔心理学（共同区域/连续/接近）、NN/g 眼动扫视（Layer-Cake）、Anthony Hobday | 画布结构骨架与视觉重量跷跷板配平、隐形对齐轴收束、80/20 受控破格（有意错位 vs 伪错位红线）、微观/宏观留白分工与消灭受困空洞（Trapped Whitespace）、非对半比例与层蛋糕扫视节奏 | 纯艺术或固定印刷页幅的僵硬栏宽、把黄金比例螺旋或“永远禁用居中/必须 8px 倍数”当教条 |
-| 排版与中文标准：Robert Bringhurst《字体排印风格要素》、Matthew Butterick《Practical Typography》、[W3C CLReq 中文排版需求](https://www.w3.org/TR/clreq/) | 字号/字重/明度三杠杆层级、字号-行高-字距反比律、西文 `45–75ch` 与中文 `35–45` 字舒适行宽、中文宽裕行高（`1.55–1.75`）、禁中文假斜体、中西数光学间隙与标点避头尾禁则 | 照搬某套字库商业授权方案或强行固定整站唯一字号梯队 |
+| 排版与中文标准：Robert Bringhurst《字体排印风格要素》、Matthew Butterick《Practical Typography》、[W3C CLReq 中文排版需求](https://www.w3.org/TR/clreq/)、Tim Brown《Modular Scale》、Refactoring UI（字重与颜色分层） | 字号/字重/明度三杠杆层级、固定比率字级与主角果断跳级、大字轻小字重的反向补偿、字号-行高-字距反比律、西文 `45–75ch` 与中文 `35–45` 字舒适行宽、中文宽裕行高（`1.55–1.75`）、禁中文假斜体、中西数光学间隙与标点避头尾禁则 | 照搬某套字库商业授权方案或强行固定整站唯一字号梯队 |
 | 信息架构、表单与跨端体系：Sophia Prater《OOUX》、Dan Brown《信息架构八大原则》、[Baymard Institute 表单可用性研究](https://baymard.com/blog/form-field-usability)、Luke Wroblewski / Adam Silver、[Material 3 Canonical Layouts](https://m3.material.io/foundations/layout/canonical-layouts/overview)、[Apple HIG Adaptivity & Navigation](https://developer.apple.com/design/human-interface-guidelines/layout) | 对象先于页面的心智对齐、导航拓扑按深度/对象数/频率选型与多前门自洽、单列/外置顶标签/早奖晚罚校验与宽容输入、跨端结构变形（Sidebar↔Rail↔Tab Bar、List-Detail↔钻取）与无 Hover 兜底 | 电商结账专属字段模板、平台原生 API 硬编码或脱离产品设计的纯组织管理条目 |
 | 数据可视化与仪表盘：Tamara Munzner《Visualization Analysis and Design》、Edward Tufte《数据墨水比》、Stephen Few《Information Dashboard Design》 | 人眼视觉通道精度排序（共轴位置 > 长度 > 角度 > 面积 > 明度）、高数据墨水比与直标线尾、仪表盘核心读数必配参照上下文（Delta / 基准 / Sparkline） | 学术制图复杂统计公式、或禁用一切轻量表现性图形的绝对教条 |
 

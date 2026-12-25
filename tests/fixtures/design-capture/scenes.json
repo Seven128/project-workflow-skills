@@ -28,6 +28,12 @@
       "url": "?boom",
       "colorScheme": "dark",
       "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false }
+    },
+    {
+      "name": "hesitant-hero",
+      "steps": [
+        { "eval": "(() => { const h = document.querySelector('h1'); h.style.fontSize = '24px'; const s = document.createElement('p'); s.textContent = 'Subhead tier'; s.style.fontSize = '20px'; h.after(s); return true; })()" }
+      ]
     }
   ]
 }

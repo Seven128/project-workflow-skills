@@ -918,6 +918,19 @@ function pageAudit(opts) {
     const list = [...sizes].sort((a, b) => a[0] - b[0]).map(([k, n]) => `${k}px×${n}`).join(", ");
     add("C", "font-sizes", null, `${sizes.size} distinct font sizes (>4): ${list}`, null);
   }
+  // type scale: half-step neighbours read as mistakes; the top tier should jump decisively
+  const tiers = [...sizes.keys()].sort((a, b) => a - b);
+  const half = [];
+  for (let i = 1; i < tiers.length; i++) {
+    if (tiers[i] / tiers[i - 1] < 1.12) half.push(`${tiers[i - 1]}/${tiers[i]}px`);
+  }
+  if (half.length) add("C", "type-half-step", null, `adjacent font sizes too close (<1.12×): ${half.join(", ")}; merge into one tier or separate clearly`, null);
+  if (tiers.length >= 2) {
+    const top = tiers[tiers.length - 1];
+    const next = tiers[tiers.length - 2];
+    const r = top / next;
+    if (top >= 20 && r >= 1.12 && r < 1.25) add("C", "type-hero-jump", null, `largest text ${top}px is only ${r.toFixed(2)}× the next tier (${next}px); jump decisively (≥1.25×, hero 2.5–4× body) or treat as same tier`, null);
+  }
 
   // cjk measure / leading / italic
   let cjkM = 0;
