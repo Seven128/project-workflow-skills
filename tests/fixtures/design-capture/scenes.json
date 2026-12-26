@@ -34,6 +34,17 @@
       "steps": [
         { "eval": "(() => { const h = document.querySelector('h1'); h.style.fontSize = '24px'; const s = document.createElement('p'); s.textContent = 'Subhead tier'; s.style.fontSize = '20px'; h.after(s); return true; })()" }
       ]
+    },
+    {
+      // planted: edge-hug, rail-inset (x2), axis-near-miss, corner-mismatch, off-token (x3), decision-assert; data-bleed band must stay silent
+      "name": "layout-defects",
+      "url": "layout.html",
+      "steps": [
+        { "assert": "document.querySelector('.filters li:last-child').textContent.includes('观测夜')", "why": "筛选里「观测夜」放在最后（已拍板）" },
+        { "assert": "document.querySelectorAll('.filters li').length === 3", "why": "筛选保持 3 项" },
+        { "eval": "document.body.dataset.afterAssert = '1'" },
+        { "assert": "document.body.dataset.afterAssert === '1'", "why": "a failed assert must not stop later steps" }
+      ]
     }
   ]
 }

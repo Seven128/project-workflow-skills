@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>layout fixture</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* planted defects for capture.mjs: edge-hug, rail-inset, axis-near-miss, corner-mismatch, off-token, decision-assert */
+  * { box-sizing: border-box; }
+  body { margin: 0; font: var(--fs-body)/1.6 system-ui, sans-serif; color: var(--c-text); background: var(--c-bg); }
+  main { padding: 0 var(--gutter); }
+  h1 { font-size: var(--fs-title); margin: 12px 0; }
+  p { margin: 8px 0; }
+  .nudge { margin-left: 4px; }                         /* axis-near-miss: 20px vs 16px */
+  .flush { margin: 8px 0; padding-left: 4px; }          /* edge-hug [A]: text 4px from the screen edge */
+  .hero-band { background: var(--c-surface); padding: 12px 6px; }   /* data-bleed exempts this band */
+  .card { background: var(--c-surface); border-radius: var(--r-card); height: 72px; margin: 8px 0; padding: 12px; }
+  .square { background: var(--c-surface); border-radius: 0; width: 220px; height: 72px; margin: 8px 0; padding: 12px; } /* corner-mismatch */
+  .rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-left: var(--gutter); }  /* rail-inset: snap without scroll-padding */
+  .rail2 { display: flex; gap: 12px; overflow-x: auto; }                                                          /* rail-inset: leading item flush */
+  .tile { flex: 0 0 200px; height: 90px; border-radius: var(--r-card); background: var(--c-accent); color: var(--c-on-accent); scroll-snap-align: start; padding: 12px; }
+  .off { font-size: 13px; color: #777777; border-radius: 10px; background: var(--c-surface); padding: 12px; margin: 8px 0; } /* off-token x3 */
+  .filters { list-style: none; padding: 0; display: flex; gap: 8px; }
+  .filters li { background: var(--c-surface); border-radius: var(--r-card); padding: 4px 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>版式自测页</h1>
+  <p>页面正文第一段，左缘落在页边距上。</p>
+  <p>页面正文第二段，左缘同样落在页边距上。</p>
+  <p class="nudge">这一段比上面多缩进了四个像素。</p>
+  <div class="card">圆角卡片一</div>
+  <div class="card">圆角卡片二</div>
+  <div class="square">直角卡片</div>
+  <div class="off">不在设计系统里的字号、颜色和圆角</div>
+  <ul class="filters"><li>观测夜</li><li>光害</li><li>场地</li></ul>
+</main>
+<p class="flush">贴着屏幕左边的文字</p>
+<div class="hero-band" data-bleed><p>整宽出血带里的文字（data-bleed 豁免）</p></div>
+<div class="rail"><div class="tile">吸附卡 1</div><div class="tile">吸附卡 2</div><div class="tile">吸附卡 3</div></div>
+<div class="rail2"><div class="tile">贴边卡 1</div><div class="tile">贴边卡 2</div><div class="tile">贴边卡 3</div></div>
+</body>
+</html>

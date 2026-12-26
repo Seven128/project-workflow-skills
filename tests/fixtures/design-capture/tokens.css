@@ -1,0 +1,12 @@
+:root {
+  --gutter: 16px;
+  --fs-body: 15px;
+  --fs-title: 22px;
+  --c-text: #222222;
+  --c-muted: #555555;
+  --c-bg: #ffffff;
+  --c-surface: #f2f4f7;
+  --c-accent: #1f6feb;
+  --c-on-accent: #ffffff;
+  --r-card: 12px;
+}

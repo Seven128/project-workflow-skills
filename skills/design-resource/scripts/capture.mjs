@@ -21,10 +21,19 @@ Options:
   --sheet-size <n>    Tiles per contact sheet (default 9, 3 columns).
   --help              Show this help.
 
+Config keys besides baseUrl/out/viewport/colorScheme/critical/ignore/scenes:
+  gutter <px>         Minimum side margin for text, controls and surfaces (default 12).
+  bleed [selectors]   Intentional full-bleed containers exempt from edge checks (also [data-bleed]).
+  tokens              Design-token compliance. Omitted = auto (stylesheets whose URL contains "token",
+                      or <style data-tokens>); true = all stylesheets; {"sheets": ["tokens.css"]}; false = off.
+Step "assert": {"assert": "<js expression>", "why": "<settled decision>"} — falsy or throwing = [A]
+  decision-assert; later steps still run. Use it to lock product decisions the user already settled.
+
 Exit codes: 0 no [A] in scenes shot this run | 1 at least one [A] | 2 usage/config error | 3 browser not found / launch failure.
 Outputs: <scene>.png, report.json, report.md, contact-sheet-<n>.png.`;
 
-const STEP_KEYS = ["waitFor", "click", "fill", "press", "scroll", "hover", "wait", "eval"];
+const STEP_KEYS = ["waitFor", "click", "fill", "press", "scroll", "hover", "wait", "eval", "assert"];
+const STEP_OPTS = new Set(["timeout", "why"]);
 const STEP_TIMEOUT = 5000;
 
 // ---------- args / config ----------
@@ -120,13 +129,14 @@ function validateViewport(vp, where, errs) {
 
 function validateStep(step, where, errs) {
   if (!step || typeof step !== "object" || Array.isArray(step)) return errs.push(`${where} must be an object`);
-  const keys = Object.keys(step).filter((k) => k !== "timeout");
+  const keys = Object.keys(step).filter((k) => !STEP_OPTS.has(k));
   if (keys.length !== 1 || !STEP_KEYS.includes(keys[0])) return errs.push(`${where} needs exactly one action of ${STEP_KEYS.join("/")} (got ${keys.join(",") || "none"})`);
   if (step.timeout !== undefined && !(Number.isFinite(step.timeout) && step.timeout > 0)) errs.push(`${where}.timeout must be a positive number`);
   const k = keys[0];
+  if (step.why !== undefined && (k !== "assert" || typeof step.why !== "string")) errs.push(`${where}.why is only valid on an assert step and must be a string`);
   const v = step[k];
   const str = typeof v === "string" && v.length > 0;
-  if (["waitFor", "click", "hover", "press", "eval"].includes(k) && !str) errs.push(`${where}.${k} must be a non-empty string`);
+  if (["waitFor", "click", "hover", "press", "eval", "assert"].includes(k) && !str) errs.push(`${where}.${k} must be a non-empty string`);
   if (k === "fill" && !(Array.isArray(v) && v.length === 2 && typeof v[0] === "string" && typeof v[1] === "string")) errs.push(`${where}.fill must be [selector, text]`);
   if (k === "wait" && !(Number.isFinite(v) && v >= 0 && v <= 60000)) errs.push(`${where}.wait must be ms 0..60000`);
   if (k === "scroll" && !(str || Number.isFinite(v) || (Array.isArray(v) && v.length === 2 && typeof v[0] === "string" && Number.isFinite(v[1])))) errs.push(`${where}.scroll must be selector | number | [selector, number]`);
@@ -154,9 +164,15 @@ function loadConfig(file) {
   validateViewport(cfg.viewport, "config", errs);
   const schemeOk = (s) => s === undefined || s === "light" || s === "dark";
   if (!schemeOk(cfg.colorScheme)) errs.push('colorScheme must be "light" | "dark"');
-  for (const k of ["critical", "ignore"]) {
+  for (const k of ["critical", "ignore", "bleed"]) {
     if (cfg[k] !== undefined && !(Array.isArray(cfg[k]) && cfg[k].every((s) => typeof s === "string" && s))) errs.push(`${k} must be an array of selectors`);
   }
+  if (cfg.gutter !== undefined && !(Number.isFinite(cfg.gutter) && cfg.gutter >= 0 && cfg.gutter <= 64)) errs.push("gutter must be a number 0..64 (px)");
+  const tokOk =
+    cfg.tokens === undefined ||
+    typeof cfg.tokens === "boolean" ||
+    (cfg.tokens && typeof cfg.tokens === "object" && !Array.isArray(cfg.tokens) && Array.isArray(cfg.tokens.sheets) && cfg.tokens.sheets.length > 0 && cfg.tokens.sheets.every((x) => typeof x === "string" && x));
+  if (!tokOk) errs.push('tokens must be true | false | {"sheets": ["url substring", ...]}');
   if (!Array.isArray(cfg.scenes) || cfg.scenes.length === 0) errs.push("scenes must be a non-empty array");
   const baseUrl = typeof cfg.baseUrl === "string" ? resolveBase(cfg.baseUrl, dir) : null;
   const names = new Set();
@@ -193,6 +209,9 @@ function loadConfig(file) {
       clip: s.clip || null,
       critical: [...(cfg.critical || []), ...(s.critical || [])],
       ignore: [...(cfg.ignore || [])],
+      bleed: [...(cfg.bleed || [])],
+      gutter: cfg.gutter ?? 12,
+      tokens: cfg.tokens === undefined ? "auto" : cfg.tokens,
     });
   });
   if (errs.length) throw new UsageError(`Config errors in ${abs}:\n  - ${errs.join("\n  - ")}`);
@@ -505,7 +524,7 @@ async function mouse(cdp, sid, type, x, y) {
 
 async function runStep(cdp, sid, step, warn) {
   const timeout = step.timeout || STEP_TIMEOUT;
-  const [k] = Object.keys(step).filter((x) => x !== "timeout");
+  const [k] = Object.keys(step).filter((x) => !STEP_OPTS.has(x));
   const v = step[k];
   const S = (s) => JSON.stringify(s);
   switch (k) {
@@ -515,6 +534,8 @@ async function runStep(cdp, sid, step, warn) {
       return sleep(v);
     case "eval":
       return evalIn(cdp, sid, `(async()=>{ return (${v}); })()`, true).then(() => undefined);
+    case "assert":
+      return evalIn(cdp, sid, `(async()=>{ return !!(${v}); })()`, true);
     case "click":
     case "hover": {
       await waitSelector(cdp, sid, v, timeout, true);
@@ -563,7 +584,7 @@ async function runStep(cdp, sid, step, warn) {
 
 // ---------- in-page audit (serialized; must be self-contained) ----------
 function pageAudit(opts) {
-  const { critical, ignore, mobile, fullPage, clip, lint, expectWidth } = opts;
+  const { critical, ignore, bleed = [], gutter = 12, tokens = "auto", mobile, fullPage, clip, lint, expectWidth } = opts;
   const W = innerWidth;
   const H = innerHeight;
   const sx = scrollX;
@@ -620,6 +641,8 @@ function pageAudit(opts) {
   };
   const ignoreSel = ["[data-capture-ignore]", ...ignore.filter((s) => (safeAll(s), !badSel.includes(s)))].join(",");
   const isIgnored = (el) => !!el.closest(ignoreSel);
+  const bleedSel = ["[data-bleed]", ...bleed.filter((s) => (safeAll(s), !badSel.includes(s)))].join(",");
+  const isBleed = (el) => !!el.closest(bleedSel);
   for (const s of [...critical]) safeAll(s);
   for (const s of new Set(badSel)) add("A", "config-selector", null, `invalid CSS selector in config: ${s}`, null);
 
@@ -776,6 +799,22 @@ function pageAudit(opts) {
     const n = lines.length;
     return { lines: n, pitch: n > 1 ? (tops[n - 1] - tops[0]) / (n - 1) : 0, maxW, first: rects[0] };
   }
+  // horizontal extent of an element's own text (block boxes are often wider than the glyphs)
+  function textExtent(el) {
+    let left = Infinity;
+    let right = -Infinity;
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.nodeValue.trim()) continue;
+      const rg = document.createRange();
+      rg.selectNodeContents(n);
+      for (const rc of rg.getClientRects()) {
+        if (rc.width <= 0.5) continue;
+        left = Math.min(left, rc.left);
+        right = Math.max(right, rc.right);
+      }
+    }
+    return Number.isFinite(left) ? { left, right } : null;
+  }
 
   // ===== [A] overflow-x / viewport =====
   // mobile emulation zooms the layout viewport out when content overflows; compare against device width
@@ -895,6 +934,91 @@ function pageAudit(opts) {
       if (center(a.r) === top && center(b.r) === top) continue; // a modal/backdrop covering both
       add("A", "overlap-control", a.el, `overlapping controls ${cssPath(a.el)} and ${cssPath(b.el)}; intersection covered by ${cssPath(top)}`);
     }
+  }
+
+  // ===== [A] edge hugging: content touching one side of the screen without a gutter =====
+  const xScroller = (el) => {
+    for (let c = el.parentElement; c && c !== body && c !== de; c = c.parentElement) {
+      const ox = cs(c).overflowX;
+      if ((ox === "auto" || ox === "scroll") && c.scrollWidth > c.clientWidth + 1) return c;
+    }
+    return null;
+  };
+  const paintsBox = (el, s) =>
+    MEDIA.has(el.tagName) || (parseColor(s.backgroundColor) || { a: 0 }).a > 0.05 || borderSides(s).length > 0 || (s.backgroundImage && s.backgroundImage !== "none");
+  const edgeFlagged = new Set();
+  let edgeA = 0;
+  let edgeC = 0;
+  for (const it of items) {
+    if (edgeA >= 6 && edgeC >= 4) break;
+    const { el, r } = it;
+    if (r.width < 4 || r.height < 4 || isBleed(el) || xScroller(el)) continue;
+    let inFlagged = false;
+    for (let c = el.parentElement; c && c !== body; c = c.parentElement) if (edgeFlagged.has(c)) {
+      inFlagged = true;
+      break;
+    }
+    if (inFlagged) continue;
+    const s = cs(el);
+    const ctrl = el.matches(INTERACTIVE);
+    const txt = !!ownText(el);
+    const box = paintsBox(el, s);
+    if (!ctrl && !txt && !box) continue;
+    let L = r.left;
+    let R = r.right;
+    if (!ctrl && txt && !box) {
+      const ex = textExtent(el); // a full-width block can still start its glyphs at the screen edge
+      if (!ex) continue;
+      L = ex.left;
+      R = ex.right;
+    }
+    if (L < -0.5 || R > VW + 0.5) continue; // partly off-screen: peeking rail item or off-canvas panel
+    if (L <= 0.5 && R >= VW - 0.5) continue; // full-bleed band (or text that fills the line)
+    const near = Math.min(L, VW - R);
+    if (near >= gutter) continue;
+    const side = L < VW - R ? "left" : "right";
+    const d = round(Math.max(0, near));
+    if (ctrl || txt) {
+      if (edgeA >= 6) continue;
+      edgeA++;
+      edgeFlagged.add(el);
+      add("A", "edge-hug", el, `${ctrl ? "control" : "text"} sits ${d}px from the ${side} screen edge (< ${gutter}px gutter); inset it to the page content axis, or mark an intentional full-bleed container with data-bleed / config "bleed"`);
+    } else if (box) {
+      if (["absolute", "fixed"].includes(s.position) && s.pointerEvents === "none") continue; // decoration layer
+      if (r.height >= H * 0.5) continue; // edge-anchored side panel or drawer
+      if (edgeC >= 4) continue;
+      edgeC++;
+      edgeFlagged.add(el);
+      add("C", "edge-hug", el, `surface ${round(r.width)}×${round(r.height)}px touches the ${side} screen edge (${d}px) without spanning the width; inset it to the gutter or make it a true full-bleed band`);
+    }
+  }
+
+  // ===== [A] horizontal rails: the leading item must rest on the page gutter =====
+  let railN = 0;
+  for (const it of items) {
+    if (railN >= 4) break;
+    const { el, r } = it;
+    const s = cs(el);
+    if (!(s.overflowX === "auto" || s.overflowX === "scroll") || el.scrollWidth <= el.clientWidth + 4 || r.width < VW * 0.6) continue;
+    const kids = [];
+    for (const c of el.children) {
+      const cr = visRect(c);
+      if (cr) kids.push({ c, cr });
+    }
+    const lead = kids.find((k) => k.cr.right > Math.max(0, r.left) + 1);
+    if (!lead) continue;
+    const L = lead.cr.left;
+    const padL = parseFloat(s.paddingLeft) || 0;
+    const spad = s.scrollPaddingLeft || "auto";
+    const spadPx = spad === "auto" ? 0 : parseFloat(spad) || 0;
+    const snapStart = s.scrollSnapType && s.scrollSnapType !== "none" && /start/.test(cs(lead.c).scrollSnapAlign || "");
+    const msgs = [];
+    if (L >= -0.5 && L < gutter) msgs.push(`leading item rests ${round(Math.max(0, L))}px from the screen edge (< ${gutter}px gutter)`);
+    else if (L < -0.5 && el.scrollLeft > 0) msgs.push(`leading item is cut off by ${round(-L)}px at rest (scroller pre-scrolled ${round(el.scrollLeft)}px)`);
+    if (snapStart && padL > 0 && spadPx < padL - 0.5) msgs.push(`scroll-snap start with padding-left ${round(padL)}px but scroll-padding-left ${spad}: snapping pulls items flush to the scroller edge; set scroll-padding-inline-start to the gutter`);
+    if (!msgs.length) continue;
+    railN++;
+    add("A", "rail-inset", el, msgs.join("; "));
   }
 
   if (!lint) return out;
@@ -1033,6 +1157,68 @@ function pageAudit(opts) {
     }
   }
 
+  // corner mismatch: square-cornered surfaces mixed with rounded ones on the same screen
+  const clipRadius = (el) => {
+    for (let c = el.parentElement, d = 0; c && c !== body && d < 3; c = c.parentElement, d++) {
+      const s = cs(c);
+      if (s.overflow === "visible" && s.overflowX === "visible") continue;
+      const v = radiusPx(s.borderTopLeftRadius, c.getBoundingClientRect().width);
+      if (v > 0) return v;
+    }
+    return 0;
+  };
+  const surfaces = [];
+  for (const it of items) {
+    const { el, r } = it;
+    if (r.width < 120 || r.height < 60 || FORM.has(el.tagName) || isBleed(el)) continue;
+    if (r.left <= 0.5 && r.right >= W - 0.5) continue; // full-bleed band
+    const s = cs(el);
+    const media = ["IMG", "VIDEO", "CANVAS"].includes(el.tagName) || (s.backgroundImage && s.backgroundImage !== "none");
+    if (!media) {
+      const bg = parseColor(s.backgroundColor);
+      if (!bg || bg.a < 0.5) continue;
+      const under = el.parentElement ? effectiveBg(el.parentElement, -1, -1) : base;
+      const own = blend(bg, under || base);
+      const shaped = (s.boxShadow && s.boxShadow !== "none") || borderSides(s).length > 0;
+      if (under && Math.abs(lum(own) - lum(under)) < 0.01 && !shaped) continue; // same tone as its parent: not a visible surface
+    }
+    let rad = radiusPx(s.borderTopLeftRadius, r.width) || 0;
+    if (!rad) rad = clipRadius(el);
+    surfaces.push({ el, rad });
+  }
+  const roundedS = surfaces.filter((x) => x.rad >= 4);
+  const squareS = surfaces.filter((x) => x.rad < 1);
+  if (roundedS.length >= 2 && squareS.length) {
+    const radii = [...new Set(roundedS.map((x) => round(x.rad)))].slice(0, 3).join("/");
+    add("C", "corner-mismatch", squareS[0].el, `${squareS.length} square-cornered surface(s) beside ${roundedS.length} rounded ones (${radii}px): ${squareS.slice(0, 4).map((x) => cssPath(x.el)).join(" | ")}; use the system radius, or make them true full-bleed bands`);
+  }
+
+  // axis near-miss: text blocks starting 1–6px apart read as misalignment, not as intent
+  const starts = new Map();
+  for (const ti of textItems) {
+    if (/^inline/.test(ti.s.display) || ti.el.closest(INTERACTIVE) || xScroller(ti.el) || isBleed(ti.el)) continue;
+    if (paintsBox(ti.el, ti.s)) continue; // text inside its own card/chip follows that box's padding, not the page axis
+    if (["center", "right", "end"].includes(ti.s.textAlign)) continue;
+    const ex = textExtent(ti.el);
+    if (!ex || ex.left < 0 || ex.left > VW * 0.5) continue;
+    const k = round(ex.left);
+    const e = starts.get(k);
+    if (e) e.n++;
+    else starts.set(k, { n: 1, el: ti.el });
+  }
+  const axes = [...starts.keys()].sort((a, b) => a - b);
+  let nearMiss = 0;
+  for (let i = 1; i < axes.length && nearMiss < 3; i++) {
+    const a = axes[i - 1];
+    const b = axes[i];
+    const gap = b - a;
+    const na = starts.get(a).n;
+    const nb = starts.get(b).n;
+    if (gap < 1 || gap > 6 || na + nb < 3) continue;
+    nearMiss++;
+    add("C", "axis-near-miss", starts.get(na >= nb ? b : a).el, `text blocks start at x=${a}px (×${na}) and x=${b}px (×${nb}): ${gap}px apart reads as misalignment; snap to one axis or separate by ≥12px`);
+  }
+
   // icon fill
   for (const it of items) {
     const { el, r } = it;
@@ -1149,6 +1335,90 @@ function pageAudit(opts) {
   if (transAll.length) {
     add("C", "transition-all", transAll[0], `${transAll.length} element(s) use transition: all with non-zero duration (${transAll.slice(0, 4).map(cssPath).join(" | ")}); list exact animated properties instead`);
   }
+
+  // design-token compliance: rendered font sizes, colors and radii should come from the design system
+  if (tokens !== false) {
+    const want = tokens === true ? null : tokens === "auto" ? ["token"] : tokens.sheets;
+    const names = new Set();
+    const walk = (rules) => {
+      for (const rule of rules) {
+        if (names.size >= 3000) return;
+        if (rule.style) for (let i = 0; i < rule.style.length; i++) if (rule.style[i].startsWith("--")) names.add(rule.style[i]);
+        if (rule.cssRules) walk(rule.cssRules);
+      }
+    };
+    for (const sh of document.styleSheets) {
+      const tagged = sh.ownerNode && sh.ownerNode.dataset && sh.ownerNode.dataset.tokens !== undefined;
+      const href = (sh.href || "").toLowerCase();
+      if (want !== null && !tagged && !want.some((w) => href.includes(w.toLowerCase()))) continue;
+      try {
+        walk(sh.cssRules);
+      } catch {}
+    }
+    if (!names.size) {
+      if (tokens !== "auto") add("info", "off-token", null, "no CSS custom properties found in the token stylesheets; design-system compliance not verified", null);
+    } else {
+      const SENT_C = "rgb(1, 2, 3)";
+      const SENT_F = "7.25px";
+      const host = document.createElement("div");
+      host.style.cssText = `position:absolute;left:-9999px;top:0;visibility:hidden;color:${SENT_C};font-size:${SENT_F}`;
+      const probe = document.createElement("div");
+      host.appendChild(probe);
+      body.appendChild(host);
+      const colorKey = (c) => `${round(c.r)},${round(c.g)},${round(c.b)},${Math.round(c.a * 100) / 100}`;
+      const tokColors = new Set();
+      const tokLens = new Set();
+      for (const n of names) {
+        probe.style.color = `var(${n})`;
+        const pc = getComputedStyle(probe).color;
+        if (pc !== SENT_C) {
+          const c = parseColor(pc);
+          if (c) tokColors.add(colorKey(c));
+        }
+        probe.style.color = "";
+        probe.style.fontSize = `var(${n})`;
+        const fv = getComputedStyle(probe).fontSize;
+        if (fv !== SENT_F && parseFloat(fv) > 0) tokLens.add(Math.round(parseFloat(fv) * 2) / 2);
+        probe.style.fontSize = "";
+      }
+      host.remove();
+      const offFs = new Map();
+      const offCol = new Map();
+      const offRad = new Map();
+      const note = (m, k, el) => {
+        const e = m.get(k);
+        if (e) e.n++;
+        else m.set(k, { n: 1, el });
+      };
+      const colName = (c) => `${hex(c)}${c.a < 0.995 ? `/${Math.round(c.a * 100)}%` : ""}`;
+      for (const ti of textItems) {
+        const k = Math.round(ti.fs * 2) / 2;
+        if (!tokLens.has(k)) note(offFs, `${k}px`, ti.el);
+        const c = parseColor(ti.s.color);
+        if (c && !tokColors.has(colorKey(c))) note(offCol, colName(c), ti.el);
+      }
+      for (const it of items) {
+        const s = cs(it.el);
+        const bg = parseColor(s.backgroundColor);
+        if (bg && !tokColors.has(colorKey(bg))) note(offCol, colName(bg), it.el);
+        for (const sd of borderSides(s)) {
+          const c = parseColor(s[`border${sd}Color`]);
+          if (c && !tokColors.has(colorKey(c))) note(offCol, colName(c), it.el);
+        }
+        const rv = radiusPx(s.borderTopLeftRadius, it.r.width);
+        if (rv > 0 && rv < Math.min(it.r.width, it.r.height) / 2 - 0.5 && !tokLens.has(Math.round(rv * 2) / 2)) note(offRad, `${Math.round(rv * 2) / 2}px`, it.el);
+      }
+      const fmt = (m) =>
+        [...m]
+          .sort((a, b) => b[1].n - a[1].n)
+          .slice(0, 6)
+          .map(([k, v]) => `${k}×${v.n} (${cssPath(v.el)})`)
+          .join(", ");
+      if (offFs.size) add("C", "off-token", null, `${offFs.size} font size(s) outside the ${names.size} design tokens: ${fmt(offFs)}; add a token first, then reference it`, null);
+      if (offCol.size) add("C", "off-token", null, `${offCol.size} color(s) outside the design tokens: ${fmt(offCol)}`, null);
+      if (offRad.size) add("C", "off-token", null, `${offRad.size} corner radius value(s) outside the design tokens: ${fmt(offRad)}`, null);
+    }
+  }
   return out;
 }
 
@@ -1227,6 +1497,17 @@ async function shootScene(cdp, scene, outDir, lint) {
     if (ok) {
       for (let i = 0; i < scene.steps.length; i++) {
         const step = scene.steps[i];
+        if (step.assert !== undefined) {
+          let ok = false;
+          let err = "";
+          try {
+            ok = await runStep(cdp, sid, step, () => {});
+          } catch (e) {
+            err = String(e.message).split("\n")[0];
+          }
+          if (!ok) findings.push({ severity: "A", rule: "decision-assert", selector: null, detail: `${step.why || "assertion"} — failed: ${step.assert.slice(0, 120)}${err ? ` (${err})` : ""}`, rect: null });
+          continue; // a regressed decision must not hide the rest of the scene
+        }
         try {
           await runStep(cdp, sid, step, (msg, sel) => findings.push({ severity: "C", rule: "click-not-hittable", selector: sel, detail: msg, rect: null }));
         } catch (e) {
@@ -1256,7 +1537,7 @@ async function shootScene(cdp, scene, outDir, lint) {
     png = `${scene.name}.png`;
     fs.writeFileSync(path.join(outDir, png), Buffer.from(data, "base64"));
     // audit
-    const opts = { critical: scene.critical, ignore: scene.ignore, mobile: !!vp.mobile, fullPage: scene.fullPage, clip: scene.clip, lint, expectWidth: vp.width };
+    const opts = { critical: scene.critical, ignore: scene.ignore, bleed: scene.bleed, gutter: scene.gutter, tokens: scene.tokens, mobile: !!vp.mobile, fullPage: scene.fullPage, clip: scene.clip, lint, expectWidth: vp.width };
     const res = await evalIn(cdp, sid, `(${pageAudit.toString()})(${JSON.stringify(opts)})`).catch((e) => {
       A("audit-error", `in-page audit failed: ${e.message.split("\n")[0]}`);
       return [];

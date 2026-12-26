@@ -9,8 +9,20 @@
 
 ## 2. `design-resource` 分层迭代边界
 
-### 日常增补与吸纳纪律（默认直接推进，不改动主骨架）
-- **新增通用抽象设计逻辑**（“当什么条件成立 → 改变哪组关系 → 往哪走”）→ 直接写入 `skills/design-resource/references/design-reasoning.md` 对应章节。
+设计理念、两段式推理链路、分层契约与质量分工详见仓库维护文档 [`docs/design-resource-architecture.md`](docs/design-resource-architecture.md)（不打包进运行时 Skill；改核心架构时须同步更新）。
+
+### 变更范围与防劣化分档（动手前先定档，防“修 A 坏 B”）
+
+| 档位 | 允许改动范围 | 禁止顺手改动 | 必跑收口验证 |
+| --- | --- | --- | --- |
+| **A · 经验抽屉增修** | 目标领域抽屉（`references/{layout-typography,patterns,visual-language,color-systems,motion,design-method}.md`）、`design-reasoning.md` 落点指针、`sources.md` | `SKILL.md` 骨架、既有 `guard:` 标签语义、脚本、本文档 | `npm test` |
+| **B · 抽象逻辑调整** | `references/design-reasoning.md`（严守四段准入、零数值/作者名、每章保留落点指针）及关联抽屉 | `SKILL.md` 主链与核心护栏语义（触及则升 D 档） | `npm test` + 按需跑 `evals/` 受影响题 |
+| **C · 脚本与机械检查** | `scripts/{capture,token-lint}.mjs`、`scripts/annotate.js`、`tests/fixtures/design-capture/**`、`references/verification.md` 规则清单 | 无关经验抽屉与推理主链 | `npm test` + `npm run test:capture` |
+| **D · 核心架构与护栏** | 见下方「核心架构与护栏变更门禁」所列项（含 `SKILL.md` 主链、`DESIGN_GUARDS`、`AGENTS.md`、`docs/design-resource-architecture.md`） | **未与迭代者对齐前禁止动手** | `npm test` + `npm run test:capture` + 同步更新架构文档与 `evals/` |
+
+### 日常增补与吸纳纪律（A/B 档默认直接推进，不改动主骨架）
+- **新增通用抽象设计逻辑**（“当什么条件成立 → 改变哪组关系 → 往哪走 → 代价或何时不用”，四段写不满的不收）→ 直接写入 `skills/design-resource/references/design-reasoning.md` 对应章节；数值、品牌名与作者名不进逻辑层。
+- **从案例或教程吸收时先还原目标**：先补出它当初服务的产品目标与期望感受，再抽“改变了哪组关系”；补不出目标的只当参考图，不当规则。
 - **新增具体设计经验、构图/排版、模式、色标、动效、文案反例或症状反查** → 按领域写入对应抽屉（`layout-typography.md` / `patterns.md` / `visual-language.md` / `color-systems.md` / `motion.md` / `design-method.md`），并在 `design-reasoning.md` 对应位置挂接落点。
 - **验收与审稿规则**（阶段分流、双门禁、盲审 7 问、标杆并排、首次用户试用、收敛与熔断）唯一归属 `references/verification.md`；**能从页面量出来的规则优先做进 `scripts/capture.mjs` 的 `[A]`/`[C]` 检查**，而不是继续堆进 7 问让审稿人靠眼看；随包工具保持零依赖（只用 Node 内置模块），因为安装目标是只读目录。
 - **单点事实源（SSOT，禁跨文件复读）**：任何规则、流程或经验只在**唯一归属文件**写透，其余文件（尤其 `SKILL.md` 总控台）只留一句话触发条件与 `#锚点` 指针，严禁把长段细则复制黏贴到多个文件。
@@ -21,15 +33,16 @@
 
 ### 核心架构与护栏变更门禁（允许演进，但须先与迭代者显式对齐）
 以下属于高影响核心设计，**并非不可修改，但动手修改前必须先向迭代者说清改动原因、影响面与取舍并获得明确确认**，严禁在日常补充经验或局部修补时顺手改坏或静默绕过：
-1. `design-resource` 核心推理主链（`产品目标与期望感受 → 抽象设计逻辑 → 设计经验`，前端内含严密产品逻辑求解链）、模式/三档分流（咨询评审 vs `Tier S / M / L`）及 6 步主链骨架；
-2. 设计思考观（**共性即跨风格硬标准**：严密产品逻辑、高有效信息密度与直觉表达、空间秩序与对比、内外自洽及冲突裁决，绝不把高信噪比误绑成单一极简白底美术皮肤；**标准之上是多解表达空间**：同水准下仍可有不同风格/美感与记忆锚点；**做到更多往往会给产品目标增添细节**：按需显式提议拍板，不硬凑炫技指标）；
-3. 防跳步与防漏水卡扣（解绑前序聊天草图惯性、任务状态卡增量回查与全量重读退回条件、动笔前 5 行专家决策锁、运行基座性能三灯前置门禁、脚本清障前置 + 纯静态画面可判的原文透传 7 问与双桶防挤占独立盲审、标杆并排与首次用户试用、按档缩放的上下分区交付与定案升正闭环）；
-4. 本份 `AGENTS.md` 维护契约及 `tests/installer.test.mjs` 中的 `DESIGN_GUARDS` 规则标签注册表与结构/预算/锚点/协议词/工具断言。
+1. `design-resource` 核心推理主链——两段式分工（项目侧持久化 `产品目标 → 体验目标` 与 Skill 内每轮执行 `（产品目标 + 体验目标）→ 抽象设计逻辑 → 设计经验`，前端内含严密产品逻辑求解链与目标路由，体验目标经“感受 → 形式”映射落到风格）、模式/三档分流（咨询评审 vs `Tier S / M / L`）及 6 步主链骨架；
+2. 设计思考观（**共性即跨风格硬标准**：严密产品逻辑、高有效信息密度与直觉表达、空间秩序与对比、内外自洽及冲突裁决，绝不把高信噪比误绑成单一极简白底美术皮肤；**标准之上是多解表达空间**：同水准下仍可有不同风格/美感与记忆锚点，由体验目标（关键时刻感受、要推动的行为、立场与反目标）选解，而不是默认克制或凭感觉；**做到更多往往会给产品目标增添细节**：按需显式提议拍板，不硬凑炫技指标）；
+3. 防跳步与防漏水卡扣（解绑前序聊天草图惯性、任务状态卡增量回查与全量重读退回条件、项目目标持久化与体验目标关卡、目标→逻辑路由与 5 行追溯决策锁、设计系统唯一取值源与补丁折叠、已拍板决定断言、项目工具不替代本技能检查、运行基座性能三灯前置门禁、脚本清障前置 + 纯静态画面可判的原文透传 7 问与双桶防挤占独立盲审、标杆并排与首次用户试用、按档缩放的上下分区交付与定案升正闭环）；
+4. 本份 `AGENTS.md` 维护契约、`docs/design-resource-architecture.md` 架构说明及 `tests/installer.test.mjs` 中的 `DESIGN_GUARDS` 规则标签注册表与结构/预算/锚点/协议词/工具断言。
 
 **规则标签（`<!-- guard:<id> -->`）怎么用**：测试不再锁原句，而是锁“受保护规则还在不在”。带标签的段落可以自由改写措辞、压缩字数；但删除标签、把标签挪到其他段落，或改写后削弱了规则本意，都属于上列核心变更，须先对齐。新增核心规则时加标签并在 `DESIGN_GUARDS` 登记；“改完还会不会照做”由 `evals/design-resource/` 的行为评测验证，而不是靠正则。
 
 ## 3. 每次变更的收口检查
 
-1. 运行 `npm test` 确认全部自包含、零业务泄漏、相对链接与 `#锚点`、规则标签与工具断言测试通过（design-resource 的锚点已自动校验）；
-2. 改了 `skills/design-resource/scripts/**` 时，实跑 `node skills/design-resource/scripts/capture.mjs --config tests/fixtures/design-capture/scenes.json`，确认夹具里预埋的每类缺陷仍被报出、拼图正常；改了推理链或验收规则的语义时，按 `evals/design-resource/PROTOCOL.md` 重跑受影响的题；
-3. 确认无误后通过 `node bin/wf-skills.mjs update --host agy`（及按需其他已安装宿主）同步本机插件，并用 `status` 核验哈希与只读锁。
+1. 运行 `npm test` 确认全部自包含、零业务泄漏、两段链路口径、每章落点不断链、相对链接与 `#锚点`、规则标签与离线工具断言（含 `token-lint.mjs`）通过；
+2. 改了 `skills/design-resource/scripts/**` 或核心门禁时，运行 `npm run test:capture`（真浏览器跑夹具并自动断言全部预埋缺陷 100% 检出、合法豁免与正常场景零误报）；改了推理链或验收规则语义时，按 `evals/design-resource/PROTOCOL.md` 重跑受影响的题；
+3. **真实失败回灌（防劣化闭环）**：用户在已交付的稿子上抓到的问题，先判断机器能否检测——能，就在 `capture.mjs` / `token-lint.mjs` 加一条检查，并在夹具里预埋一个会触发它的缺陷；不能，就补进 7 问、对应经验抽屉或 `evals/design-resource/` 的行为题。只修那一处不算收口；
+4. 确认无误后通过 `node bin/wf-skills.mjs update --host agy`（及按需其他已安装宿主）同步本机插件，并用 `status` 核验哈希与只读锁。

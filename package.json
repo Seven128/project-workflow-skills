@@ -26,7 +26,8 @@
     "skills"
   ],
   "scripts": {
-    "test": "node --test tests/installer.test.mjs"
+    "test": "node --test tests/installer.test.mjs",
+    "test:capture": "node --test tests/capture-fixture.test.mjs"
   },
   "engines": {
     "node": ">=24"

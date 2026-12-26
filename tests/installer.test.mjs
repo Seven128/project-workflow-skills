@@ -283,9 +283,11 @@ const DESIGN_GUARDS = {
     "tier-routing",
     "phase-routing",
     "session-card",
+    "design-system-first",
     "reuse-first-scan",
     "unbind-sketch",
     "chain",
+    "experience-goal",
     "requirement-abc",
     "benchmark-research",
     "stop-points",
@@ -304,6 +306,7 @@ const DESIGN_GUARDS = {
     "phase-routing",
     "gate1-capture",
     "lint-c",
+    "tool-parity",
     "gate2-blind-review",
     "benchmark-side-by-side",
     "parallel-review",
@@ -313,7 +316,10 @@ const DESIGN_GUARDS = {
     "blind-7q",
   ],
   "references/design-reasoning.md": [
+    "goal-routing",
     "product-logic-solve",
+    "experience-goal-derive",
+    "feel-form-map",
     "info-scent",
     "context-switcher-top",
     "t1-t2-weight",
@@ -327,8 +333,12 @@ const DESIGN_GUARDS = {
     "adopt-closure",
     "ref-shots",
     "primitive-ledger",
+    "design-system-ssot",
+    "project-goals",
+    "decision-ledger",
     "reuse-first-scan",
     "full-evolution",
+    "fold-in",
     "session-card",
     "delivery-split",
     "tiered-receipt",
@@ -408,10 +418,23 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     }
   }
 
-  // 2. Skeleton: frontmatter chain, Step 1–6 in order, line budget, character budgets (HTML comments excluded).
+  // 2. Skeleton: two-stage chain, Step 1–6 in order, line budget, character budgets (HTML comments excluded),
+  //    and every substantive section in design-reasoning.md carries an explicit pointer to its downstream landing.
   const skillMd = read("SKILL.md");
-  assert.match(skillMd, /^---\r?\nname: design-resource\r?\ndescription: .*产品目标与期望感受 → 严密产品逻辑与抽象设计逻辑 → 设计经验/u);
-  assert.match(skillMd, /产品目标与期望感受 → 上层抽象设计逻辑/u);
+  const reasoningMd = read("references/design-reasoning.md");
+  assert.match(skillMd, /^---\r?\nname: design-resource\r?\ndescription: .*产品目标 → 体验目标.*（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
+  assert.match(skillMd, /产品目标 → 体验目标[\s\S]*（产品目标 \+ 体验目标）→ 抽象设计逻辑/u);
+  assert.match(reasoningMd, /产品目标 → 体验目标[\s\S]*（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
+  const reasoningSections = reasoningMd.split(/^## /mu).slice(1);
+  for (const sec of reasoningSections) {
+    const title = sec.split(/\r?\n/u, 1)[0].trim();
+    if (title === "抽象逻辑与经验层的边界") continue;
+    assert.match(
+      sec,
+      /^→ (?:经验)?落点：.*\[[^\]]+\]\([^)]+\)/mu,
+      `design-reasoning.md section "## ${title}" is missing a downstream "→ 落点：" / "→ 经验落点：" link (layer-to-layer break)`,
+    );
+  }
   let lastIdx = -1;
   for (const n of [1, 2, 3, 4, 5, 6]) {
     const idx = skillMd.search(new RegExp(`^### Step ${n}\\b`, "mu"));
@@ -432,7 +455,7 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     assert.ok(skillMd.includes(term), `SKILL.md missing protocol term ${term}`);
     assert.ok(verification.includes(term), `verification.md missing protocol term ${term}`);
   }
-  for (const term of ["[A. 硬伤阻断]", "[B. 体验与高级感提纯]", "SESSION.md", "scripts/annotate.js", ".ref-shots/"]) {
+  for (const term of ["[A. 硬伤阻断]", "[B. 体验与高级感提纯]", "SESSION.md", "scripts/annotate.js", ".ref-shots/", "scripts/token-lint.mjs"]) {
     assert.ok(adoption.includes(term), `adoption.md missing protocol term ${term}`);
   }
 
@@ -471,7 +494,7 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
 
   // 7. Bundled tools exist, parse, stay generic, and the capture CLI works without a browser (--help / --dry-run).
   const leakRe = /微信|wechat|wxss|wxml|miniprogram|<map>|starward/iu;
-  for (const rel of ["scripts/capture.mjs", "scripts/annotate.js"]) {
+  for (const rel of ["scripts/capture.mjs", "scripts/token-lint.mjs", "scripts/annotate.js"]) {
     const text = read(rel);
     assert.equal(leakRe.exec(text), null, `Project/framework-specific leak in design-resource/${rel}`);
     const check = spawnSync(process.execPath, ["--check", path.join(skill.sourceDir, rel)], { encoding: "utf8", windowsHide: true });
@@ -480,6 +503,52 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   const capture = path.join(skill.sourceDir, "scripts", "capture.mjs");
   const help = spawnSync(process.execPath, [capture, "--help"], { encoding: "utf8", windowsHide: true });
   assert.equal(help.status, 0, `capture.mjs --help failed: ${help.stderr}`);
+  assert.match(help.stdout, /assert/u, "capture.mjs --help must document the assert step for settled decisions");
+  const tokenLint = path.join(skill.sourceDir, "scripts", "token-lint.mjs");
+  const tlHelp = spawnSync(process.execPath, [tokenLint, "--help"], { encoding: "utf8", windowsHide: true });
+  assert.equal(tlHelp.status, 0, `token-lint.mjs --help failed: ${tlHelp.stderr}`);
+  const tlNoArgs = spawnSync(process.execPath, [tokenLint], { encoding: "utf8", windowsHide: true });
+  assert.equal(tlNoArgs.status, 2, `token-lint.mjs without paths should exit 2, got ${tlNoArgs.status}`);
+  // Offline behavioral assertions for token-lint.mjs (raw literals, clean pass, override layers & patch-named files).
+  const fixtureDir = path.join(REPO_ROOT, "tests", "fixtures", "design-capture");
+  const tlRaw = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(fixtureDir, "tokens.css"), "--fail-on-raw", "--json", path.join(fixtureDir, "layout.html")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(tlRaw.status, 1, `token-lint.mjs --fail-on-raw should exit 1 on layout.html, got ${tlRaw.status}: ${tlRaw.stderr}`);
+  const tlRawJson = JSON.parse(tlRaw.stdout);
+  assert.deepEqual(
+    { colors: tlRawJson.total.colors, fontSizes: tlRawJson.total.fontSizes, radii: tlRawJson.total.radii },
+    { colors: 1, fontSizes: 1, radii: 1 },
+    `Unexpected raw literal counts on layout.html: ${JSON.stringify(tlRawJson.total)}`,
+  );
+  const tlSandbox = await createTempDir("wf-token-lint-");
+  try {
+    await writeFile(path.join(tlSandbox, "tokens.css"), ":root { --c: #111111; --fs: 16px; --r: 8px; }\n", "utf8");
+    await writeFile(path.join(tlSandbox, "card.css"), ".card-title { color: var(--c); font-size: var(--fs); border-radius: var(--r); }\n", "utf8");
+    const tlClean = spawnSync(
+      process.execPath,
+      [tokenLint, "--tokens", path.join(tlSandbox, "tokens.css"), "--fail-on-raw", "--json", path.join(tlSandbox, "card.css")],
+      { encoding: "utf8", windowsHide: true },
+    );
+    assert.equal(tlClean.status, 0, `token-lint.mjs should pass on pure token CSS: ${tlClean.stdout}${tlClean.stderr}`);
+    await writeFile(path.join(tlSandbox, "page-a.css"), ".card-title { color: var(--c); }\n", "utf8");
+    await writeFile(path.join(tlSandbox, "page-fix-20261227.css"), ".card-title { font-size: var(--fs); }\n", "utf8");
+    const tlLayers = spawnSync(process.execPath, [tokenLint, "--json", tlSandbox], { encoding: "utf8", windowsHide: true });
+    assert.equal(tlLayers.status, 0, `token-lint.mjs directory scan failed: ${tlLayers.stderr}`);
+    const tlLayersJson = JSON.parse(tlLayers.stdout);
+    assert.ok(
+      tlLayersJson.overrideLayers.some((x) => x.selector === ".card-title" && x.files.length >= 3),
+      `token-lint.mjs should flag .card-title declared across 3 files: ${JSON.stringify(tlLayersJson.overrideLayers)}`,
+    );
+    assert.ok(
+      tlLayersJson.patchNamed.includes("page-fix-20261227.css"),
+      `token-lint.mjs should flag patch-named file: ${JSON.stringify(tlLayersJson.patchNamed)}`,
+    );
+  } finally {
+    await cleanupTempDir(tlSandbox);
+  }
   const fixture = path.join(REPO_ROOT, "tests", "fixtures", "design-capture", "scenes.json");
   const dry = spawnSync(
     process.execPath,
@@ -497,13 +566,26 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     await cleanupTempDir(badConfigDir);
   }
 
-  // 8. Root maintenance contract still carries the core-guard gate and the guard-tag policy.
+  // 8. Root maintenance contract & architecture rationale doc stay aligned (and rationale doc stays outside skills/).
   const repoAgentsMd = await readFile(path.join(REPO_ROOT, "AGENTS.md"), "utf8");
+  assert.match(repoAgentsMd, /变更范围与防劣化分档/u);
   assert.match(repoAgentsMd, /核心架构与护栏变更门禁/u);
   assert.match(repoAgentsMd, /动手修改前必须先向迭代者说清改动原因/u);
-  assert.match(repoAgentsMd, /产品目标与期望感受 → 抽象设计逻辑 → 设计经验/u);
+  assert.match(repoAgentsMd, /产品目标 → 体验目标.*（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
+  assert.match(repoAgentsMd, /docs\/design-resource-architecture\.md/u);
   assert.match(repoAgentsMd, /共性即跨风格硬标准/u);
   assert.match(repoAgentsMd, /guard:/u);
+
+  const archDoc = await readFile(path.join(REPO_ROOT, "docs", "design-resource-architecture.md"), "utf8");
+  assert.equal(leakRe.exec(archDoc), null, "Project/framework-specific leak in docs/design-resource-architecture.md");
+  assert.match(archDoc, /产品目标 → 体验目标/u);
+  assert.match(archDoc, /（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
+  assert.match(archDoc, /分层契约总表/u);
+  assert.match(archDoc, /防劣化体系/u);
+  assert.ok(
+    !skill.files.some((f) => f.relative.includes("design-resource-architecture")),
+    "docs/design-resource-architecture.md must stay outside packaged runtime skill files",
+  );
 });
 
 
