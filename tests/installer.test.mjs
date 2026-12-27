@@ -509,46 +509,6 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.equal(tlHelp.status, 0, `token-lint.mjs --help failed: ${tlHelp.stderr}`);
   const tlNoArgs = spawnSync(process.execPath, [tokenLint], { encoding: "utf8", windowsHide: true });
   assert.equal(tlNoArgs.status, 2, `token-lint.mjs without paths should exit 2, got ${tlNoArgs.status}`);
-  // Offline behavioral assertions for token-lint.mjs (raw literals, clean pass, override layers & patch-named files).
-  const fixtureDir = path.join(REPO_ROOT, "tests", "fixtures", "design-capture");
-  const tlRaw = spawnSync(
-    process.execPath,
-    [tokenLint, "--tokens", path.join(fixtureDir, "tokens.css"), "--fail-on-raw", "--json", path.join(fixtureDir, "layout.html")],
-    { encoding: "utf8", windowsHide: true },
-  );
-  assert.equal(tlRaw.status, 1, `token-lint.mjs --fail-on-raw should exit 1 on layout.html, got ${tlRaw.status}: ${tlRaw.stderr}`);
-  const tlRawJson = JSON.parse(tlRaw.stdout);
-  assert.deepEqual(
-    { colors: tlRawJson.total.colors, fontSizes: tlRawJson.total.fontSizes, radii: tlRawJson.total.radii },
-    { colors: 1, fontSizes: 1, radii: 1 },
-    `Unexpected raw literal counts on layout.html: ${JSON.stringify(tlRawJson.total)}`,
-  );
-  const tlSandbox = await createTempDir("wf-token-lint-");
-  try {
-    await writeFile(path.join(tlSandbox, "tokens.css"), ":root { --c: #111111; --fs: 16px; --r: 8px; }\n", "utf8");
-    await writeFile(path.join(tlSandbox, "card.css"), ".card-title { color: var(--c); font-size: var(--fs); border-radius: var(--r); }\n", "utf8");
-    const tlClean = spawnSync(
-      process.execPath,
-      [tokenLint, "--tokens", path.join(tlSandbox, "tokens.css"), "--fail-on-raw", "--json", path.join(tlSandbox, "card.css")],
-      { encoding: "utf8", windowsHide: true },
-    );
-    assert.equal(tlClean.status, 0, `token-lint.mjs should pass on pure token CSS: ${tlClean.stdout}${tlClean.stderr}`);
-    await writeFile(path.join(tlSandbox, "page-a.css"), ".card-title { color: var(--c); }\n", "utf8");
-    await writeFile(path.join(tlSandbox, "page-fix-20261227.css"), ".card-title { font-size: var(--fs); }\n", "utf8");
-    const tlLayers = spawnSync(process.execPath, [tokenLint, "--json", tlSandbox], { encoding: "utf8", windowsHide: true });
-    assert.equal(tlLayers.status, 0, `token-lint.mjs directory scan failed: ${tlLayers.stderr}`);
-    const tlLayersJson = JSON.parse(tlLayers.stdout);
-    assert.ok(
-      tlLayersJson.overrideLayers.some((x) => x.selector === ".card-title" && x.files.length >= 3),
-      `token-lint.mjs should flag .card-title declared across 3 files: ${JSON.stringify(tlLayersJson.overrideLayers)}`,
-    );
-    assert.ok(
-      tlLayersJson.patchNamed.includes("page-fix-20261227.css"),
-      `token-lint.mjs should flag patch-named file: ${JSON.stringify(tlLayersJson.patchNamed)}`,
-    );
-  } finally {
-    await cleanupTempDir(tlSandbox);
-  }
   const fixture = path.join(REPO_ROOT, "tests", "fixtures", "design-capture", "scenes.json");
   const dry = spawnSync(
     process.execPath,
@@ -586,6 +546,176 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     !skill.files.some((f) => f.relative.includes("design-resource-architecture")),
     "docs/design-resource-architecture.md must stay outside packaged runtime skill files",
   );
+});
+
+test("token-lint.mjs catches raw literals, undefined vars, JSON token sources, extended literals, inline styles and override layers with zero false positives", async (t) => {
+  const tokenLint = path.join(REPO_ROOT, "skills", "design-resource", "scripts", "token-lint.mjs");
+  const fixtureDir = path.join(REPO_ROOT, "tests", "fixtures", "design-capture");
+
+  // 1. Fixture layout.html raw literals
+  const tlRaw = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(fixtureDir, "tokens.css"), "--fail-on-raw", "--json", path.join(fixtureDir, "layout.html")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(tlRaw.status, 1, `token-lint.mjs --fail-on-raw should exit 1 on layout.html, got ${tlRaw.status}: ${tlRaw.stderr}`);
+  const tlRawJson = JSON.parse(tlRaw.stdout);
+  assert.deepEqual(
+    { colors: tlRawJson.total.colors, fontSizes: tlRawJson.total.fontSizes, radii: tlRawJson.total.radii },
+    { colors: 1, fontSizes: 1, radii: 1 },
+    `Unexpected raw literal counts on layout.html: ${JSON.stringify(tlRawJson.total)}`,
+  );
+
+  // 2. Adversarial clean HTML (incl. @property, SVG ;utf8 data URI, native nesting) must exit 0 with 0 raw/undefined issues
+  const advRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(fixtureDir, "tokens.css"), "--fail-on-raw", "--json", path.join(fixtureDir, "adversarial-clean.html")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(advRes.status, 0, `token-lint.mjs had false positives on adversarial-clean.html: ${advRes.stdout}${advRes.stderr}`);
+  const advJson = JSON.parse(advRes.stdout);
+  assert.deepEqual(advJson.total, { colors: 0, fontSizes: 0, radii: 0, undefinedVars: 0, important: 0 });
+
+  // 3. Sandbox: pure token pass, cross-file override layers & patch-named files
+  const layerSandbox = await createTempDir("wf-token-lint-layers-");
+  t.after(async () => cleanupTempDir(layerSandbox));
+
+  await writeFile(path.join(layerSandbox, "tokens.css"), ":root { --c: #111111; --fs: 16px; --r: 8px; }\n", "utf8");
+  await writeFile(path.join(layerSandbox, "card.css"), ".card-title { color: var(--c); font-size: var(--fs); border-radius: var(--r); }\n", "utf8");
+  const tlClean = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(layerSandbox, "tokens.css"), "--fail-on-raw", "--json", path.join(layerSandbox, "card.css")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(tlClean.status, 0, `token-lint.mjs should pass on pure token CSS: ${tlClean.stdout}${tlClean.stderr}`);
+  await writeFile(path.join(layerSandbox, "page-a.css"), ".card-title { color: var(--c); }\n", "utf8");
+  await writeFile(path.join(layerSandbox, "page-fix-20261227.css"), ".card-title { font-size: var(--fs); }\n", "utf8");
+  const tlLayers = spawnSync(process.execPath, [tokenLint, "--json", layerSandbox], { encoding: "utf8", windowsHide: true });
+  assert.equal(tlLayers.status, 0, `token-lint.mjs directory scan failed: ${tlLayers.stderr}`);
+  const tlLayersJson = JSON.parse(tlLayers.stdout);
+  assert.ok(
+    tlLayersJson.overrideLayers.some((x) => x.selector === ".card-title" && x.files.length >= 3),
+    `token-lint.mjs should flag .card-title declared across 3 files: ${JSON.stringify(tlLayersJson.overrideLayers)}`,
+  );
+  assert.ok(
+    tlLayersJson.patchNamed.includes("page-fix-20261227.css"),
+    `token-lint.mjs should flag patch-named file: ${JSON.stringify(tlLayersJson.patchNamed)}`,
+  );
+
+  // 4. Sandbox: JSON token source, optional override hooks, @property, SVG data URI, native nesting, inline styles & undefined vars
+  const dir = await createTempDir("wf-token-lint-adv-");
+  t.after(async () => cleanupTempDir(dir));
+
+  await writeFile(
+    path.join(dir, "tokens.json"),
+    JSON.stringify({ color: { text: "#222222", accent: "#1f6feb" }, radius: { md: "12px" }, "--fs-body": "15px" }),
+    "utf8",
+  );
+  await writeFile(
+    path.join(dir, "clean.css"),
+    `@property --pct { syntax: "<percentage>"; initial-value: 0%; inherits: false; }\n.ok {\n  color: var(--opt-hook, var(--color-text));\n  width: var(--pct);\n  background: color-mix(in oklch, var(--color-accent) 18%, transparent);\n  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><rect fill='#ff0000'/></svg>");\n  font-size: var(--fs-body);\n  border-radius: 9999px;\n  .nested { --local-c: #ff0000; color: var(--local-c); }\n}\n`,
+    "utf8",
+  );
+  await writeFile(
+    path.join(dir, "clean-data-attr.html"),
+    `<div data-style="color: #ff0000; font-size: 99px" title="example style='color: #ff0000'">non-style attributes must not trigger</div>\n`,
+    "utf8",
+  );
+  const cleanJsonRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(dir, "tokens.json"), "--fail-on-raw", "--json", path.join(dir, "clean.css"), path.join(dir, "clean-data-attr.html")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(
+    cleanJsonRes.status,
+    0,
+    `JSON token source + optional hook + @property + data URI + nesting should pass cleanly: ${cleanJsonRes.stdout}${cleanJsonRes.stderr}`,
+  );
+
+  await writeFile(
+    path.join(dir, "defects.html"),
+    `<style>
+      .bad {
+        color: var(\n          --color-typo\n        );
+        border-color: var(--opt-hook, var(--color-fallback-typo));
+        background: color(display-p3 0.2 0.8 0.3);
+        outline-color: hwb(200 10% 20%);
+        border-radius: 0.75rem;
+        border-start-start-radius: 6px;
+        &:hover { font-size: .875rem; }
+      }
+    </style>
+    <div title="a > b" style="color: #e11d48; font-size: 19px; border-radius: 6px">inline leak</div>
+    <svg><svg><circle style="fill: #e11d48" r="5"></circle></svg></svg>`,
+    "utf8",
+  );
+  const badRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(dir, "tokens.json"), "--fail-on-raw", "--json", path.join(dir, "defects.html")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(badRes.status, 1, `defects.html must fail --fail-on-raw: ${badRes.stdout}`);
+  const badJson = JSON.parse(badRes.stdout);
+  assert.equal(badJson.total.undefinedVars, 2, `Expected 2 undefined vars (multiline + fallback), got: ${JSON.stringify(badJson.total)}`);
+  assert.equal(badJson.total.colors, 3, `Expected 3 raw colors (display-p3 + hwb + inline div after '>'; nested svg exempt), got: ${JSON.stringify(badJson.total)}`);
+  assert.equal(badJson.total.fontSizes, 2, `Expected 2 raw font-sizes (nested &:hover .875rem + inline 19px), got: ${JSON.stringify(badJson.total)}`);
+  assert.equal(badJson.total.radii, 3, `Expected 3 raw radii (0.75rem + logical border-start-start-radius + inline 6px), got: ${JSON.stringify(badJson.total)}`);
+
+  // 5. Standalone file WITHOUT --tokens must not false-positive on undefinedVars
+  const standaloneRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--fail-on-raw", "--json", path.join(dir, "clean.css")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(standaloneRes.status, 0, `Standalone scan without --tokens must not flag undefined vars: ${standaloneRes.stdout}`);
+
+  // 6. Malformed JSON --tokens and missing --tokens must fail closed with exit code 2
+  await writeFile(path.join(dir, "broken.json"), "{ invalid json", "utf8");
+  const brokenRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(dir, "broken.json"), path.join(dir, "clean.css")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(brokenRes.status, 2, `Malformed --tokens JSON must exit 2, got ${brokenRes.status}`);
+
+  const missingTokRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(dir, "does-not-exist.json"), path.join(dir, "clean.css")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(missingTokRes.status, 2, `Missing --tokens file must exit 2, got ${missingTokRes.status}`);
+
+  // 7. Undefined vars alone must fail --fail-on-raw (exit 1), while !important alone must still exit 0
+  await writeFile(path.join(dir, "undef-only.css"), ".u { color: var(--missing-only) !important; }\n", "utf8");
+  const undefOnlyRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(dir, "tokens.json"), "--fail-on-raw", "--json", path.join(dir, "undef-only.css")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(undefOnlyRes.status, 1, `Undefined var alone must fail --fail-on-raw: ${undefOnlyRes.stdout}`);
+  const undefOnlyJson = JSON.parse(undefOnlyRes.stdout);
+  assert.deepEqual(undefOnlyJson.total, { colors: 0, fontSizes: 0, radii: 0, undefinedVars: 1, important: 1 });
+
+  await writeFile(path.join(dir, "important-only.css"), ".i { color: var(--color-text) !important; }\n", "utf8");
+  const impOnlyRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(dir, "tokens.json"), "--fail-on-raw", "--json", path.join(dir, "important-only.css")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(impOnlyRes.status, 0, `!important alone must not fail --fail-on-raw: ${impOnlyRes.stdout}`);
+  assert.deepEqual(JSON.parse(impOnlyRes.stdout).total, { colors: 0, fontSizes: 0, radii: 0, undefinedVars: 0, important: 1 });
+
+  // 8. Default Markdown output mode (without --json) renders summary, table, undefined sample and override section cleanly
+  const mdRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(dir, "tokens.json"), path.join(dir, "defects.html")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(mdRes.status, 0, `Default Markdown output without --fail-on-raw should exit 0: ${mdRes.stderr}`);
+  assert.match(mdRes.stdout, /^# Token lint/u);
+  assert.match(mdRes.stdout, /undefined vars 2/u);
+  assert.match(mdRes.stdout, /\/\* undefined \*\//u);
+  assert.match(mdRes.stdout, /## Override layers/u);
 });
 
 
