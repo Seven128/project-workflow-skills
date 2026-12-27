@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sr-only visual-hidden regression fixture</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: var(--fs-body)/1.6 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: var(--c-text);
+    background: var(--c-bg);
+  }
+  main { padding: var(--gutter); }
+  h1 { font-size: var(--fs-title); line-height: 1.25; margin: 0 0 12px; }
+  p { margin: 0 0 10px; }
+  .aligned-form { position: relative; margin: 12px 0; }
+  .field { position: relative; margin: 0 0 12px; }
+  .visible-label { display: block; margin: 0 0 6px; color: var(--c-text); }
+  .aligned-form input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font-size: var(--fs-body);
+  }
+  .submit-btn {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: var(--r-card);
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font-size: var(--fs-body);
+  }
+  .helper-note { color: var(--c-muted); }
+  /* Non-collapsed visible clip-path must stay audited on the main axis */
+  .visible-clip-ok { clip-path: inset(0px round 8px); }
+
+  /* 1. Classic Bootstrap/Tailwind .sr-only label offset 3px inside aligned form */
+  .sr-only {
+    position: absolute;
+    left: 3px;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+    font-size: 9px;
+    color: #eeeeee;
+  }
+  /* 2. Modern clip-path: inset(50%) visually-hidden label offset 3px */
+  .visually-hidden-inset {
+    position: absolute;
+    left: 3px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    font-size: 9px;
+    color: #eeeeee;
+  }
+  /* 3. clip-path: inset(50%) alone (without 1x1 box or overflow:hidden), offset 4px */
+  .vh-clip-only {
+    position: absolute;
+    left: 4px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    font-size: 9px;
+    color: #eeeeee;
+  }
+  /* 4. Minimal 1x1 + overflow:hidden without clip/clip-path, offset 3px */
+  .vh-box-only {
+    position: absolute;
+    left: 3px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  /* 5. Legacy clip: rect(1px, 1px, 1px, 1px) + polygon(0 0, 0 0, 0 0) */
+  .vh-legacy-rect {
+    position: absolute;
+    left: 3px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(1px, 1px, 1px, 1px);
+    white-space: nowrap;
+  }
+  .vh-poly-zero {
+    position: absolute;
+    left: 3px;
+    clip-path: polygon(0 0, 0 0, 0 0);
+    white-space: nowrap;
+  }
+  /* 6. Nested descendant inside .sr-only wrapper, offset 3px */
+  .sr-only-wrap {
+    position: absolute;
+    left: 3px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  /* 7. Visually-hidden skip link near screen edge (must not trigger edge-hug or touch-target until focused) */
+  .sr-only-skip {
+    position: absolute;
+    top: 0;
+    left: 2px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  body.focus-skip-mode .sr-only-skip:focus {
+    top: var(--gutter);
+    left: var(--gutter);
+    width: auto;
+    height: 28px;
+    padding: 0 12px;
+    overflow: visible;
+    clip: auto;
+    display: inline-flex;
+    align-items: center;
+    background: var(--c-surface);
+    color: var(--c-text);
+    font-size: var(--fs-body);
+    text-decoration: none;
+  }
+  /* 8. Edge-positioned clip-path: inset(50%) & circle(0) (must not trigger A:edge-hug) */
+  .vh-edge-clip {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .vh-circle-zero {
+    position: absolute;
+    left: 3px;
+    clip-path: circle(0);
+    white-space: nowrap;
+  }
+  /* 9. display: contents + overflow: hidden does NOT create a clip box; visible child must stay audited */
+  .contents-wrap {
+    display: contents;
+    overflow: hidden;
+  }
+  /* 10. Visible 44x44 checkbox paired with .sr-only <label for="..."> (must not shrink touch-target to 1x1) */
+  .cb-row { margin: 0 0 12px; }
+  .cb-input { width: 44px; height: 44px; margin: 0; display: block; }
+  /* 11. Transformed 1x1 + border + overflow:hidden, scaled local-zero clip-path, xywh/collinear polygon */
+  .vh-trans-border {
+    position: absolute;
+    left: 3px;
+    width: 1px;
+    height: 1px;
+    border: 2px solid transparent;
+    box-sizing: content-box;
+    overflow: hidden;
+    transform: translateZ(0);
+    white-space: nowrap;
+  }
+  .vh-scaled-clip {
+    position: absolute;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    overflow: hidden;
+    clip-path: inset(10px);
+    transform: scale(2);
+    white-space: nowrap;
+  }
+  .vh-xywh-zero {
+    position: absolute;
+    left: 3px;
+    clip-path: xywh(5px 5px 0px 0px);
+  }
+  .vh-poly-collinear {
+    position: absolute;
+    left: 3px;
+    clip-path: polygon(0% 0%, 100% 100%, 0% 0%);
+  }
+  /* 12. Fixed/absolute descendants clipped by clip-path or modern CSS containing blocks */
+  .wrap-clippath { clip-path: inset(50%); }
+  .fixed-in-clippath { position: fixed; left: 19px; top: 80px; }
+  .wrap-trans-zero { transform: translateZ(0); height: 0; overflow: hidden; }
+  .fixed-in-trans { position: fixed; left: 3px; top: 0; }
+  .wrap-filter-zero { filter: brightness(1); height: 0; overflow: hidden; }
+  .abs-in-filter { position: absolute; left: 3px; top: 0; }
+  .wrap-contain-zero { contain: layout; height: 0; overflow: hidden; }
+  .abs-in-contain { position: absolute; left: 3px; top: 0; }
+  /* 13. Numeric table with tabular-nums on visible span + non-tabular numeric .sr-only child */
+  .metric-tbl { border-collapse: collapse; margin: 0 0 12px; }
+  .metric-tbl td { padding: 2px 0; }
+  .metric-num { font-variant-numeric: tabular-nums; }
+  /* Negative check: real visible text nudged 3px (enabled via ?visible-nudge) */
+  .visible-nudge { display: none; margin-left: 3px; }
+  body.show-visible-nudge .visible-nudge { display: block; }
+  /* Negative check: clip: rect(0,0,0,0) on position:static is ignored by CSS -> remains visible (enabled via ?static-clip) */
+  .static-clip-leak { display: none; position: static; clip: rect(0, 0, 0, 0); margin-left: 3px; }
+  body.show-static-clip .static-clip-leak { display: block; }
+  /* Negative check: position:absolute escapes position:static height:0 overflow:hidden (enabled via ?cb-escape) */
+  .static-zero-wrap { position: static; height: 0; overflow: hidden; }
+  .abs-escape { display: none; position: absolute; left: 3px; top: 560px; }
+  body.show-cb-escape .abs-escape { display: block; }
+  /* Negative check: scaled visible clip-path (200x40 inset(10px) = 180x20 local, scale(0.5) = 90x10 visible, enabled via ?scaled-visible) */
+  .scaled-visible-clip {
+    display: none;
+    width: 200px;
+    height: 40px;
+    clip-path: inset(10px);
+    transform: scale(0.5);
+    transform-origin: left top;
+    margin-left: 3px;
+  }
+  body.show-scaled-visible .scaled-visible-clip { display: block; }
+</style>
+</head>
+<body>
+<a class="sr-only-skip" href="#main-form">跳至主表单内容</a>
+<p class="vh-edge-clip">靠屏幕边缘的 clip-path 隐藏提示</p>
+<main>
+  <h1>表单对齐与无障碍隐藏回归页</h1>
+  <p>表单内全部可见文字均严格落在同一左对齐基线上。</p>
+  <p class="visible-clip-ok">带合法非零裁切的可见段落同样保持在统一左基线上。</p>
+  <div class="contents-wrap"><p>使用 display:contents 包裹的正常可见段落同样保持在统一左基线上。</p></div>
+
+  <form id="main-form" class="aligned-form">
+    <div class="field">
+      <label class="sr-only" for="q-search">搜索关键词</label>
+      <input id="q-search" type="search" placeholder="输入关键词搜索">
+    </div>
+    <div class="field">
+      <label class="visually-hidden-inset" for="q-filter">筛选条件</label>
+      <input id="q-filter" type="text" placeholder="输入筛选标签">
+    </div>
+    <div class="field">
+      <label class="vh-box-only" for="q-code">编码检索</label>
+      <input id="q-code" type="text" placeholder="输入编号">
+    </div>
+    <div class="field">
+      <label class="visible-label" for="q-note">补充备注</label>
+      <input id="q-note" type="text" placeholder="选填补充说明">
+    </div>
+    <div class="cb-row">
+      <label class="sr-only" for="q-agree">勾选同意规范</label>
+      <input id="q-agree" class="cb-input" type="checkbox">
+    </div>
+    <p class="vh-clip-only">仅使用 clip-path 隐藏的辅助说明</p>
+    <span class="vh-legacy-rect">旧版一像素裁切辅助说明</span>
+    <span class="vh-poly-zero">零面积多边形裁切辅助说明</span>
+    <span class="vh-circle-zero">零半径圆形裁切辅助说明</span>
+    <p class="vh-trans-border">带边框平移隐藏辅助说明</p>
+    <p class="vh-scaled-clip">缩放后本地裁切为零的辅助说明</p>
+    <p class="vh-xywh-zero">零宽高 xywh 裁切辅助说明</p>
+    <p class="vh-poly-collinear">共线零面积多边形裁切辅助说明</p>
+    <div class="sr-only-wrap"><p>嵌套在无障碍隐藏容器内的说明段落</p></div>
+    <div class="wrap-clippath"><p class="fixed-in-clippath">被 clip-path 裁切的固定定位说明</p></div>
+    <div class="wrap-trans-zero"><p class="fixed-in-trans">被 transform 包含块裁切的固定定位说明</p></div>
+    <div class="wrap-filter-zero"><p class="abs-in-filter">被 filter 包含块裁切的绝对定位说明</p></div>
+    <div class="wrap-contain-zero"><p class="abs-in-contain">被 contain 包含块裁切的绝对定位说明</p></div>
+    <output class="sr-only" aria-live="polite">12.4 ms</output>
+    <table class="metric-tbl">
+      <tbody>
+        <tr><td><span class="metric-num">12.4 ms</span><span class="sr-only">第 1 组</span></td></tr>
+        <tr><td><span class="metric-num">15.1 ms</span><span class="sr-only">第 2 组</span></td></tr>
+        <tr><td><span class="metric-num">18.9 ms</span><span class="sr-only">第 3 组</span></td></tr>
+      </tbody>
+    </table>
+    <p class="helper-note">提示文字与标题、输入标签对齐在同一左侧基线。</p>
+    <p id="visible-nudge" class="visible-nudge">这段真实可见说明向右错位了三像素，必须被检出。</p>
+    <p id="static-clip-leak" class="static-clip-leak">静态定位上的 clip 不会隐藏文字，偏移三像素仍须被检出。</p>
+    <div class="static-zero-wrap"><p id="abs-escape" class="abs-escape">逃逸静态零高裁切的绝对定位可见说明。</p></div>
+    <p id="scaled-visible-clip" class="scaled-visible-clip">缩放可见错位</p>
+    <button class="submit-btn" type="submit">保存提交</button>
+  </form>
+</main>
+<script>
+  if (location.search.includes('visible-nudge')) document.body.classList.add('show-visible-nudge');
+  if (location.search.includes('static-clip')) document.body.classList.add('show-static-clip');
+  if (location.search.includes('cb-escape')) document.body.classList.add('show-cb-escape');
+  if (location.search.includes('scaled-visible')) document.body.classList.add('show-scaled-visible');
+  if (location.search.includes('focus-skip')) document.body.classList.add('focus-skip-mode');
+</script>
+</body>
+</html>

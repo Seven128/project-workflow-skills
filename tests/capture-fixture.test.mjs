@@ -17,6 +17,8 @@ const NEW_CRAFT_RULES = [
   "tabular-nums",
   "dark-pure-contrast",
   "cjk-latin-font-stack",
+  "type-weight-imbalance",
+  "card-void-stretch",
 ];
 
 test("capture.mjs detects every planted defect in the fixture without false positives", async () => {
@@ -51,6 +53,22 @@ test("capture.mjs detects every planted defect in the fixture without false posi
     "craft-defects",
     "craft-dark-pure",
     "craft-dark-wrapper",
+    "modal-aria-clean",
+    "modal-dialog-clean",
+    "modal-plain-clean",
+    "modal-camel-clean",
+    "modal-tw-clean",
+    "modal-obf-clean",
+    "craft-v3-defects",
+    "craft-v3-faint-label",
+    "craft-v3-grad-faint",
+    "modal-internal-overlap",
+    "sr-only-clean",
+    "sr-only-visible-nudge",
+    "sr-only-static-clip",
+    "sr-only-cb-escape",
+    "sr-only-scaled-visible",
+    "sr-only-focus-visible",
   ]) {
     assert.ok(byName.has(name), `Missing scene "${name}" in report.json`);
     await access(path.join(OUT_DIR, `${name}.png`));
@@ -181,4 +199,108 @@ test("capture.mjs detects every planted defect in the fixture without false posi
 
   const darkWrap = findRule("craft-dark-wrapper", "dark-pure-contrast");
   assert.equal(darkWrap.length, 1, `craft-dark-wrapper missed dark-pure-contrast on full-screen #000 main wrapper: ${JSON.stringify(darkWrap)}`);
+
+  // 5. Wave 3 modal-layer overlap isolation + type-weight-imbalance + card-void-stretch (positive zero-FP & planted detection)
+  for (const cleanModal of [
+    "modal-aria-clean",
+    "modal-dialog-clean",
+    "modal-plain-clean",
+    "modal-camel-clean",
+    "modal-tw-clean",
+    "modal-obf-clean",
+  ]) {
+    assert.equal(
+      byName.get(cleanModal).counts.A,
+      0,
+      `Open modal scene ${cleanModal} had false-positive [A] findings: ${JSON.stringify(byName.get(cleanModal).findings.filter((f) => f.severity === "A"))}`,
+    );
+    assert.equal(
+      findRule(cleanModal, "type-weight-imbalance").length,
+      0,
+      `False positive type-weight-imbalance on ${cleanModal}: ${JSON.stringify(findRule(cleanModal, "type-weight-imbalance"))}`,
+    );
+    assert.equal(
+      findRule(cleanModal, "card-void-stretch").length,
+      0,
+      `False positive card-void-stretch on ${cleanModal}: ${JSON.stringify(findRule(cleanModal, "card-void-stretch"))}`,
+    );
+  }
+
+  const weightClash = findRule("craft-v3-defects", "type-weight-imbalance");
+  assert.equal(weightClash.length, 1, `craft-v3-defects missed type-weight-imbalance (w800 + w300): ${JSON.stringify(weightClash)}`);
+  assert.match(weightClash[0].detail, /weight 300/);
+
+  const faintClash = findRule("craft-v3-faint-label", "type-weight-imbalance");
+  assert.equal(faintClash.length, 1, `craft-v3-faint-label missed type-weight-imbalance (w800 + low-contrast w400): ${JSON.stringify(faintClash)}`);
+  assert.match(faintClash[0].detail, /contrast/);
+
+  const gradFaintClash = findRule("craft-v3-grad-faint", "type-weight-imbalance");
+  assert.equal(gradFaintClash.length, 1, `craft-v3-grad-faint missed type-weight-imbalance (w800 + rgba on gradient): ${JSON.stringify(gradFaintClash)}`);
+  assert.match(gradFaintClash[0].detail, /alpha/);
+
+  const cardVoids = findRule("craft-v3-defects", "card-void-stretch");
+  const expectedVoidIds = ["#void-direct", "#void-flex-inner", "#void-grad", "#void-app-card", "#void-thumb", "#void-subbox"];
+  assert.equal(
+    cardVoids.length,
+    expectedVoidIds.length,
+    `craft-v3-defects expected ${expectedVoidIds.length} card-void-stretch findings, got: ${JSON.stringify(cardVoids)}`,
+  );
+  for (const sel of expectedVoidIds) {
+    assert.ok(cardVoids.some((f) => f.selector === sel), `missed ${sel}: ${JSON.stringify(cardVoids)}`);
+  }
+
+  const modalInternal = findRule("modal-internal-overlap", "overlap-control");
+  assert.equal(modalInternal.length, 1, `modal-internal-overlap must still catch A:overlap-control inside the same open modal: ${JSON.stringify(modalInternal)}`);
+
+  // 6. Accessibility visually-hidden (.sr-only / .visually-hidden) exclusion + visible axis-near-miss preservation
+  assert.equal(
+    byName.get("sr-only-clean").counts.A,
+    0,
+    `sr-only-clean had false-positive [A] findings: ${JSON.stringify(byName.get("sr-only-clean").findings.filter((f) => f.severity === "A"))}`,
+  );
+  assert.equal(
+    byName.get("sr-only-clean").counts.C,
+    0,
+    `sr-only-clean had false-positive [C] findings (3px-offset .sr-only labels/helpers must not trigger axis-near-miss, touch-target, contrast, tabular-nums, or off-token): ${JSON.stringify(byName.get("sr-only-clean").findings.filter((f) => f.severity === "C"))}`,
+  );
+
+  const visibleNudge = findRule("sr-only-visible-nudge", "axis-near-miss");
+  assert.equal(
+    visibleNudge.length,
+    1,
+    `sr-only-visible-nudge must still detect real visible 3px axis-near-miss: ${JSON.stringify(visibleNudge)}`,
+  );
+  assert.equal(visibleNudge[0].selector, "#visible-nudge");
+
+  const staticClipLeak = findRule("sr-only-static-clip", "axis-near-miss");
+  assert.equal(
+    staticClipLeak.length,
+    1,
+    `sr-only-static-clip must not exempt clip:rect(0,0,0,0) on position:static (ignored by CSS): ${JSON.stringify(staticClipLeak)}`,
+  );
+  assert.equal(staticClipLeak[0].selector, "#static-clip-leak");
+
+  const cbEscape = findRule("sr-only-cb-escape", "axis-near-miss");
+  assert.equal(
+    cbEscape.length,
+    1,
+    `sr-only-cb-escape must still audit position:absolute escaping static height:0 overflow:hidden: ${JSON.stringify(cbEscape)}`,
+  );
+  assert.equal(cbEscape[0].selector, "#abs-escape");
+
+  const scaledVisible = findRule("sr-only-scaled-visible", "axis-near-miss");
+  assert.equal(
+    scaledVisible.length,
+    1,
+    `sr-only-scaled-visible must use pre-transform box for clip-path and still catch #scaled-visible-clip: ${JSON.stringify(scaledVisible)}`,
+  );
+  assert.equal(scaledVisible[0].selector, "#scaled-visible-clip");
+
+  const focusVisible = findRule("sr-only-focus-visible", "touch-target");
+  assert.equal(
+    focusVisible.length,
+    1,
+    `sr-only-focus-visible must audit a skip link once :focus restores visibility: ${JSON.stringify(focusVisible)}`,
+  );
+  assert.equal(focusVisible[0].selector, "a.sr-only-skip");
 });

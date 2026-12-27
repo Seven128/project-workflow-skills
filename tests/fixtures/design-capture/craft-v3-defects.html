@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wave 3 planted defects fixture</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color: #1f2937; background: #f3f4f6; }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px; }
+  /* 1. Planted type-weight-imbalance: >=28px weight>=800 + <=13px weight<=300 (or low-contrast <=400) */
+  h1.clash-title { font-size: 32px; font-weight: 800; line-height: 1.15; margin: 0 0 8px; color: #111827; }
+  .frail-light { font-size: 12px; font-weight: 300; color: #4b5563; margin: 0 0 18px; }
+  .frail-faint { display: none; font-size: 12px; font-weight: 400; color: #767676; margin: 0 0 18px; }
+  .grad-faint-wrap { display: none; background: linear-gradient(135deg, #1e293b, #0f172a); border-radius: 12px; padding: 14px 18px; margin: 0 0 18px; }
+  .grad-faint-label { font-size: 12px; font-weight: 400; color: rgba(255, 255, 255, 0.45); margin: 0; }
+  body.faint-mode .frail-light { display: none; }
+  body.faint-mode .frail-faint { display: block; }
+  body.grad-faint-mode .frail-light { display: none; }
+  body.grad-faint-mode .grad-faint-wrap { display: block; }
+  /* 2. Planted card-void-stretch: direct, flex-inner, gradient-bg, app-card, thumb-img & painted flex subbox (<240px) */
+  .stretch-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .card { background: #ffffff; border-radius: 12px; padding: 18px; }
+  .grad-card { background: linear-gradient(180deg, #ffffff, #f8fafc); border-radius: 12px; padding: 18px; }
+  .app-card { background: #ffffff; border-radius: 12px; padding: 18px; }
+  .card h2, .grad-card h2, .app-card h2 { font-size: 18px; margin: 0 0 10px; }
+  .card p, .grad-card p, .app-card p { margin: 0 0 10px; }
+  .tall-sibling p { line-height: 1.7; }
+  .flex-void-card { display: flex; flex-direction: column; }
+  .flex-void-body { flex: 1; border-top: 1px solid #e5e7eb; padding-top: 10px; }
+  .subbox-hd { height: 110px; }
+  .subbox-bd { flex: 1; background: #f8fafc; border-radius: 8px; padding: 10px 12px; }
+  /* 3. Planted overlap inside the SAME open modal -> MUST still trigger A:overlap-control */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 20;
+    align-items: center; justify-content: center;
+  }
+  .modal-backdrop.is-open { display: flex; }
+  .modal-card { width: 380px; background: #ffffff; border-radius: 12px; padding: 24px; }
+  .modal-pair { position: relative; height: 48px; margin-top: 12px; }
+  .modal-pair button { position: absolute; top: 0; width: 120px; height: 42px; border: 0; border-radius: 8px; background: #1f6feb; color: #ffffff; font-size: 15px; }
+  .m-btn-a { left: 0; }
+  .m-btn-b { left: 50px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="clash-title">头重脚轻字重失衡测试标题</h1>
+  <p class="frail-light">极细 300 字重的小号说明标签</p>
+  <p class="frail-faint">低对比 400 字重偏弱小号标签</p>
+  <div class="grad-faint-wrap"><p class="grad-faint-label">渐变底半透 rgba(255,255,255,0.45) 偏弱小号标签</p></div>
+
+  <div class="stretch-grid">
+    <section class="card tall-sibling">
+      <h2>高内容参照卡片</h2>
+      <p>第一段较长业务明细，用于将网格行高自然撑开到约四百像素高度。</p>
+      <p>第二段补充记录，包含多条条目状态、负责人与最近更新时间说明。</p>
+      <p>第三段补充记录，确保整行高度远大于二百四十像素。</p>
+      <p>第四段补充记录，稳定拉出同排卡片的高度差。</p>
+      <p>第五段补充记录，便于验证相邻短卡片被默认拉伸后的底部空洞。</p>
+    </section>
+    <section class="card" id="void-direct">
+      <h2>直接拉伸空洞卡</h2>
+      <p>只有两行文字，下方被网格撑出一整片死白。</p>
+    </section>
+    <section class="card flex-void-card" id="void-flex-inner">
+      <h2>内层 Flex 拉伸空洞卡</h2>
+      <div class="flex-void-body">
+        <p>内层透明容器被 flex:1 撑满，实际内容仍滞留顶部。</p>
+      </div>
+    </section>
+  </div>
+  <div class="stretch-grid">
+    <section class="card tall-sibling">
+      <h2>高内容参照卡片二</h2>
+      <p>第一段较长业务明细，用于将第二排网格行高自然撑开到约四百像素。</p>
+      <p>第二段补充记录，包含多条条目状态、负责人与最近更新时间说明。</p>
+      <p>第三段补充记录，确保整行高度远大于二百四十像素。</p>
+      <p>第四段补充记录，稳定拉出同排卡片的高度差。</p>
+      <p>第五段补充记录，用于校验渐变底、app-card、缩略图与内层浅灰盒空洞。</p>
+    </section>
+    <section class="grad-card" id="void-grad">
+      <h2>渐变表面拉伸卡</h2>
+      <p>浅色线性渐变表面下方被网格撑出大片死白。</p>
+    </section>
+    <section class="app-card" id="void-app-card">
+      <h2>app-card 命名拉伸卡</h2>
+      <p>类名带 app 但实为独立内容卡，同样须检出底部死白。</p>
+    </section>
+  </div>
+  <div class="stretch-grid">
+    <section class="card tall-sibling">
+      <h2>高内容参照卡片三</h2>
+      <p>第一段较长业务明细，用于将第三排网格行高自然撑开到约四百像素。</p>
+      <p>第二段补充记录，包含多条条目状态、负责人与最近更新时间说明。</p>
+      <p>第三段补充记录，确保整行高度稳定超过三百七十像素。</p>
+      <p>第四段补充记录，稳定拉出同排缩略图卡与浅灰子盒卡的高度差。</p>
+      <p>第五段补充记录，便于稳定验证缩略图与内层浅底子盒空洞检出。</p>
+    </section>
+    <section class="card" id="void-thumb">
+      <img width="160" height="84" alt="封面缩略图" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='84'%3E%3Crect fill='%23cbd5e1' width='160' height='84' rx='6'/%3E%3C/svg%3E">
+      <h2>顶部缩略图拉伸卡</h2>
+      <p>顶部有缩略图但下方留出大片死白。</p>
+    </section>
+    <section class="card flex-void-card" id="void-subbox">
+      <div class="subbox-hd">
+        <h2>内层带底色子盒空洞</h2>
+        <p>头部占高 110px。</p>
+      </div>
+      <div class="subbox-bd">
+        <p>内层浅灰子盒不足 240px 高却内部大片空洞。</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="modal-backdrop" id="clash-modal" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal-card">
+    <h2>弹窗内真实控件遮挡</h2>
+    <p>同弹窗内两个按钮互相重叠，必须继续报 A:overlap-control。</p>
+    <div class="modal-pair">
+      <button class="m-btn-a" type="button">取消</button>
+      <button class="m-btn-b" type="button">确认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  if (location.search.includes('grad-faint-label')) document.body.classList.add('grad-faint-mode');
+  else if (location.search.includes('faint-label')) document.body.classList.add('faint-mode');
+  if (location.search.includes('modal-internal-overlap')) {
+    const m = document.getElementById('clash-modal');
+    m.classList.add('is-open');
+    m.setAttribute('aria-hidden', 'false');
+  }
+</script>
+</body>
+</html>

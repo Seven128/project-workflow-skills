@@ -6,25 +6,31 @@ import path from "node:path";
 
 const HELP = `Usage: node token-lint.mjs [options] <file|dir> [...]
 
+Quick examples:
+  node token-lint.mjs --tokens prototype/tokens.css --fail-on-raw prototype/page.html prototype/app.css
+  node token-lint.mjs --tokens prototype/tokens.css --json prototype/
+
 Scans .css, inline <style>, and non-SVG inline style="..." in .html/.htm. Reports, per file:
   raw colors      hex / rgb() / hsl() / hwb() / oklch() / lab() / color(...) literals outside --* declarations
   raw font sizes  font-size / font with px|rem|em literals instead of var(--…)
-  raw radii       border-radius px|rem|em literals (0, 50% and >=999px/>=99rem pills are allowed)
+  raw radii       border-radius (incl. logical corners) px|rem|em literals (0, 50% and >=999px/>=99rem pills allowed)
   undefined vars  unguarded var(--name) not declared in --tokens or any scanned file (optional fallback hooks exempt)
-  !important      count
+  !important      count (reported; does not by itself fail --fail-on-raw)
 and across files:
   override layers selectors declared in >= --layers files (default 3) — the same component patched
                   in several places; fold the winning rules back into the component's owner file
   patch-named     file names that look like dated/patch layers (e.g. *-20241231.css, *-fix.css, overhaul*)
 
+Exemptions: --* declarations, token source file itself, <svg> subtrees, url(...) & var(--opt, fallback) outer hooks.
+
 Options:
-  --tokens <file>   Token source (CSS custom properties or JSON); its own literals are not reported.
-  --layers <n>      Cross-file threshold for override layers (default 3).
+  --tokens <file>   Token source (.css custom properties or .json); its own literals are exempt and vars are registered.
+  --layers <n>      Cross-file threshold for override layers (default 3, min 2).
   --fail-on-raw     Exit 1 if any raw color / font size / radius or undefined var(--…) is found.
   --json            Print JSON instead of Markdown.
-  --help            Show this help.
+  --help, -h        Show this help (always use --help instead of reading source).
 
-Exit codes: 0 ok | 1 --fail-on-raw and raw/undefined values found | 2 usage error.`;
+Exit codes: 0 ok | 1 --fail-on-raw and raw/undefined values found | 2 usage/input error.`;
 
 function parseArgs(argv) {
   const a = { paths: [], layers: 3, failOnRaw: false, json: false };

@@ -85,6 +85,115 @@
       "url": "craft-defects.html?dark-wrapper",
       "colorScheme": "dark",
       "fullPage": true
+    },
+    {
+      // clean modal [aria-modal=true] over background button + bold/500 compensated type + exempt tall cards
+      "name": "modal-aria-clean",
+      "url": "modal-craft-clean.html?aria-modal",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": false
+    },
+    {
+      // clean native <dialog open> over background button
+      "name": "modal-dialog-clean",
+      "url": "modal-craft-clean.html?native-dialog",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": false
+    },
+    {
+      // clean non-ARIA fixed modal overlay over background button
+      "name": "modal-plain-clean",
+      "url": "modal-craft-clean.html?plain-modal",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": false
+    },
+    {
+      // clean camelCase non-ARIA modal overlay over background button
+      "name": "modal-camel-clean",
+      "url": "modal-craft-clean.html?camel-modal",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": false
+    },
+    {
+      // clean Tailwind-style pointer-events:none fixed wrapper + modal-card over background button
+      "name": "modal-tw-clean",
+      "url": "modal-craft-clean.html?tw-modal",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": false
+    },
+    {
+      // clean obfuscated translucent scrim over background button
+      "name": "modal-obf-clean",
+      "url": "modal-craft-clean.html?obf-modal",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": false
+    },
+    {
+      // planted type-weight-imbalance (w800 + w300) + card-void-stretch (direct, flex-inner, gradient, app-card, thumb, subbox)
+      "name": "craft-v3-defects",
+      "url": "craft-v3-defects.html",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // planted type-weight-imbalance (w800 + low-contrast w400)
+      "name": "craft-v3-faint-label",
+      "url": "craft-v3-defects.html?faint-label",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // planted type-weight-imbalance (w800 + translucent rgba w400 on CSS gradient)
+      "name": "craft-v3-grad-faint",
+      "url": "craft-v3-defects.html?grad-faint-label",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // planted real overlap between two buttons INSIDE the same open modal -> MUST still catch A:overlap-control
+      "name": "modal-internal-overlap",
+      "url": "craft-v3-defects.html?modal-internal-overlap",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": false
+    },
+    {
+      // clean aligned form containing 3px-offset .sr-only / .visually-hidden labels & helpers -> MUST have 0 [A] and 0 [C] false positives
+      "name": "sr-only-clean",
+      "url": "sr-only-clean.html",
+      "fullPage": true
+    },
+    {
+      // same aligned form + real 3px-nudged visible text -> MUST still detect C:axis-near-miss on #visible-nudge
+      "name": "sr-only-visible-nudge",
+      "url": "sr-only-clean.html?visible-nudge",
+      "fullPage": true
+    },
+    {
+      // position:static with clip:rect(0,0,0,0) does NOT hide in CSS -> 3px offset MUST still detect C:axis-near-miss
+      "name": "sr-only-static-clip",
+      "url": "sr-only-clean.html?static-clip",
+      "fullPage": true
+    },
+    {
+      // position:absolute inside position:static height:0 overflow:hidden escapes clip -> MUST detect C:axis-near-miss
+      "name": "sr-only-cb-escape",
+      "url": "sr-only-clean.html?cb-escape",
+      "fullPage": true
+    },
+    {
+      // scaled element with non-zero local clip-path: inset(10px) stays visible -> MUST detect C:axis-near-miss
+      "name": "sr-only-scaled-visible",
+      "url": "sr-only-clean.html?scaled-visible",
+      "fullPage": true
+    },
+    {
+      // .sr-only-skip becomes visible on :focus -> MUST resume auditing (catches C:touch-target at 28px height)
+      "name": "sr-only-focus-visible",
+      "url": "sr-only-clean.html?focus-skip",
+      "fullPage": true,
+      "steps": [
+        { "eval": "(document.querySelector('.sr-only-skip').focus(), true)" }
+      ]
     }
   ]
 }

@@ -322,8 +322,11 @@ const DESIGN_GUARDS = {
     "feel-form-map",
     "info-scent",
     "context-switcher-top",
+  ],
+  "references/design-reasoning-visual.md": [
     "t1-t2-weight",
     "syntax-converge",
+    "input-receipt-split",
     "layout-order",
     "color-derivation",
     "aesthetic-space",
@@ -345,18 +348,24 @@ const DESIGN_GUARDS = {
   ],
 };
 
+// Per-file anti-bloat caps (prevent monolithic files / "read 1, get 3 irrelevant" context bloat,
+// NOT a cap on total knowledge volume — split drawers along task boundaries rather than lossily compressing).
 const DESIGN_BUDGETS = {
-  "SKILL.md": 6000,
+  "SKILL.md": 6500,
   "references/design-reasoning.md": 12000,
+  "references/design-reasoning-visual.md": 12000,
   "references/design-method.md": 12000,
   "references/verification.md": 10000,
   "references/adoption.md": 12000,
   "references/patterns.md": 12000,
+  "references/patterns-data-forms.md": 12000,
+  "references/patterns-surfaces.md": 12000,
   "references/visual-language.md": 12000,
   "references/color-systems.md": 12000,
   "references/layout-typography.md": 12000,
   "references/motion.md": 12000,
 };
+const COLD_REFERENCE_FILES = new Set(["references/sources.md", "references/reference-routing.md"]);
 
 const stripHtmlComments = (s) => s.replace(/<!--[\s\S]*?-->/gu, "");
 const countNonWs = (s) => [...stripHtmlComments(s).replace(/\s+/gu, "")].length;
@@ -419,21 +428,29 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   }
 
   // 2. Skeleton: two-stage chain, Step 1–6 in order, line budget, character budgets (HTML comments excluded),
-  //    and every substantive section in design-reasoning.md carries an explicit pointer to its downstream landing.
+  //    and every substantive section in both design-reasoning engines carries an explicit pointer to its downstream landing.
   const skillMd = read("SKILL.md");
   const reasoningMd = read("references/design-reasoning.md");
+  const reasoningVisualMd = read("references/design-reasoning-visual.md");
   assert.match(skillMd, /^---\r?\nname: design-resource\r?\ndescription: .*产品目标 → 体验目标.*（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
   assert.match(skillMd, /产品目标 → 体验目标[\s\S]*（产品目标 \+ 体验目标）→ 抽象设计逻辑/u);
   assert.match(reasoningMd, /产品目标 → 体验目标[\s\S]*（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
-  const reasoningSections = reasoningMd.split(/^## /mu).slice(1);
-  for (const sec of reasoningSections) {
-    const title = sec.split(/\r?\n/u, 1)[0].trim();
-    if (title === "抽象逻辑与经验层的边界") continue;
-    assert.match(
-      sec,
-      /^→ (?:经验)?落点：.*\[[^\]]+\]\([^)]+\)/mu,
-      `design-reasoning.md section "## ${title}" is missing a downstream "→ 落点：" / "→ 经验落点：" link (layer-to-layer break)`,
-    );
+  assert.match(reasoningVisualMd, /（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
+  for (const [relName, content] of [
+    ["design-reasoning.md", reasoningMd],
+    ["design-reasoning-visual.md", reasoningVisualMd],
+  ]) {
+    const sections = content.split(/^## /mu).slice(1);
+    assert.ok(sections.length >= 4, `${relName} has unexpectedly few sections (${sections.length})`);
+    for (const sec of sections) {
+      const title = sec.split(/\r?\n/u, 1)[0].trim();
+      if (title === "抽象逻辑与经验层的边界") continue;
+      assert.match(
+        sec,
+        /^→ (?:经验)?落点：.*\[[^\]]+\]\([^)]+\)/mu,
+        `${relName} section "## ${title}" is missing a downstream "→ 落点：" / "→ 经验落点：" link (layer-to-layer break)`,
+      );
+    }
   }
   let lastIdx = -1;
   for (const n of [1, 2, 3, 4, 5, 6]) {
@@ -445,7 +462,14 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.ok(skillLines <= 120, `design-resource/SKILL.md has ${skillLines} lines (> 120)`);
   for (const [rel, budget] of Object.entries(DESIGN_BUDGETS)) {
     const n = countNonWs(read(rel));
-    assert.ok(n <= budget, `design-resource/${rel} has ${n} non-whitespace chars (> ${budget} budget)`);
+    assert.ok(n <= budget, `design-resource/${rel} has ${n} non-whitespace chars (> ${budget} single-file cap; split into focused drawers rather than lossily compressing)`);
+  }
+  for (const file of skill.files) {
+    if (!file.relative.startsWith("references/") || !file.relative.endsWith(".md")) continue;
+    if (file.relative.startsWith("references/upstream/") || COLD_REFERENCE_FILES.has(file.relative)) continue;
+    const cap = DESIGN_BUDGETS[file.relative] ?? 12000;
+    const n = countNonWs(file.data.toString("utf8"));
+    assert.ok(n <= cap, `design-resource/${file.relative} has ${n} non-whitespace chars (> ${cap} single-file cap; split along task boundaries rather than lossily compressing)`);
   }
 
   // 3. Shared protocol vocabulary stays identical across the files that exchange it.
@@ -459,8 +483,19 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     assert.ok(adoption.includes(term), `adoption.md missing protocol term ${term}`);
   }
 
-  // 4. Drawer routing: every leaf drawer is reachable by an explicit "必读" trigger.
-  for (const drawer of ["layout-typography.md", "visual-language.md", "patterns.md", "color-systems.md", "motion.md", "verification.md"]) {
+  // 4. Drawer routing: every leaf drawer (and visual reasoning engine) is reachable by an explicit "必读" trigger.
+  for (const drawer of [
+    "design-reasoning-visual.md",
+    "layout-typography.md",
+    "visual-language.md",
+    "patterns.md",
+    "patterns-data-forms.md",
+    "patterns-surfaces.md",
+    "color-systems.md",
+    "motion.md",
+    "design-method.md",
+    "verification.md",
+  ]) {
     assert.ok(skillMd.includes(`必读 \`${drawer}\``), `SKILL.md routing table missing 必读 \`${drawer}\``);
   }
 
@@ -504,9 +539,25 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   const help = spawnSync(process.execPath, [capture, "--help"], { encoding: "utf8", windowsHide: true });
   assert.equal(help.status, 0, `capture.mjs --help failed: ${help.stderr}`);
   assert.match(help.stdout, /assert/u, "capture.mjs --help must document the assert step for settled decisions");
+  assert.match(help.stdout, /Minimal scenes\.json/u, "capture.mjs --help must include a minimal scenes.json example");
+  assert.match(help.stdout, /"clip"/u, "capture.mjs --help must document clip selector usage");
+  assert.match(help.stdout, /waitFor.*click.*fill.*press.*scroll.*hover.*wait.*eval.*assert/su, "capture.mjs --help must document all step keywords");
+  // Ensure the copy-paste Minimal scenes.json printed by --help itself passes --dry-run (no schema drift)
+  const helpJsonMatch = /Minimal scenes\.json:\r?\n([\s\S]*?)\r?\n\r?\nScene keys:/u.exec(help.stdout);
+  assert.ok(helpJsonMatch, "capture.mjs --help Minimal scenes.json block must be extractable");
+  const helpCfgDir = await createTempDir("wf-capture-help-");
+  try {
+    const helpCfgPath = path.join(helpCfgDir, "scenes.json");
+    await writeFile(helpCfgPath, helpJsonMatch[1], "utf8");
+    const dryHelp = spawnSync(process.execPath, [capture, "--config", helpCfgPath, "--dry-run"], { encoding: "utf8", windowsHide: true });
+    assert.equal(dryHelp.status, 0, `Minimal scenes.json from capture.mjs --help failed --dry-run: ${dryHelp.stderr}${dryHelp.stdout}`);
+  } finally {
+    await cleanupTempDir(helpCfgDir);
+  }
   const tokenLint = path.join(skill.sourceDir, "scripts", "token-lint.mjs");
   const tlHelp = spawnSync(process.execPath, [tokenLint, "--help"], { encoding: "utf8", windowsHide: true });
   assert.equal(tlHelp.status, 0, `token-lint.mjs --help failed: ${tlHelp.stderr}`);
+  assert.match(tlHelp.stdout, /--fail-on-raw/u, "token-lint.mjs --help must document --fail-on-raw quick usage");
   const tlNoArgs = spawnSync(process.execPath, [tokenLint], { encoding: "utf8", windowsHide: true });
   assert.equal(tlNoArgs.status, 2, `token-lint.mjs without paths should exit 2, got ${tlNoArgs.status}`);
   const fixture = path.join(REPO_ROOT, "tests", "fixtures", "design-capture", "scenes.json");
@@ -535,6 +586,8 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.match(repoAgentsMd, /docs\/design-resource-architecture\.md/u);
   assert.match(repoAgentsMd, /共性即跨风格硬标准/u);
   assert.match(repoAgentsMd, /guard:/u);
+  assert.match(repoAgentsMd, /并非限制整个知识库的内容总量/u);
+  assert.match(repoAgentsMd, /严禁为了腾出单文件字数余量而强行有损压缩信息/u);
 
   const archDoc = await readFile(path.join(REPO_ROOT, "docs", "design-resource-architecture.md"), "utf8");
   assert.equal(leakRe.exec(archDoc), null, "Project/framework-specific leak in docs/design-resource-architecture.md");
@@ -542,6 +595,8 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.match(archDoc, /（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
   assert.match(archDoc, /分层契约总表/u);
   assert.match(archDoc, /防劣化体系/u);
+  assert.match(archDoc, /不限制内容总量|而不是卡死整个知识库的总容量/u);
+  assert.match(archDoc, /绝不为了余量不够而强行有损压缩/u);
   assert.ok(
     !skill.files.some((f) => f.relative.includes("design-resource-architecture")),
     "docs/design-resource-architecture.md must stay outside packaged runtime skill files",

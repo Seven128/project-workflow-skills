@@ -11,23 +11,61 @@ import { pathToFileURL } from "node:url";
 const HELP = `Usage: node capture.mjs --config <scenes.json> [options]
 
 Options:
-  --config <file>     Scenes config (JSON, // comments allowed). Required.
+  --config <file>     Scenes config (JSON, // and /* */ comments allowed). Required.
   --out <dir>         Output dir (default: config "out", else <config dir>/.capture).
-  --only <list>       Comma list of scene names or prefix globs (detail-*); merges into existing report.
+  --only <list>       Comma list of scene names or prefix globs (e.g. detail-*,modal); merges into report.
   --list              Print scene names and exit.
   --dry-run           Validate config and print resolved scenes; no browser needed.
   --browser <path>    Chromium/Chrome/Edge executable (or env CAPTURE_BROWSER).
   --no-lint           Skip [C] craft lint; keep [A] asserts.
-  --sheet-size <n>    Tiles per contact sheet (default 9, 3 columns).
-  --help              Show this help.
+  --sheet-size <n>    Tiles per contact sheet (default 9, 3 columns, max 60).
+  --help, -h          Show this help (always use --help instead of reading source).
 
-Config keys besides baseUrl/out/viewport/colorScheme/critical/ignore/scenes:
-  gutter <px>         Minimum side margin for text, controls and surfaces (default 12).
-  bleed [selectors]   Intentional full-bleed containers exempt from edge checks (also [data-bleed]).
-  tokens              Design-token compliance. Omitted = auto (stylesheets whose URL contains "token",
-                      or <style data-tokens>); true = all stylesheets; {"sheets": ["tokens.css"]}; false = off.
-Step "assert": {"assert": "<js expression>", "why": "<settled decision>"} — falsy or throwing = [A]
-  decision-assert; later steps still run. Use it to lock product decisions the user already settled.
+Minimal scenes.json:
+  {
+    "baseUrl": "prototype/index.html",
+    "out": ".capture",
+    "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 2, "mobile": false },
+    "colorScheme": "light",
+    "critical": ["#hero", ".primary-cta"],
+    "gutter": 12,
+    "bleed": [".full-bleed-banner"],
+    "tokens": "auto",
+    "scenes": [
+      { "name": "home-default", "fullPage": true },
+      { "name": "hero-closeup", "clip": ".hero-card" },
+      { "name": "modal-open", "steps": [
+          { "click": "#open-modal" },
+          { "waitFor": ".modal.is-open" },
+          { "assert": "document.querySelectorAll('.row').length >= 3", "why": "settled decision" }
+        ] }
+    ]
+  }
+
+Scene keys: name (required, [A-Za-z0-9._-]), url (relative/?query/#hash/abs), viewport, colorScheme ("light"|"dark"),
+  fullPage (bool), clip (CSS selector string; shoots high-DPI close-up at viewport.deviceScaleFactor), critical, steps.
+Config keys: baseUrl, out, viewport (default 390x844@2 mobile:true), colorScheme, critical, ignore, gutter (default 12),
+  bleed (selectors exempt from edge-hug; also [data-bleed]), tokens ("auto" [default] | true | false | {"sheets":["tokens.css"]}).
+
+Step keywords (one action per step; optional "timeout" ms, default 5000):
+  {"waitFor": "<css>"}                        Wait until selector exists and is visible.
+  {"click": "<css>"}                          Scroll into view & click center (falls back to .click() with [C] if covered).
+  {"fill": ["<css>", "<text>"]}               Focus & replace input/textarea/contenteditable, or select <option>.
+  {"press": "<key>"}                          Key or combo: Enter, Escape, Tab, ArrowDown, Space, Ctrl+K, Shift+Tab...
+  {"scroll": 400 | "<css>" | ["<css>", 400]}  Scroll window by px, scroll element into view, or scroll container by px.
+  {"hover": "<css>"}                          Move mouse pointer to element center.
+  {"wait": <ms>}                              Sleep 0..60000 ms.
+  {"eval": "<js expr>"}                       Evaluate JS expression (awaited if Promise).
+  {"assert": "<js expr>", "why": "<settled decision>"}
+                                              Falsy or throwing -> [A] decision-assert; later steps still run.
+
+Checks:
+  [A] Hard fail (must be 0): console/page error, request-failed, broken-image, placeholder-text, overflow-x,
+      viewport-meta, overlap-critical, overlap-control (modal-layer aware), edge-hug, rail-inset, step-failed, decision-assert.
+  [C] Craft lint (fix or justify): font-sizes, type-half-step, type-hero-jump, type-weight-imbalance, card-void-stretch,
+      cjk-measure, cjk-leading, cjk-italic, cjk-latin-font-stack, hairline-borders, nested-cards, concentric-radius,
+      corner-mismatch, axis-near-miss, icon-fill, touch-target, contrast, gray-temperature, accent-budget,
+      dark-pure-contrast, transition-all, text-clip, focus-outline-none, tabular-nums, off-token.
 
 Exit codes: 0 no [A] in scenes shot this run | 1 at least one [A] | 2 usage/config error | 3 browser not found / launch failure.
 Outputs: <scene>.png, report.json, report.md, contact-sheet-<n>.png.`;
@@ -170,9 +208,10 @@ function loadConfig(file) {
   if (cfg.gutter !== undefined && !(Number.isFinite(cfg.gutter) && cfg.gutter >= 0 && cfg.gutter <= 64)) errs.push("gutter must be a number 0..64 (px)");
   const tokOk =
     cfg.tokens === undefined ||
+    cfg.tokens === "auto" ||
     typeof cfg.tokens === "boolean" ||
     (cfg.tokens && typeof cfg.tokens === "object" && !Array.isArray(cfg.tokens) && Array.isArray(cfg.tokens.sheets) && cfg.tokens.sheets.length > 0 && cfg.tokens.sheets.every((x) => typeof x === "string" && x));
-  if (!tokOk) errs.push('tokens must be true | false | {"sheets": ["url substring", ...]}');
+  if (!tokOk) errs.push('tokens must be "auto" | true | false | {"sheets": ["url substring", ...]}');
   if (!Array.isArray(cfg.scenes) || cfg.scenes.length === 0) errs.push("scenes must be a non-empty array");
   const baseUrl = typeof cfg.baseUrl === "string" ? resolveBase(cfg.baseUrl, dir) : null;
   const names = new Set();
@@ -646,10 +685,247 @@ function pageAudit(opts) {
   for (const s of [...critical]) safeAll(s);
   for (const s of new Set(badSel)) add("A", "config-selector", null, `invalid CSS selector in config: ${s}`, null);
 
+  const splitCssToks = (str) => {
+    const out = [];
+    let cur = "";
+    let d = 0;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === "(") {
+        d++;
+        cur += ch;
+      } else if (ch === ")") {
+        if (d > 0) d--;
+        cur += ch;
+      } else if (/\s/.test(ch) && d === 0) {
+        if (cur) {
+          out.push(cur);
+          cur = "";
+        }
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur) out.push(cur);
+    return out;
+  };
+  const clipFnArgs = (cp, name) => {
+    const m = new RegExp(`\\b${name}\\(`, "i").exec(cp);
+    if (!m) return null;
+    let d = 1;
+    let i = m.index + m[0].length;
+    const start = i;
+    while (i < cp.length && d > 0) {
+      if (cp[i] === "(") d++;
+      else if (cp[i] === ")") d--;
+      i++;
+    }
+    return d === 0 ? cp.slice(start, i - 1).trim() : null;
+  };
+  const parseSimpleLen = (tok, ref) => {
+    if (!tok) return NaN;
+    if (/^[+-]?0(?:\.0+)?$/.test(tok)) return 0;
+    if (/^[+-]?(?:\d+\.?\d*|\.\d+)%$/.test(tok)) return (parseFloat(tok) / 100) * ref;
+    if (/^[+-]?(?:\d+\.?\d*|\.\d+)px$/i.test(tok)) return parseFloat(tok);
+    return NaN;
+  };
+  const parseClipLen = (tok, ref) => {
+    const direct = parseSimpleLen(tok, ref);
+    if (Number.isFinite(direct)) return direct;
+    const inner = clipFnArgs(tok, "calc");
+    if (!inner || inner.includes("(") || /[*/]/.test(inner)) return NaN;
+    const parts = inner.split(/\s+/).filter(Boolean);
+    if (!parts.length) return NaN;
+    let acc = parseSimpleLen(parts[0], ref);
+    if (!Number.isFinite(acc)) return NaN;
+    for (let i = 1; i < parts.length; i += 2) {
+      const op = parts[i];
+      const v = parseSimpleLen(parts[i + 1], ref);
+      if ((op !== "+" && op !== "-") || !Number.isFinite(v)) return NaN;
+      acc = op === "+" ? acc + v : acc - v;
+    }
+    return acc;
+  };
+  const isZeroClipPath = (cp, r) => {
+    if (!cp || cp === "none") return false;
+    let arg = clipFnArgs(cp, "inset");
+    if (arg) {
+      const toks = splitCssToks(arg.split(/\bround\b/i)[0].trim());
+      if (toks.length >= 1 && toks.length <= 4) {
+        const [a, b = a, c = a, d = b] = toks;
+        const t = parseClipLen(a, r.height);
+        const ri = parseClipLen(b, r.width);
+        const bt = parseClipLen(c, r.height);
+        const l = parseClipLen(d, r.width);
+        if ((Number.isFinite(t) && Number.isFinite(bt) && r.height - t - bt <= 0.01) || (Number.isFinite(l) && Number.isFinite(ri) && r.width - l - ri <= 0.01)) return true;
+      }
+    }
+    arg = clipFnArgs(cp, "circle");
+    if (arg) {
+      const toks = splitCssToks(arg);
+      const rad = parseClipLen(toks[0], Math.hypot(r.width, r.height) / Math.SQRT2);
+      if (Number.isFinite(rad) && rad <= 0.01) return true;
+    }
+    arg = clipFnArgs(cp, "ellipse");
+    if (arg) {
+      const toks = splitCssToks(arg);
+      if (toks.length >= 2) {
+        const rx = parseClipLen(toks[0], r.width);
+        const ry = parseClipLen(toks[1], r.height);
+        if ((Number.isFinite(rx) && rx <= 0.01) || (Number.isFinite(ry) && ry <= 0.01)) return true;
+      }
+    }
+    arg = clipFnArgs(cp, "xywh");
+    if (arg) {
+      const toks = splitCssToks(arg.split(/\bround\b/i)[0].trim());
+      if (toks.length === 4) {
+        const w = parseClipLen(toks[2], r.width);
+        const h = parseClipLen(toks[3], r.height);
+        if ((Number.isFinite(w) && w <= 0.01) || (Number.isFinite(h) && h <= 0.01)) return true;
+      }
+    }
+    arg = clipFnArgs(cp, "rect");
+    if (arg) {
+      const toks = splitCssToks(arg.split(/\bround\b/i)[0].trim());
+      if (toks.length === 4) {
+        const t = toks[0] === "auto" ? 0 : parseClipLen(toks[0], r.height);
+        const ri = toks[1] === "auto" ? r.width : parseClipLen(toks[1], r.width);
+        const bt = toks[2] === "auto" ? r.height : parseClipLen(toks[2], r.height);
+        const l = toks[3] === "auto" ? 0 : parseClipLen(toks[3], r.width);
+        if ((Number.isFinite(ri) && Number.isFinite(l) && ri - l <= 0.01) || (Number.isFinite(bt) && Number.isFinite(t) && bt - t <= 0.01)) return true;
+      }
+    }
+    arg = clipFnArgs(cp, "polygon");
+    if (arg) {
+      const pts = arg
+        .replace(/^\s*(?:nonzero|evenodd)\s*,\s*/i, "")
+        .split(",")
+        .map((p) => splitCssToks(p.trim()));
+      if (pts.length >= 1 && pts.every((p) => p.length === 2)) {
+        const coords = [];
+        let ok = true;
+        for (const [xs, ys] of pts) {
+          const x = parseClipLen(xs, r.width);
+          const y = parseClipLen(ys, r.height);
+          if (!Number.isFinite(x) || !Number.isFinite(y)) {
+            ok = false;
+            break;
+          }
+          coords.push([x, y]);
+        }
+        if (ok) {
+          if (coords.length < 3) return true;
+          const [x0, y0] = coords[0];
+          let fx = x0;
+          let fy = y0;
+          let maxD2 = 0;
+          for (let i = 1; i < coords.length; i++) {
+            const dx = coords[i][0] - x0;
+            const dy = coords[i][1] - y0;
+            const d2 = dx * dx + dy * dy;
+            if (d2 > maxD2) {
+              maxD2 = d2;
+              fx = coords[i][0];
+              fy = coords[i][1];
+            }
+          }
+          if (maxD2 <= 0.0001) return true;
+          const len = Math.sqrt(maxD2);
+          const ux = fx - x0;
+          const uy = fy - y0;
+          if (coords.every(([x, y]) => Math.abs(ux * (y - y0) - uy * (x - x0)) / len <= 0.01)) return true;
+        }
+      }
+    }
+    return false;
+  };
+  const selfHiddenCache = new Map();
+  // Returns 0 (visible), 1 (overflow-collapsed, e.g. 1x1 + overflow:hidden or 0px accordion), 2 (clip / clip-path collapsed)
+  const selfVisHidden = (el) => {
+    if (selfHiddenCache.has(el)) return selfHiddenCache.get(el);
+    const s = cs(el);
+    if (s.display === "contents") {
+      selfHiddenCache.set(el, 0);
+      return 0;
+    }
+    let kind = 0;
+    const isAbsOrFixed = s.position === "absolute" || s.position === "fixed";
+    if (isAbsOrFixed && s.clip && s.clip !== "auto") {
+      const m = /^rect\(\s*([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s]+)[,\s]+([^,\s)]+)\s*\)$/i.exec(s.clip);
+      if (m) {
+        const [t, ri, bt, l] = m.slice(1, 5).map((v) => (v === "auto" ? null : parseFloat(v)));
+        const cw = ri !== null && l !== null ? ri - l : Infinity;
+        const ch = bt !== null && t !== null ? bt - t : Infinity;
+        if (cw <= 0.01 || ch <= 0.01 || (cw <= 1.5 && ch <= 1.5)) kind = 2;
+      }
+    }
+    if (!kind) {
+      const hasClipPath = s.clipPath && s.clipPath !== "none";
+      const canOverflowClip = s.display !== "inline";
+      const ocm = s.overflowClipMargin || "";
+      const ocmM = /([\d.]+)px/i.exec(ocm);
+      const zeroClipMargin = !(ocmM && parseFloat(ocmM[1]) > 0) && !/\bborder-box\b/i.test(ocm);
+      const oxClip = canOverflowClip && (s.overflowX === "hidden" || (s.overflowX === "clip" && zeroClipMargin));
+      const oyClip = canOverflowClip && (s.overflowY === "hidden" || (s.overflowY === "clip" && zeroClipMargin));
+      if (hasClipPath || oxClip || oyClip) {
+        const r = el.getBoundingClientRect();
+        const hasT =
+          (s.transform && s.transform !== "none") ||
+          (s.scale && s.scale !== "none") ||
+          (s.rotate && s.rotate !== "none");
+        const isHtmlBox = el instanceof HTMLElement && canOverflowClip;
+        const clipBox = hasT && isHtmlBox && (el.offsetWidth > 0 || el.offsetHeight > 0) ? { width: el.offsetWidth, height: el.offsetHeight } : r;
+        if (hasClipPath && isZeroClipPath(s.clipPath, clipBox)) kind = 2;
+        else if (oxClip || oyClip) {
+          const pw = hasT
+            ? isHtmlBox
+              ? Math.min(r.width, el.clientWidth)
+              : r.width
+            : Math.max(0, r.width - (parseFloat(s.borderLeftWidth) || 0) - (parseFloat(s.borderRightWidth) || 0));
+          const ph = hasT
+            ? isHtmlBox
+              ? Math.min(r.height, el.clientHeight)
+              : r.height
+            : Math.max(0, r.height - (parseFloat(s.borderTopWidth) || 0) - (parseFloat(s.borderBottomWidth) || 0));
+          if ((oxClip && oyClip && pw <= 1.5 && ph <= 1.5) || (oxClip && pw < 1) || (oyClip && ph < 1)) kind = 1;
+        }
+      }
+    }
+    selfHiddenCache.set(el, kind);
+    return kind;
+  };
+  const isFixedCb = (s) =>
+    (s.transform && s.transform !== "none") ||
+    (s.translate && s.translate !== "none") ||
+    (s.scale && s.scale !== "none") ||
+    (s.rotate && s.rotate !== "none") ||
+    (s.perspective && s.perspective !== "none") ||
+    (s.filter && s.filter !== "none") ||
+    (s.backdropFilter && s.backdropFilter !== "none") ||
+    (s.contain && /\b(?:layout|paint|strict|content)\b/.test(s.contain)) ||
+    s.contentVisibility === "auto" ||
+    (s.willChange && /\b(?:transform|translate|scale|rotate|perspective|filter|backdrop-filter|contain)\b/.test(s.willChange));
+  const isVisuallyHidden = (el) => {
+    // flow: 0 = in normal flow, 1 = escaping position:absolute, 2 = escaping position:fixed
+    let flow = 0;
+    for (let cur = el; cur && cur !== body && cur !== de; cur = cur.parentElement) {
+      const s = cs(cur);
+      const kind = selfVisHidden(cur);
+      const fixedCb = isFixedCb(s);
+      const absCb = fixedCb || s.position !== "static";
+      if (kind === 2) return true;
+      if (kind === 1 && (flow === 0 || (flow === 1 && absCb) || (flow === 2 && fixedCb))) return true;
+      if (flow === 0 || (flow === 1 && absCb) || (flow === 2 && fixedCb)) {
+        flow = s.position === "fixed" ? 2 : s.position === "absolute" ? 1 : 0;
+      }
+    }
+    return false;
+  };
   const visRect = (el) => {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return null;
     if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return null;
+    if (isVisuallyHidden(el)) return null;
     return r;
   };
   let region = { left: 0, top: 0, right: W, bottom: H };
@@ -911,17 +1187,100 @@ function pageAudit(opts) {
     if (x && x.area > 4) add("A", "overlap-critical", a.el, `critical "${a.sel}" overlaps "${b.sel}" (${cssPath(b.el)}) by ${round(x.w)}×${round(x.h)}px`);
   }
   const INTERACTIVE = "button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[onclick]";
+  // Active visible modal layers: controls inside an open modal sit on a separate stacking layer
+  // and must not trigger A:overlap-control against occluded controls on the underlying page.
+  const MODAL_CLASS_RE = /(?:^|[-_\s])(?:modal|dialog|drawer|sheet|lightbox)(?:$|[-_\sA-Z0-9])|[a-z0-9](?:Modal|Dialog|Drawer|Sheet|Lightbox)(?:$|[-_\sA-Z0-9])/;
+  const MODAL_CLASS_I_RE = /(?:^|[-_\s])(?:modal|dialog|drawer|sheet|lightbox)(?:$|[-_\s])/i;
+  const MODAL_BACKDROP_RE = /(?:^|[-_\s])(?:backdrop|overlay|scrim|mask)(?:$|[-_\sA-Z0-9])|[a-z0-9](?:Backdrop|Overlay|Scrim|Mask)(?:$|[-_\sA-Z0-9])/;
+  const MODAL_BACKDROP_I_RE = /(?:^|[-_\s])(?:backdrop|overlay|scrim|mask)(?:$|[-_\s])/i;
+  const MODAL_TRIGGER_RE = /(?:^|[-_\s])(?:trigger|btn|button|opener|toggle|link)(?:$|[-_\s])|(?:Trigger|Btn|Button|Opener|Toggle|Link)(?:$|[A-Z0-9_-])/;
+  const MODAL_SHELL_TAGS = new Set(["HTML", "BODY", "MAIN", "HEADER", "FOOTER", "NAV"]);
+  const activeModalCandidates = [];
+  for (const it of items) {
+    const { el, r } = it;
+    if (MODAL_SHELL_TAGS.has(el.tagName) || el.matches(INTERACTIVE)) continue;
+    if (el.closest('[aria-hidden="true"]')) continue;
+    const s = cs(el);
+    if (s.pointerEvents === "none") continue;
+    const role = (el.getAttribute("role") || "").toLowerCase();
+    const isNativeOpenDialog = el.tagName === "DIALOG" && el.hasAttribute("open");
+    const isAriaModal = el.getAttribute("aria-modal") === "true";
+    const isDialogRole = role === "dialog" || role === "alertdialog";
+    if (isNativeOpenDialog || isAriaModal) {
+      activeModalCandidates.push({ el, r, s, explicit: true });
+      continue;
+    }
+    const isFixed = s.position === "fixed";
+    let fixedAnc = null;
+    for (let c = el.parentElement; c && c !== body && c !== de; c = c.parentElement) {
+      if (cs(c).position === "fixed") {
+        fixedAnc = c;
+        break;
+      }
+    }
+    const hasFixedAnc = !!fixedAnc;
+    const fixedAncZ = fixedAnc ? parseInt(cs(fixedAnc).zIndex, 10) || 0 : 0;
+    const ownZ = parseInt(s.zIndex, 10) || 0;
+    const hasShadow = !!(s.boxShadow && s.boxShadow !== "none");
+    if (isDialogRole && (isFixed || hasFixedAnc || (s.position === "absolute" && (ownZ > 0 || hasShadow)))) {
+      activeModalCandidates.push({ el, r, s, explicit: true });
+      continue;
+    }
+    const token = `${el.id || ""} ${typeof el.className === "string" ? el.className : ""}`;
+    if (MODAL_TRIGGER_RE.test(token)) continue;
+    const isModalNamed = MODAL_CLASS_I_RE.test(token) || MODAL_CLASS_RE.test(token);
+    const isBackdropNamed = MODAL_BACKDROP_I_RE.test(token) || MODAL_BACKDROP_RE.test(token);
+    const coversViewport = r.width >= W * 0.75 && r.height >= H * 0.75;
+    const bgc = parseColor(s.backgroundColor);
+    const hasBackdropFilter = !!(s.backdropFilter && s.backdropFilter !== "none");
+    const isTranslucentScrim = (bgc && bgc.a > 0.05 && bgc.a < 0.99) || hasBackdropFilter;
+    const hasBackdropLook = (bgc && bgc.a > 0.05) || hasBackdropFilter;
+    if (isFixed && coversViewport && (isTranslucentScrim || (hasBackdropLook && (isModalNamed || isBackdropNamed)))) {
+      activeModalCandidates.push({ el, r, s, explicit: false });
+    } else if (
+      (isFixed || (hasFixedAnc && cs(fixedAnc).pointerEvents === "none")) &&
+      r.width >= 200 &&
+      r.height >= 120 &&
+      isModalNamed &&
+      (Math.max(ownZ, fixedAncZ) >= 10 || hasShadow)
+    ) {
+      activeModalCandidates.push({ el, r, s, explicit: false });
+    }
+  }
+  const activeModals = activeModalCandidates.filter((m) => {
+    for (const other of activeModalCandidates) {
+      if (other === m || !other.el.contains(m.el)) continue;
+      const otherCoversVp = other.r.width >= W * 0.75 && other.r.height >= H * 0.75;
+      const mIsSeparateFixed = m.s.position === "fixed" || (m.el.tagName === "DIALOG" && m.el.hasAttribute("open"));
+      if ((otherCoversVp || !m.explicit) && !mIsSeparateFixed) return false;
+    }
+    return true;
+  });
+  const modalLayerOf = (el) => {
+    let found = null;
+    for (const m of activeModals) {
+      if (m.el === el || m.el.contains(el)) {
+        if (!found || found.el.contains(m.el)) found = m;
+      }
+    }
+    return found ? found.el : null;
+  };
   const ctrls = items.filter((it) => it.el.matches(INTERACTIVE) && cs(it.el).pointerEvents !== "none").slice(0, 400);
   const area = (r) => r.width * r.height;
   for (let i = 0; i < ctrls.length; i++) for (let j = i + 1; j < ctrls.length; j++) {
     const a = ctrls[i];
     const b = ctrls[j];
     if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    const mA = modalLayerOf(a.el);
+    const mB = modalLayerOf(b.el);
+    if (mA !== mB) continue; // controls on different modal/page stacking layers
     const x = inter(a.r, b.r);
     if (!x || x.area <= 0.3 * Math.min(area(a.r), area(b.r))) continue;
     if (x.cx < 0 || x.cy < 0 || x.cx >= W || x.cy >= H) continue;
     const top = document.elementFromPoint(x.cx, x.cy);
     if (!top) continue;
+    const mTop = modalLayerOf(top);
+    if (mTop && mTop !== mA) continue; // intersection is occluded by an active modal/backdrop above both controls
     let occluder = null;
     let occluded = null;
     if (a.el.contains(top)) [occluder, occluded] = [a, b];
@@ -1260,7 +1619,8 @@ function pageAudit(opts) {
       let { el, r } = c;
       if (el.tagName === "INPUT" && /^(checkbox|radio)$/i.test(el.type)) {
         const lab = el.closest("label") || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`));
-        if (lab) r = lab.getBoundingClientRect();
+        const lr = lab ? visRect(lab) : null;
+        if (lr && Math.min(lr.width, lr.height) > Math.min(r.width, r.height)) r = lr;
       }
       if (el.tagName === "A" && /^inline/.test(cs(el).display)) {
         const p = el.parentElement;
@@ -1662,7 +2022,7 @@ function pageAudit(opts) {
       for (let n = tw2.nextNode(); n; n = tw2.nextNode()) {
         if (!/\d/.test(n.nodeValue || "")) continue;
         const pe = n.parentElement;
-        if (!pe) continue;
+        if (!pe || !visRect(pe)) continue;
         checked++;
         if (!isMonoOrTabular(cs(pe))) return false;
       }
@@ -1808,6 +2168,194 @@ function pageAudit(opts) {
       const ex = cjkLatin.slice(0, 4).map((x) => `${cssPath(x.el)}("${x.t.slice(0, 8)}")`).join(" | ");
       add("C", "cjk-latin-font-stack", cjkLatin[0].el, `${cjkLatin.length} compact pure-CJK button/pill(s) lead with Western font "${cjkLatin[0].first}" without optical compensation (${ex}); put a CJK font first or add 1–2px vertical baseline compensation`);
     }
+  }
+
+  // type-weight-imbalance: top-heavy ultra-bold display heading (>=28px, weight>=800) paired with frail small labels (<=13px, weight<=300 or low-contrast <=400)
+  {
+    const heavyDisplays = [];
+    const frailSmalls = [];
+    for (const ti of textItems) {
+      if (ti.el.closest('[aria-hidden="true"],:disabled,[aria-disabled=true],code,pre,kbd,samp')) continue;
+      const w = parseInt(ti.s.fontWeight, 10) || 400;
+      const op = opacityOf(ti.el);
+      if (ti.fs >= 28 && w >= 800 && op >= 0.4) {
+        heavyDisplays.push({ ti, w });
+      } else if (ti.fs <= 13 && ti.t.length >= 2 && op > 0.05) {
+        if (w <= 300) {
+          frailSmalls.push({ ti, w, reason: `weight ${w}` });
+        } else if (w <= 400) {
+          const tc = parseColor(ti.s.color);
+          let bg = null;
+          let lowRatio = null;
+          if (tc) {
+            const li = lineInfo(ti.el, ti.fs);
+            const pr = li ? li.first : ti.r;
+            bg = effectiveBg(ti.el, pr.left + Math.min(pr.width, 8) / 2, pr.top + pr.height / 2);
+            if (bg) {
+              const fg = blend({ ...tc, a: tc.a * op }, bg);
+              const l1 = lum(fg);
+              const l2 = lum(bg);
+              const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+              if (ratio < 5.0) lowRatio = ratio;
+            }
+          }
+          if (lowRatio !== null) {
+            frailSmalls.push({ ti, w, reason: `weight ${w}, contrast ${lowRatio.toFixed(2)}:1` });
+          } else if (!bg) {
+            const effAlpha = (tc ? tc.a : 1) * op;
+            if (effAlpha <= 0.68) {
+              frailSmalls.push({ ti, w, reason: `weight ${w}, alpha ${effAlpha.toFixed(2)}` });
+            }
+          }
+        }
+      }
+    }
+    if (heavyDisplays.length && frailSmalls.length) {
+      const h = heavyDisplays[0];
+      const f = frailSmalls[0];
+      add(
+        "C",
+        "type-weight-imbalance",
+        h.ti.el,
+        `top-heavy weight clash: display ${round(h.ti.fs)}px/w${h.w} (${cssPath(h.ti.el)}) paired with ${frailSmalls.length} frail small label(s) ≤13px e.g. ${round(f.ti.fs)}px (${f.reason}, ${cssPath(f.ti.el)}); lighten display weight (400–600) and strengthen small labels (500–600)`,
+      );
+    }
+  }
+
+  // card-void-stretch: standalone visual card (>=240px tall, not page shell/empty/chart/media) stretched with >140px AND >42% dead bottom void
+  {
+    const VOID_SHELL_TAGS = new Set(["HTML", "BODY", "MAIN", "HEADER", "FOOTER", "NAV", "FORM", "TABLE", "THEAD", "TBODY", "TR", "DIALOG", "UL", "OL"]);
+    const VOID_EXEMPT_RE =
+      /(?:^|[-_\s])(?:empty|blank|placeholder|zero[-_]?state|no[-_]?data|no[-_]?result|chart|graph|plot|canvas|map|radar|media|stage|gallery|viewer|editor|viewport|sidebar|rail|drawer|modal|dialog|kanban|lane|board|chat|log|logs|feed|thread|messages|timeline|console|terminal)(?:$|[-_\s])/i;
+    const VOID_EXEMPT_CAMEL_RE =
+      /(?:^|[-_\s])(?:empty|blank|chart|canvas|map|radar|media|stage|sidebar|kanban|lane|chat|log|feed|thread|timeline|console|terminal)(?:$|[-_\sA-Z0-9])|[a-z0-9](?:Empty|Blank|Chart|Canvas|Map|Radar|Media|Stage|Sidebar|Kanban|Lane|Chat|Log|Logs|Feed|Thread|Timeline|Console|Terminal)(?:$|[-_\sA-Z0-9])/;
+    const VOID_SHELL_NAME_RE = /(?:^|[-_\s])(?:shell|layout|page|app|wrapper)(?:$|[-_\s])/i;
+    const isCardSurface = (el, s) => {
+      const bg = parseColor(s.backgroundColor);
+      const bordered = borderSides(s).length >= 3 || (borderSides(s).length >= 2 && bg && bg.a >= 0.4);
+      const shadowed = !!(s.boxShadow && s.boxShadow !== "none");
+      const gradBg = !!(s.backgroundImage && /gradient\(/i.test(s.backgroundImage));
+      if (bordered || shadowed || gradBg) return true;
+      if (bg && bg.a >= 0.5) {
+        const under = el.parentElement ? effectiveBg(el.parentElement, -1, -1) : base;
+        const own = blend(bg, under || base);
+        if (!under || Math.abs(lum(own) - lum(under)) >= 0.012) return true;
+      }
+      return false;
+    };
+    const isMediaOrChartCard = (el, r, s) => {
+      if (el.matches("[data-empty],[data-chart],[data-media],[data-canvas],[data-void-ok],[role=status]")) return true;
+      const token = `${el.id || ""} ${typeof el.className === "string" ? el.className : ""}`;
+      if (VOID_EXEMPT_RE.test(token) || VOID_EXEMPT_CAMEL_RE.test(token)) return true;
+      if (VOID_SHELL_NAME_RE.test(token) && (r.width >= VW * 0.72 || r.height >= H * 0.72)) return true;
+      if (s.backgroundImage && /\burl\(/i.test(s.backgroundImage) && !/url\(\s*["']?data:image\/svg\+xml/i.test(s.backgroundImage)) return true;
+      for (const m of el.querySelectorAll("canvas,video,iframe,svg,[role=status]")) {
+        if (m.closest('[aria-hidden="true"]')) continue;
+        const mr = visRect(m);
+        if (!mr) continue;
+        const tag = m.tagName.toUpperCase();
+        if (tag === "CANVAS" || tag === "VIDEO" || tag === "IFRAME") return true;
+        if (tag === "SVG" && mr.width >= 160 && mr.height >= 96) return true;
+        if (m.getAttribute("role") === "status" && mr.height >= 40) return true;
+      }
+      for (const ch of el.children) {
+        const ct = `${ch.id || ""} ${typeof ch.className === "string" ? ch.className : ""}`;
+        if (/(?:^|[-_\s])(?:empty|blank|zero[-_]?state|no[-_]?data|no[-_]?result|chart|canvas|map|radar)(?:$|[-_\s])/i.test(ct)) return true;
+      }
+      return false;
+    };
+    const contentBounds = (root) => {
+      let minTop = Infinity;
+      let maxBottom = -Infinity;
+      let count = 0;
+      const walk = (node) => {
+        for (const n of node.childNodes) {
+          if (n.nodeType === 3) {
+            if (!n.nodeValue || !n.nodeValue.trim()) continue;
+            const rg = document.createRange();
+            rg.selectNodeContents(n);
+            for (const rc of rg.getClientRects()) {
+              if (rc.width <= 0.5 || rc.height <= 0.5) continue;
+              minTop = Math.min(minTop, rc.top);
+              maxBottom = Math.max(maxBottom, rc.bottom);
+              count++;
+            }
+          } else if (n.nodeType === 1) {
+            if (SKIP.has(n.tagName) || n.getAttribute("aria-hidden") === "true") continue;
+            const ns = cs(n);
+            if (["absolute", "fixed"].includes(ns.position) && ns.pointerEvents === "none") continue;
+            const nr = visRect(n);
+            if (!nr) continue;
+            if (MEDIA.has(n.tagName) || n.matches(INTERACTIVE) || n.tagName === "HR") {
+              minTop = Math.min(minTop, nr.top);
+              maxBottom = Math.max(maxBottom, nr.bottom);
+              count++;
+            } else {
+              const nbg = parseColor(ns.backgroundColor);
+              const opaqueSubBox =
+                n !== root &&
+                ((nbg && nbg.a > 0.05) || borderSides(ns).length >= 3 || (ns.boxShadow && ns.boxShadow !== "none"));
+              if (opaqueSubBox) {
+                const sub = contentBounds(n);
+                if (!sub) {
+                  if (nr.height <= 96) {
+                    minTop = Math.min(minTop, nr.top);
+                    maxBottom = Math.max(maxBottom, nr.bottom);
+                    count++;
+                  }
+                } else {
+                  minTop = Math.min(minTop, Math.min(nr.top, sub.minTop));
+                  const subSlack = nr.bottom - (parseFloat(ns.borderBottomWidth) || 0) - sub.maxBottom;
+                  maxBottom = Math.max(maxBottom, nr.height <= 96 || subSlack <= 48 ? nr.bottom : sub.maxBottom);
+                  count++;
+                }
+              } else {
+                walk(n);
+              }
+            }
+          }
+        }
+      };
+      walk(root);
+      return count > 0 && Number.isFinite(maxBottom) ? { minTop, maxBottom } : null;
+    };
+    const voidHits = [];
+    for (const it of items) {
+      const { el, r } = it;
+      if (r.height < 240 || r.width < 140) continue;
+      if (VOID_SHELL_TAGS.has(el.tagName) || el.matches(INTERACTIVE) || isBleed(el)) continue;
+      const role = (el.getAttribute("role") || "").toLowerCase();
+      if (["dialog", "alertdialog", "navigation", "main", "banner", "contentinfo"].includes(role)) continue;
+      if (el.getAttribute("aria-modal") === "true") continue;
+      const s = cs(el);
+      if (["fixed", "sticky"].includes(s.position) && r.height >= H * 0.75) continue;
+      if (el.tagName === "ASIDE" && r.height >= H * 0.8) continue;
+      if (r.width >= VW * 0.92 && r.height >= H * 0.75) continue;
+      if (el.parentElement === body && r.width >= VW * 0.85 && r.height >= H * 0.75) continue;
+      if (s.overflowY === "auto" || s.overflowY === "scroll") continue;
+      if (!isCardSurface(el, s)) continue;
+      if (isMediaOrChartCard(el, r, s)) continue;
+      const bnd = contentBounds(el);
+      if (!bnd) continue;
+      const borderT = parseFloat(s.borderTopWidth) || 0;
+      const borderB = parseFloat(s.borderBottomWidth) || 0;
+      const topGap = bnd.minTop - (r.top + borderT);
+      const bottomVoid = r.bottom - borderB - bnd.maxBottom;
+      if (bottomVoid <= 140) continue;
+      const ratio = bottomVoid / r.height;
+      if (ratio <= 0.42) continue;
+      if (topGap >= bottomVoid * 0.6) continue; // vertically centered card, not a top-pinned stretched void
+      voidHits.push({ el, r, bottomVoid, ratio });
+    }
+    const innermostVoids = voidHits.filter((h) => !voidHits.some((o) => o !== h && h.el.contains(o.el)));
+    innermostVoids.slice(0, 6).forEach((h) => {
+      add(
+        "C",
+        "card-void-stretch",
+        h.el,
+        `stretched card (${round(h.r.width)}×${round(h.r.height)}px) leaves ${round(h.bottomVoid)}px (${round(h.ratio * 100)}%) dead bottom void below its last visible child; use align-items: start / align-self: start or balance column content`,
+      );
+    });
   }
 
   // design-token compliance: rendered font sizes, colors and radii should come from the design system

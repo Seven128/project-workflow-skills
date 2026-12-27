@@ -5,7 +5,7 @@ description: 通用产品逻辑与 UI/UX 设计咨询、信息设计、方案比
 
 # 产品逻辑与 UI/UX 设计资源
 
-可从想法、截图、现稿或局部取舍切入。咨询/评审明判断、依据与代价；制作/修订交**基于原稿演进的完整新版稿（禁切片展板）**、导览与最小源，后续设计回合持续生效。工具：[`scripts/capture.mjs`](scripts/capture.mjs)（截图与检查）、[`scripts/token-lint.mjs`](scripts/token-lint.mjs)（字面量/覆盖层）、[`scripts/annotate.js`](scripts/annotate.js)（批注浮层）。
+可从想法、截图、现稿或局部取舍切入。咨询/评审明判断、依据与代价；制作/修订交**基于原稿演进的完整新版稿（禁切片展板）**、导览与最小源，后续设计回合持续生效。工具：[`scripts/capture.mjs`](scripts/capture.mjs)（截图与检查）、[`scripts/token-lint.mjs`](scripts/token-lint.mjs)（字面量/覆盖层；参数跑 `--help` 禁读源码）、[`scripts/annotate.js`](scripts/annotate.js)（批注浮层）。
 
 <!-- guard:mindset -->
 **设计思考观**：
@@ -22,17 +22,17 @@ description: 通用产品逻辑与 UI/UX 设计咨询、信息设计、方案比
 
 | 档位 | 判定 | 步骤 | 回执 |
 | --- | --- | --- | --- |
-| 咨询 / 比较 / 评审 | 不出交互稿 | Step 1–3 | 无 |
+| 咨询 / 比较 / 评审 | 不出交互稿 | Step 1–3（不读 `adoption`/`verification`，抽屉 `1–3` 份硬封顶） | 无 |
 | Tier S（局部微调） | 文案/像素/单点修，无新状态或重构 | Step 1–2+4 原地精修，轻 5/6 | 1 行 |
 | Tier M（常规增改） | 色板锁、复用原语增改；陌生复杂升 Tier L | Step 1–2→4–6，免重标杆，第 2 关自审 | 3 行+索引 |
 | Tier L（新建/重构/破局） | 新页/核心块、0→1、换色/主题、风格/排版/动效重构、复杂交互/主视觉、多需求、开放探索或被批“丑/土/杂/难懂/重” | 完整 Step 1–6 | 5 行+索引 |
 
 <!-- guard:phase-routing -->
-**② 阶段轴**（Tier L/复杂 M）：**方向探索态**＝未拍板的首稿/大改默认态，Step 1–4 锁/三灯/Token 不降级，Step 5 仅验主模式 `2–4` 态（目标即辅模式/换肤必验），**禁直接升正**；**收尾定案态**＝用户明示定稿/采纳/补模式，补齐辅模式、全量回归与独立盲审后升正（[分流](references/verification.md#阶段分流)）。
+**② 阶段轴**（Tier L/复杂 M）：**方向探索态**＝未拍板的首稿/大改默认态，Step 1–4 锁/三灯/Token 不降级，Step 5 仅验主模式 `2–4` 态与自核/轻量单轮对照（目标即辅模式/换肤必验），**禁跑首次用户试用与多轮级联复审**，早交真人拍板且**禁直接升正**；**收尾定案态**＝用户明示定稿/采纳/补模式，补齐辅模式、全量回归与独立盲审后升正（[分流](references/verification.md#阶段分流)）。
 
 ### Step 1 · 现场基线、设计系统与原语盘点（Reuse-First）
 <!-- guard:session-card -->
-1. **读现场（同回合并行）**：读 `.agents/workflow/design-resource.md`（若有）、`DESIGN.md`（目标与决定直接复用，不重推）、`ADOPTED.md`。续轮先读 `candidates/<task>/SESSION.md` 并用 `rg` 核实卡内相关原语符号仍在；若卡已有目标与 5 行锁且本轮为 **Tier S** 局部微调（不改结构），**跳过重读 `design-reasoning.md`**（`verification.md`/`adoption.md` 按需查，核验不降级）。卡缺失、失配代码、改结构或 Tier M/L 退回全量重读，**禁靠记忆跳过回查**（[状态卡](references/adoption.md#3-共享组件连续性与候选隔离)）。
+1. **读现场（同回合并行）**：读 `.agents/workflow/design-resource.md`（若有）、`DESIGN.md`（目标与决定直接复用，不重推）、`ADOPTED.md`。续轮先读 `candidates/<task>/SESSION.md` 并用 `rg` 核实卡内相关原语符号仍在；若卡已有目标与 5 行锁且本轮为 **Tier S** 局部微调（不改结构），**跳过重读 `design-reasoning*.md`**（`verification.md`/`adoption.md` 按需查，核验不降级）；Tier S 遇卡缺失或符号失配时，**只退回全量原语 `rg` 检索与必要单抽屉核对，不将 Tier S 误升档全灌全套参考文档**；改结构或 Tier M/L 退回全量重读，**禁靠记忆跳过回查**（[状态卡](references/adoption.md#3-共享组件连续性与候选隔离)）。
 <!-- guard:design-system-first -->
 2. **设计系统先接通**：常态接通 token 源、增量复用不写字面量；0→1/换主题按三层建系并出 1 屏标本验货卡锁死（[唯一取值源](references/adoption.md#设计系统是唯一取值来源)）。
 <!-- guard:reuse-first-scan -->
@@ -46,7 +46,7 @@ description: 通用产品逻辑与 UI/UX 设计咨询、信息设计、方案比
 <!-- guard:experience-goal -->
 2. **项目目标关卡**：`DESIGN.md` 缺产品目标先问清写回；缺体验目标或仅剩形容词时，Tier L / 0→1 / 审美破局按[5 问推导](references/design-reasoning.md#从产品目标推导体验目标)出 2–3 立场方案（含时刻感受、回报预演、推动行为与反目标，附 1 张示意）先停下请选，写回 `DESIGN.md` 体验目标节并配参考/反例图复用；Tier S/M 沿用。
 <!-- guard:requirement-abc -->
-3. **需求融解三栏分流**：先用空间/原位微态/手势/直觉动效消掉独立控件或说明，余项分入 `A. 默认常驻` / `B. 按需展开`（全量覆盖）/ `C. 手势或既有入口吸收`（画布见 [模式](references/patterns.md#全屏沉浸与画布优先界面)）。
+3. **需求融解三栏分流**：先用空间/原位微态/手势/直觉动效消掉独立控件或说明，余项分入 `A. 默认常驻` / `B. 按需展开`（全量覆盖）/ `C. 手势或既有入口吸收`（画布见 [画布与 AI](references/patterns-surfaces.md#全屏沉浸与画布优先界面)）。
 
 ### Step 3 · 标杆调研、L4 工具与停点
 <!-- guard:benchmark-research -->
@@ -84,20 +84,23 @@ description: 通用产品逻辑与 UI/UX 设计咨询、信息设计、方案比
 <!-- guard:adopt-closure -->
 3. **定案升正闭环**：探索稿先过收尾双门禁；获准后增量折回组件归属文件（不留日期覆盖层）、清废案，更新 `ADOPTED.md` 与 `DESIGN.md`（含拍板决定与断言），留存终稿与项目标杆图（[详见](references/adoption.md#1-权限状态与分范围采用)）。
 
-## 知识库精准路由（按意图必读 1–3 份抽屉，禁全灌或跳过）
+## 知识库精准路由（按意图实读 1–3 份经验抽屉硬封顶，禁全灌或跳过）
 
 <!-- guard:drawer-routing -->
 | 必读触发条件（Step 4 写明实读文件名） | 抽屉 |
 | --- | --- |
-| **逻辑引擎**（Tier M/L、咨询评审及首轮/改结构必读；**Tier S** 续轮且有效 `SESSION.md` 已有目标与 5 行锁时跳过重读）：目标路由、体验目标推导、感受 → 形式与各维度分岔 | [逻辑](references/design-reasoning.md) |
+| **产品与交互逻辑引擎**（Tier M/L、咨询评审及首轮/改结构必读；Tier S 有效卡续轮跳过）：目标路由、产品逻辑、体验目标、感受→形式与交互分岔 | [产品逻辑](references/design-reasoning.md) |
+| **视觉与空间逻辑引擎**（UI 制作/评审、视觉/构图/配色/风格/表单编排 → 必读 `design-reasoning-visual.md`；纯架构咨询可跳过）：重心、输入/回执分层与一致精致 | [视觉逻辑](references/design-reasoning-visual.md) |
 | 页面骨架/页边距安全区/横滑轨/对齐留白/字级与流式字阶/高密度单卡/微排印/中文混排 → 必读 `layout-typography.md` | [版式](references/layout-typography.md) |
 | 风格定调与成套风格/材质表面/去模板感/控件图标圆角/症状反查 → 必读 `visual-language.md` | [视觉](references/visual-language.md) |
-| 导航/弹窗抽屉/筛选表单与零结果自救/选态切换与批量撤销/空错反馈/可视化/跨端/画布 HUD/轮播/AI 协作 → 必读 `patterns.md` | [模式](references/patterns.md) |
+| 导航/弹窗抽屉/基础选态控件/空错反馈/手势操控/跨端无障碍 → 必读 `patterns.md` | [交互模式](references/patterns.md) |
+| 表单录入/多维筛选与零结果自救/批量多选撤销/设置与对比页/表格与数据可视化 → 必读 `patterns-data-forms.md` | [表单数据](references/patterns-data-forms.md) |
+| 全屏沉浸与画布 HUD/集合轮播叠牌/AI 对话与画布协作 → 必读 `patterns-surfaces.md` | [画布与 AI](references/patterns-surfaces.md) |
 | 新建主题/改配色换肤/亮暗模式/复杂表面/APCA/微纹/多档色标/数据色带/单色红光 → 必读 `color-systems.md` | [配色](references/color-systems.md) |
 | 转场/微动效/手势物理/材质弹簧/折叠/滚数/滚动叙事/首帧 Reflow/沉浸演出与背景同步 → 必读 `motion.md` | [动效](references/motion.md) |
-| 制作/修订进入 Step 5 → 必读 `verification.md`（Tier S 有效卡续轮按需查，核验不降级） | [验证](references/verification.md) |
-| 业务杠杆、文案去报告体、标杆调研、三层评审与定位修正 | [方法](references/design-method.md) |
-| 设计系统与 token、已拍板决定、原语台账、状态卡、补丁折叠、分区交付与升正（Tier S 有效卡续轮按需查） | [采用](references/adoption.md) |
+| 制作/修订进入 Step 5 → 必读 `verification.md`（纯咨询/评审不读；Tier S 有效卡续轮按需查，核验不降级） | [验证](references/verification.md) |
+| 业务杠杆/错药方症状还原/免责句与界面文案去报告体/标杆调研/视觉资产分工/三层评审与定位修正 → 必读 `design-method.md` | [方法](references/design-method.md) |
+| 设计系统与 token、已拍板决定、原语台账、状态卡、补丁折叠、分区交付与升正（纯咨询/评审不读；Tier S 有效卡续轮按需查） | [采用](references/adoption.md) |
 | 外部参考导航与许可边界（冷资料按需） | [入口](references/reference-routing.md) · [来源](references/sources.md) |
 
 ### L4 扩展工具区（仅参考，宿主硬编码/固定数量/风格禁令/自动写记忆不继承）

@@ -87,11 +87,11 @@
 
 ## 抽象设计逻辑与经验的重新组织
 
-经验层解释条件下“做什么、达到什么效果、为什么有效、怎样做”；抽象逻辑层（[design-reasoning.md](design-reasoning.md)）指导“为达成产品或风格美感目的，沿哪些思路展开”，综合自 Denotes、NN/g、Impeccable（[Shape](https://github.com/pbakaus/impeccable/blob/main/skill/reference/shape.md)、[New visual work](https://github.com/pbakaus/impeccable/blob/main/skill/reference/new-work-world.md)）、Anthony Hobday、Linear、[Don Norman：Affordances and Design](https://jnd.org/affordances-and-design/)、[Apple：Designing Fluid Interfaces](https://developer.apple.com/videos/play/wwdc2018/803/)、Jakub 与 OpenDesign。思考方向按当前目的使用，持续接受经验和反例修正。
+经验层解释条件下“做什么、达到什么效果、为什么有效、怎样做”；抽象逻辑层（产品与交互分册 [design-reasoning.md](design-reasoning.md) + 视觉与空间分册 [design-reasoning-visual.md](design-reasoning-visual.md)）指导“为达成产品或风格美感目的，沿哪些思路展开”，综合自 Denotes、NN/g、Impeccable（[Shape](https://github.com/pbakaus/impeccable/blob/main/skill/reference/shape.md)、[New visual work](https://github.com/pbakaus/impeccable/blob/main/skill/reference/new-work-world.md)）、Anthony Hobday、Linear、[Don Norman：Affordances and Design](https://jnd.org/affordances-and-design/)、[Apple：Designing Fluid Interfaces](https://developer.apple.com/videos/play/wwdc2018/803/)、Jakub 与 OpenDesign。思考方向按当前目的使用，持续接受经验和反例修正。
 
 ## 界面配色逻辑与场景体系
 
-[色彩上层逻辑](design-reasoning.md#用色彩建立秩序情绪与焦点)与 13 套场景化经验架构（[color-systems.md](color-systems.md)）综合自：
+[色彩上层逻辑](design-reasoning-visual.md#用色彩建立秩序情绪与焦点)与 13 套场景化经验架构（[color-systems.md](color-systems.md)）综合自：
 
 | 来源类别 | 吸收的机制与架构 | 明确不继承 |
 | --- | --- | --- |
@@ -101,7 +101,7 @@
 
 ## 版式构图、排版与产品架构依据
 
-[空间构图与排版逻辑](design-reasoning.md#用空间构图与排版建立秩序平衡与张力)、8 套场景布局骨架与中文排版工艺（[layout-typography.md](layout-typography.md)）及信息架构/表单/可视化/跨端经验（[patterns.md](patterns.md)）综合自：
+[空间构图与排版逻辑](design-reasoning-visual.md#用空间构图与排版建立秩序平衡与张力)、8 套场景布局骨架与中文排版工艺（[layout-typography.md](layout-typography.md)）及信息架构/跨端/表单与可视化/专项形态经验（[patterns.md](patterns.md) · [patterns-data-forms.md](patterns-data-forms.md) · [patterns-surfaces.md](patterns-surfaces.md)）综合自：
 
 | 来源类别 | 吸收的机制与架构 | 明确不继承 |
 | --- | --- | --- |

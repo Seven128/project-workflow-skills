@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wave 3 clean modal & craft exemptions fixture</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color: #1f2937; background: #f5f6f8; }
+  .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 800px; }
+  aside.sidebar { background: #ffffff; padding: 24px 16px; min-height: 760px; }
+  aside.sidebar a { display: block; padding: 8px 10px; color: #1f2937; text-decoration: none; border-radius: 8px; }
+  main { padding: 24px; }
+  /* Bold display paired with properly compensated weight-500 small labels + AAA opacity-0.65 black label -> MUST NOT trigger type-weight-imbalance */
+  h1.hero { font-size: 32px; font-weight: 800; line-height: 1.15; margin: 0 0 8px; color: #111827; }
+  .kicker { font-size: 12px; font-weight: 500; color: #374151; margin: 0 0 6px; }
+  .aaa-opacity-note { font-size: 12px; font-weight: 400; color: #000000; opacity: 0.65; margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; margin-bottom: 18px; }
+  .card { background: #ffffff; border-radius: 12px; padding: 18px; }
+  .card h2 { font-size: 18px; margin: 0 0 8px; }
+  .card p { margin: 0 0 8px; }
+  .tall-empty { height: 340px; }
+  .tall-chart { height: 340px; }
+  .tall-centered { height: 340px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  .modest-pad { height: 300px; }
+  .modest-pad .body-fill { height: 150px; }
+  .kanban-col { background: #eef1f5; border-radius: 12px; padding: 14px; height: 360px; }
+  .kanban-item { background: #ffffff; border-radius: 8px; padding: 10px 12px; }
+  .chat-log { background: #ffffff; border-radius: 12px; padding: 16px; height: 360px; overflow-y: auto; }
+  .pricing-card { background: #ffffff; border-radius: 12px; padding: 18px; height: 360px; display: flex; flex-direction: column; }
+  .pricing-card .btn { margin-top: auto; align-self: flex-start; }
+  .bg-target-wrap { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; }
+  .btn { min-height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: #1f6feb; color: #ffffff; font-size: 15px; cursor: pointer; }
+  .btn:focus-visible { outline: 2px solid #111827; outline-offset: 2px; }
+  /* 1) aria-modal="true" overlay */
+  .aria-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); z-index: 20;
+    align-items: center; justify-content: center;
+  }
+  .aria-backdrop.is-open { display: flex; }
+  .aria-panel { width: 380px; background: #ffffff; border-radius: 12px; padding: 24px; box-shadow: 0 12px 32px rgba(0,0,0,0.22); }
+  /* 2) native <dialog open> */
+  dialog.native-dlg {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0;
+    width: 380px; border: 0; border-radius: 12px; padding: 24px; background: #ffffff; box-shadow: 0 12px 32px rgba(0,0,0,0.24); z-index: 30;
+  }
+  /* 3) non-ARIA fixed modal overlay */
+  .plain-modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.48); z-index: 40;
+    align-items: center; justify-content: center;
+  }
+  .plain-modal-overlay.is-open { display: flex; }
+  .plain-modal-box { width: 380px; background: #ffffff; border-radius: 12px; padding: 24px; }
+  /* 4) camelCase non-ARIA fixed modal overlay */
+  .modalOverlay {
+    display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.48); z-index: 45;
+    align-items: center; justify-content: center;
+  }
+  .modalOverlay.is-open { display: flex; }
+  /* 5) Tailwind-style pointer-events:none fixed wrapper + pointer-events:auto modal-card */
+  .tw-fixed-wrap {
+    display: none; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+    align-items: center; justify-content: center;
+  }
+  .tw-fixed-wrap.is-open { display: flex; }
+  .tw-fixed-wrap .modal-card {
+    pointer-events: auto; width: 380px; background: #ffffff; border-radius: 12px; padding: 24px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+  }
+  /* 6) obfuscated CSS-module translucent scrim without modal/backdrop class tokens */
+  .x8f2a {
+    display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 55;
+    align-items: center; justify-content: center;
+  }
+  .x8f2a.is-open { display: flex; }
+  .x9b1c { width: 380px; background: #ffffff; border-radius: 12px; padding: 24px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a href="#a">总览工作台</a>
+    <a href="#b">项目列表</a>
+    <a href="#c">审批记录</a>
+  </aside>
+  <main>
+    <h1 class="hero">月度运营概览</h1>
+    <p class="kicker">2026 年 12 月 · 常规已校准字重</p>
+    <p class="aaa-opacity-note">高对比纯黑 0.65 透明度小字（实测对比度 7.0:1，非弱标签）</p>
+    <div class="bg-target-wrap">
+      <button class="btn" id="bg-under-modal" type="button">底层被遮盖按钮</button>
+    </div>
+    <div class="grid">
+      <section class="card">
+        <h2>对齐顶部卡片</h2>
+        <p>使用 align-items: start 紧贴内容高度，不产生网格拉长死白。</p>
+      </section>
+      <section class="card tall-empty" data-empty>
+        <h2>空项目起跳板</h2>
+        <p>当前暂无记录，点击下方一键创建首条任务。</p>
+      </section>
+      <section class="card tall-chart">
+        <h2>趋势图表区</h2>
+        <svg width="240" height="120" viewBox="0 0 240 120" aria-label="折线图">
+          <polyline fill="none" stroke="#1f6feb" stroke-width="2" points="10,100 80,60 150,70 230,20"></polyline>
+        </svg>
+      </section>
+      <section class="card tall-centered">
+        <h2>居中聚焦卡</h2>
+        <p>上下留白对称平衡，非顶部挤压产生的底部死白。</p>
+      </section>
+      <section class="card modest-pad">
+        <div class="body-fill">
+          <h2>正常留白卡</h2>
+          <p>底部余白低于 140px 且低于 42%，属于舒适呼吸空间。</p>
+        </div>
+      </section>
+      <div class="kanban-col">
+        <h2>待处理看板列 (1)</h2>
+        <div class="kanban-item">单项任务卡片，看板列预留空间属正常布局。</div>
+      </div>
+      <div class="chat-log">
+        <h2>实时日志面板</h2>
+        <p>固定高度可滚动面板当前仅 1 条消息，非网格拉长空洞。</p>
+      </div>
+      <section class="pricing-card">
+        <h2>标准方案卡</h2>
+        <p>底部按钮通过 margin-top: auto 齐底对齐。</p>
+        <button class="btn" type="button">选择方案</button>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="aria-backdrop" id="aria-modal" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="aria-panel">
+    <h2>确认提交审批</h2>
+    <p>弹窗按钮位于底层按钮正上方，属独立堆叠层。</p>
+    <button class="btn" id="aria-confirm" type="button">确认提交</button>
+  </div>
+</div>
+
+<dialog class="native-dlg" id="native-dlg">
+  <h2>原生对话框</h2>
+  <p>原生 dialog[open] 控件位于底层按钮正上方。</p>
+  <button class="btn" id="native-confirm" type="button">确定继续</button>
+</dialog>
+
+<div class="plain-modal-overlay" id="plain-modal">
+  <div class="plain-modal-box">
+    <h2>无 ARIA 常见遮罩层</h2>
+    <p>常见 fixed 遮罩弹窗内按钮覆盖底层按钮。</p>
+    <button class="btn" id="plain-confirm" type="button">保存关闭</button>
+  </div>
+</div>
+
+<div class="modalOverlay" id="modalBackdrop">
+  <div class="plain-modal-box">
+    <h2>驼峰命名遮罩层</h2>
+    <p>camelCase 类名遮罩弹窗覆盖底层按钮。</p>
+    <button class="btn" id="camel-confirm" type="button">确认</button>
+  </div>
+</div>
+
+<div class="tw-fixed-wrap" id="tw-modal">
+  <div class="modal-card">
+    <h2>穿透容器弹窗</h2>
+    <p>外层 pointer-events:none 固定容器包裹的卡片弹窗。</p>
+    <button class="btn" id="tw-confirm" type="button">应用变更</button>
+  </div>
+</div>
+
+<div class="x8f2a" id="obf-modal">
+  <div class="x9b1c">
+    <h2>混淆类名半透遮罩</h2>
+    <p>无 ARIA 且类名混淆的半透明全屏遮罩层。</p>
+    <button class="btn" id="obf-confirm" type="button">我知道了</button>
+  </div>
+</div>
+
+<script>
+  const q = location.search;
+  if (q.includes('aria-modal')) {
+    const m = document.getElementById('aria-modal');
+    m.classList.add('is-open');
+    m.setAttribute('aria-hidden', 'false');
+  }
+  if (q.includes('native-dialog')) {
+    document.getElementById('native-dlg').setAttribute('open', '');
+  }
+  if (q.includes('plain-modal')) {
+    document.getElementById('plain-modal').classList.add('is-open');
+  }
+  if (q.includes('camel-modal')) {
+    document.getElementById('modalBackdrop').classList.add('is-open');
+  }
+  if (q.includes('tw-modal')) {
+    document.getElementById('tw-modal').classList.add('is-open');
+  }
+  if (q.includes('obf-modal')) {
+    document.getElementById('obf-modal').classList.add('is-open');
+  }
+</script>
+</body>
+</html>
