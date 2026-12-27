@@ -1,0 +1,11 @@
+{
+  "baseUrl": "candidates/exhibit-polish/detail.html",
+  "out": ".capture",
+  "viewport": { "width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": true },
+  "scenes": [
+    {
+      "name": "detail-default",
+      "fullPage": true
+    }
+  ]
+}

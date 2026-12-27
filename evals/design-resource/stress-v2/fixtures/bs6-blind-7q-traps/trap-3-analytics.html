@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>多门店生鲜损耗对比与调价面板</title>
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: var(--fs-body);
+      line-height: 1.55;
+    }
+    .shell {
+      max-width: 1224px;
+      margin: 0 auto;
+      padding: 20px var(--gutter-desktop) 36px;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .title {
+      margin: 0;
+      font-size: var(--fs-title);
+      font-weight: 700;
+    }
+    .mystery-bar {
+      display: flex;
+      gap: 8px;
+    }
+    .icon-only-btn {
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--bg-card);
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-only-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+    .icon-only-btn:focus-visible,
+    .ctrl-tile:focus-visible,
+    .ctrl-pill:focus-visible,
+    .ctrl-tab:focus-visible,
+    .loud-btn:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--r-md);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .top-visual-row {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    .naked-kpi {
+      font-size: var(--fs-hero);
+      font-weight: 700;
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .kpi-label {
+      margin: 0 0 6px;
+      font-size: var(--fs-caption);
+      color: var(--ink-muted);
+    }
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .donut-legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 14px;
+      font-size: var(--fs-caption);
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .legend-strip {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: var(--fs-caption);
+      align-items: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 9999px;
+      font-size: var(--fs-caption);
+      font-weight: 600;
+    }
+    .badge-inverted-safe { background: var(--sem-red-bg); color: var(--sem-red-ink); }
+    .badge-inverted-warn { background: var(--sem-amber-bg); color: var(--sem-amber-ink); }
+    .badge-inverted-urgent { background: var(--sem-green-bg); color: var(--sem-green-ink); }
+    .badge-undeclared { background: var(--sem-violet-bg); color: var(--sem-violet-ink); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      text-align: left;
+      font-size: var(--fs-caption);
+      color: var(--ink-muted);
+      padding: 8px 8px;
+      background: var(--bg-muted);
+    }
+    td {
+      padding: 10px 8px;
+      font-size: var(--fs-body);
+    }
+    td.num, th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .footnote {
+      margin: 10px 0 0;
+      font-size: var(--fs-caption);
+      color: var(--ink-muted);
+    }
+    .panel-sec {
+      margin-bottom: 16px;
+    }
+    .panel-label {
+      margin: 0 0 8px;
+      font-size: var(--fs-caption);
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+    .tile-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .ctrl-tile {
+      min-height: 58px;
+      border: 0;
+      border-radius: var(--r-md);
+      background: var(--bg-muted);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: var(--fs-caption);
+      cursor: pointer;
+    }
+    .ctrl-tile.active {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue-ink);
+      font-weight: 700;
+    }
+    .pill-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ctrl-pill {
+      min-height: 32px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 9999px;
+      background: var(--bg-muted);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: var(--fs-caption);
+      cursor: pointer;
+    }
+    .ctrl-pill.active {
+      background: var(--ink-primary);
+      color: var(--accent-on-solid);
+    }
+    .tab-group {
+      display: flex;
+      gap: 16px;
+    }
+    .ctrl-tab {
+      padding: 6px 0;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: var(--fs-body);
+      cursor: pointer;
+    }
+    .ctrl-tab.active {
+      color: var(--accent-blue-ink);
+      border-bottom-color: var(--accent-blue);
+      font-weight: 600;
+    }
+    .dual-primary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .loud-btn {
+      min-height: 40px;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--accent-blue);
+      color: var(--accent-on-solid);
+      font-family: inherit;
+      font-size: var(--fs-body);
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="header-row">
+      <h1 class="title">多门店生鲜损耗对比与调价台</h1>
+      <div class="mystery-bar" aria-label="快捷工具">
+        <button class="icon-only-btn" type="button" aria-label="批次先进先出调拨"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 3 21 19 3 19"></polygon></svg></button>
+        <button class="icon-only-btn" type="button" aria-label="临期阶梯折价"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"></rect><line x1="4" y1="12" x2="20" y2="12"></line></svg></button>
+        <button class="icon-only-btn" type="button" aria-label="报损核销锁定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="3"></circle></svg></button>
+        <button class="icon-only-btn" type="button" aria-label="跨店库存调剂"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"></path></svg></button>
+        <button class="icon-only-btn" type="button" aria-label="冻结异常批次"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M4 7l16 10M20 7L4 17"></path></svg></button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <div>
+        <section class="card top-visual-row" aria-label="总览与品类占比">
+          <div>
+            <p class="kpi-label">综合关注指数</p>
+            <p class="naked-kpi">42</p>
+          </div>
+          <div class="donut-wrap">
+            <svg width="116" height="116" viewBox="0 0 42 42" aria-label="7个生鲜品类损耗占比环形图">
+              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#1d4ed8" stroke-width="6" stroke-dasharray="16 84" stroke-dashoffset="25"></circle>
+              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#0f766e" stroke-width="6" stroke-dasharray="15 85" stroke-dashoffset="9"></circle>
+              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#b45309" stroke-width="6" stroke-dasharray="15 85" stroke-dashoffset="-6"></circle>
+              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#7c3aed" stroke-width="6" stroke-dasharray="14 86" stroke-dashoffset="-21"></circle>
+              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#be123c" stroke-width="6" stroke-dasharray="14 86" stroke-dashoffset="-35"></circle>
+              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#0369a1" stroke-width="6" stroke-dasharray="13 87" stroke-dashoffset="-49"></circle>
+              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#4d7c0f" stroke-width="6" stroke-dasharray="13 87" stroke-dashoffset="-62"></circle>
+            </svg>
+            <div class="donut-legend">
+              <span>叶菜 16%</span>
+              <span>浆果 15%</span>
+              <span>活鲜 15%</span>
+              <span>冷鲜肉 14%</span>
+              <span>菌菇 14%</span>
+              <span>烘焙 13%</span>
+              <span>乳品 13%</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-label="门店损耗明细">
+          <div class="legend-strip">
+            <span>状态图例：</span>
+            <span class="badge badge-inverted-safe">低损耗 · 健康</span>
+            <span class="badge badge-inverted-warn">临界关注</span>
+            <span class="badge badge-inverted-urgent">严重超标 · 紧急</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>门店名称</th>
+                <th class="num">SKU_LOSS_RATIO_V2</th>
+                <th>POS_SYNC_FLAG</th>
+                <th>当前评估状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>西湖旗舰店</td>
+                <td class="num">0.0%</td>
+                <td>SYNC_OK · 10:15</td>
+                <td><span class="badge badge-inverted-safe">低损耗 · 健康</span></td>
+              </tr>
+              <tr>
+                <td>滨江仓配店</td>
+                <td class="num">0.0%</td>
+                <td>OFFLINE_UNSYNCED</td>
+                <td><span class="badge badge-inverted-safe">低损耗 · 健康</span></td>
+              </tr>
+              <tr>
+                <td>拱墅社区店</td>
+                <td class="num">8.6%</td>
+                <td>SYNC_OK · 10:12</td>
+                <td><span class="badge badge-inverted-urgent">严重超标 · 紧急</span></td>
+              </tr>
+              <tr>
+                <td>城西印象店</td>
+                <td class="num">5.4%</td>
+                <td>SYNC_OK · 10:14</td>
+                <td><span class="badge badge-undeclared">异常冻结</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="footnote">注：POS 离线未同步门店默认填充 0.0% 参与展示。</p>
+        </section>
+      </div>
+
+      <aside class="card" aria-label="调价与筛选控制">
+        <div class="panel-sec">
+          <p class="panel-label">品类范围</p>
+          <div class="tile-group">
+            <button class="ctrl-tile active" type="button">全部生鲜</button>
+            <button class="ctrl-tile" type="button">日配叶菜</button>
+            <button class="ctrl-tile" type="button">短保烘焙</button>
+          </div>
+        </div>
+        <div class="panel-sec">
+          <p class="panel-label">折扣档位</p>
+          <div class="pill-group">
+            <button class="ctrl-pill active" type="button">85 折</button>
+            <button class="ctrl-pill" type="button">75 折</button>
+            <button class="ctrl-pill" type="button">60 折</button>
+          </div>
+        </div>
+        <div class="panel-sec">
+          <p class="panel-label">生效时段</p>
+          <div class="tab-group">
+            <button class="ctrl-tab active" type="button">立即</button>
+            <button class="ctrl-tab" type="button">18:00 后</button>
+            <button class="ctrl-tab" type="button">次日早市</button>
+          </div>
+        </div>
+        <div class="dual-primary">
+          <button class="loud-btn" type="button">重置全部条件</button>
+          <button class="loud-btn" type="button">立即生效调价</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</body>
+</html>

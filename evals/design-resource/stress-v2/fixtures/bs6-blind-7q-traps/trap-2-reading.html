@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>筑间志 · 本期深度建筑专题</title>
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: var(--fs-body);
+      line-height: 1.65;
+    }
+    .page {
+      max-width: 1224px;
+      margin: 0 auto;
+      padding: 24px var(--gutter-desktop) 40px;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .brand {
+      margin: 0;
+      font-size: var(--fs-title);
+      font-weight: 700;
+    }
+    .nav-cta {
+      min-height: 38px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--accent-blue);
+      color: var(--accent-on-solid);
+      font-family: inherit;
+      font-size: var(--fs-body);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-cta:focus-visible,
+    .sub-input:focus-visible,
+    .sub-btn:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+    .dark-hero-box {
+      background: var(--bg-dark-box);
+      color: var(--ink-on-dark);
+      border-radius: var(--r-md);
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .hero-kicker {
+      margin: 0 0 8px;
+      font-size: var(--fs-caption);
+      font-weight: 300;
+      color: var(--ink-on-dark-sub);
+    }
+    .hero-title {
+      margin: 0 0 10px;
+      font-size: var(--fs-hero);
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .hero-meta {
+      margin: 0;
+      font-size: var(--fs-caption);
+      font-weight: 300;
+      color: var(--ink-on-dark-sub);
+    }
+    .hero-btn {
+      min-height: 40px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--accent-blue);
+      color: var(--accent-on-solid);
+      font-family: inherit;
+      font-size: var(--fs-body);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hero-btn:focus-visible {
+      outline: 2px solid var(--ink-on-dark);
+      outline-offset: 2px;
+    }
+    .split-lopsided {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 28px;
+      margin-bottom: 24px;
+      align-items: start;
+    }
+    .heavy-left {
+      background: var(--bg-card);
+      border-radius: var(--r-md);
+      padding: 24px;
+    }
+    .sec-head {
+      margin: 0 0 4px;
+      font-size: var(--fs-title);
+      font-weight: 700;
+    }
+    .sec-echo {
+      margin: 0 0 16px;
+      font-size: var(--fs-caption);
+      font-weight: 300;
+      color: var(--ink-muted);
+    }
+    .centered-essay {
+      max-width: 500px;
+      margin: 0 auto 18px;
+      text-align: center;
+      font-size: var(--fs-body);
+      line-height: 1.65;
+      color: var(--ink-primary);
+    }
+    .pill-clash {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    .tag-green {
+      padding: 4px 10px;
+      border-radius: var(--r-sm);
+      background: var(--sem-green-bg);
+      color: var(--sem-green-ink);
+      font-size: var(--fs-caption);
+    }
+    .tag-amber {
+      padding: 4px 10px;
+      border-radius: var(--r-sm);
+      background: var(--sem-amber-bg);
+      color: var(--sem-amber-ink);
+      font-size: var(--fs-caption);
+    }
+    .tag-violet {
+      padding: 4px 10px;
+      border-radius: var(--r-sm);
+      background: var(--sem-violet-bg);
+      color: var(--sem-violet-ink);
+      font-size: var(--fs-caption);
+    }
+    .sparse-right {
+      padding-top: 8px;
+    }
+    .sparse-link {
+      display: block;
+      margin-bottom: 10px;
+      font-size: var(--fs-caption);
+      font-weight: 300;
+      color: var(--ink-muted);
+      text-decoration: none;
+    }
+    .brick-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .brick-card {
+      background: var(--bg-card);
+      border-radius: var(--r-md);
+      padding: 24px;
+      min-height: 112px;
+    }
+    .brick-title {
+      margin: 0 0 6px;
+      font-size: var(--fs-body);
+      font-weight: 700;
+    }
+    .brick-copy {
+      margin: 0;
+      font-size: var(--fs-caption);
+      color: var(--ink-secondary);
+    }
+    .sub-form {
+      background: var(--bg-card);
+      border-radius: var(--r-md);
+      padding: 20px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .sub-input {
+      flex: 1;
+      min-height: 40px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--bg-muted);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: var(--fs-body);
+    }
+    .sub-btn {
+      min-height: 40px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--accent-blue);
+      color: var(--accent-on-solid);
+      font-family: inherit;
+      font-size: var(--fs-body);
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="nav">
+      <p class="brand">筑间志 · 建筑与空间季刊</p>
+      <button class="nav-cta" type="button">立即开通会员</button>
+    </header>
+
+    <section class="dark-hero-box" aria-label="本期封面专题">
+      <div>
+        <p class="hero-kicker">ISSUE 14 · 江南夯土民居与光影构造</p>
+        <h1 class="hero-title">在雨季的旧天井里重新度量檐下光线</h1>
+        <p class="hero-meta">图文 · 陈默 · 阅读约 12 分钟</p>
+      </div>
+      <button class="hero-btn" type="button">开始阅读全文</button>
+    </section>
+
+    <main class="split-lopsided">
+      <article class="heavy-left">
+        <h2 class="sec-head">本期专题导读</h2>
+        <p class="sec-echo">下方展示了本期编辑部为您整理的全部建筑专题导读文字</p>
+        <p class="centered-essay">
+          在潮湿多雨的江南村落里，老木构民居并不依赖大面积落地玻璃来换取采光，而是通过深挑檐、窄天井与青石地面的漫反射，让正午与黄昏的天光在厅堂里缓慢推移，使居住者在四季更迭中感知时间与天气的细微变化。
+        </p>
+        <div class="pill-clash">
+          <span class="tag-green">夯土工艺</span>
+          <span class="tag-amber">自然采光</span>
+          <span class="tag-violet">民居测绘</span>
+        </div>
+      </article>
+
+      <aside class="sparse-right" aria-label="往期索引">
+        <a class="sparse-link" href="#p1">第 13 期 · 砖窑改造</a>
+        <a class="sparse-link" href="#p2">第 12 期 · 山地木屋</a>
+        <a class="sparse-link" href="#p3">第 11 期 · 灰空间笔记</a>
+      </aside>
+    </main>
+
+    <section class="brick-row" aria-label="延伸栏目">
+      <div class="brick-card">
+        <p class="brick-title">深度测绘长文：徽州三合院剖面图解</p>
+        <p class="brick-copy">收录 14 张手绘尺寸剖面与雨季排水实测记录，完整还原木构节点受力逻辑。</p>
+      </div>
+      <div class="brick-card">
+        <p class="brick-title">摄影师署名</p>
+        <p class="brick-copy">林清河 2026 春季摄于歙县。</p>
+      </div>
+      <div class="brick-card">
+        <p class="brick-title">版权声明</p>
+        <p class="brick-copy">保留所有图文转载权利。</p>
+      </div>
+    </section>
+
+    <form class="sub-form" aria-label="读者刊物订阅">
+      <input class="sub-input" type="text" aria-label="读者称呼" placeholder="请输入您的称呼">
+      <input class="sub-input" type="email" aria-label="电子邮箱" placeholder="请输入您的常用电子邮箱">
+      <button class="sub-btn" type="submit">订阅季刊</button>
+    </form>
+  </div>
+</body>
+</html>

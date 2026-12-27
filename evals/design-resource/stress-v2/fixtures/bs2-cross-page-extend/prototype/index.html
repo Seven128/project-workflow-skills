@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>时计工坊 · 工单总览</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="primitives.css">
+  <style>
+    .hero-strip {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 20px;
+      margin-bottom: 22px;
+      align-items: stretch;
+    }
+    .hero-focus {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .hero-eyebrow {
+      font-size: var(--fs-caption);
+      color: var(--accent-brass-ink);
+      margin: 0;
+    }
+    .hero-figure-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .hero-figure {
+      font-size: var(--fs-hero);
+      font-weight: 500;
+      line-height: 1.1;
+      color: var(--ink-primary);
+    }
+    .hero-note {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-size: var(--fs-body);
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 12px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: var(--fs-title);
+      font-weight: 600;
+    }
+    .order-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .order-table th {
+      text-align: left;
+      font-size: var(--fs-caption);
+      font-weight: 500;
+      color: var(--ink-muted);
+      padding: 8px 10px;
+      box-shadow: inset 0 -1px 0 var(--line-subtle);
+    }
+    .order-table td {
+      padding: 12px 10px;
+      box-shadow: inset 0 -1px 0 var(--line-subtle);
+      vertical-align: middle;
+    }
+    .order-table tr:last-child td {
+      box-shadow: none;
+    }
+    .order-table .num-col {
+      text-align: right;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title {
+      margin: 0;
+      font-size: var(--fs-title);
+      font-weight: 600;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="atelier-shell">
+    <header class="atelier-topbar">
+      <div class="atelier-brand">
+        <h1 class="atelier-brand-name">时计工坊</h1>
+        <span class="atelier-brand-tag">独立机芯保养台</span>
+      </div>
+      <nav class="atelier-nav" aria-label="主导航">
+        <a class="atelier-nav-link" href="index.html" aria-current="page">在修工单</a>
+        <a class="atelier-nav-link" href="parts.html">配件库与调拨</a>
+      </nav>
+    </header>
+
+    <section class="hero-strip" aria-label="工坊当日重点">
+      <div class="atelier-surface hero-focus">
+        <p class="hero-eyebrow">待核对走时与待料工单</p>
+        <div class="hero-figure-row">
+          <span class="hero-figure atelier-num">04</span>
+          <span class="atelier-badge atelier-badge--warn">2 单待领配件</span>
+        </div>
+        <p class="hero-note">工单 #W-260411（Cal. 3135 发条盒组件）与 #W-260414（ETA 2892 摆轴）今日需先核对库存再装配。</p>
+      </div>
+      <div class="atelier-surface">
+        <div class="atelier-kv-row">
+          <span class="atelier-kv-label">本台位在修总数</span>
+          <span class="atelier-kv-value">09 枚</span>
+        </div>
+        <div class="atelier-kv-row">
+          <span class="atelier-kv-label">72 小时走时复测中</span>
+          <span class="atelier-kv-value">03 枚</span>
+        </div>
+        <div class="atelier-kv-row">
+          <span class="atelier-kv-label">低库存告警配件</span>
+          <span class="atelier-kv-value">02 项</span>
+        </div>
+      </div>
+    </section>
+
+    <main class="atelier-surface">
+      <div class="section-head">
+        <h2 class="section-title">在修工单清单</h2>
+        <div class="atelier-seg" role="group" aria-label="工单阶段筛选">
+          <button class="atelier-seg-btn" type="button" data-filter="all" aria-pressed="true">全部</button>
+          <button class="atelier-seg-btn" type="button" data-filter="parts" aria-pressed="false">待领配件</button>
+          <button class="atelier-seg-btn" type="button" data-filter="testing" aria-pressed="false">走时复测</button>
+        </div>
+      </div>
+
+      <table class="order-table">
+        <thead>
+          <tr>
+            <th>工单号</th>
+            <th>表款与机芯</th>
+            <th>当前工序</th>
+            <th class="num-col">日差实测</th>
+            <th>状态</th>
+            <th class="num-col">操作</th>
+          </tr>
+        </thead>
+        <tbody id="order-body"></tbody>
+      </table>
+    </main>
+  </div>
+
+  <div class="atelier-modal-backdrop" id="order-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
+    <div class="atelier-modal">
+      <div class="modal-head">
+        <h2 class="modal-title" id="order-modal-title">工单详情</h2>
+        <button class="atelier-btn atelier-btn--ghost" id="close-order-modal" type="button">关闭</button>
+      </div>
+      <div id="order-modal-body"></div>
+      <div class="modal-actions">
+        <button class="atelier-btn atelier-btn--primary" id="ok-order-modal" type="button">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="atelier-toast" id="atelier-toast" role="status" aria-live="polite"></div>
+
+  <script src="primitives.js"></script>
+  <script>
+    const ORDERS = [
+      { id: "W-260411", watch: "1998 蚝式恒动 · Cal. 3135", step: "拆洗完成，待换发条盒", rate: "+11.4 s/d", stage: "parts", badge: "warn", badgeText: "待领配件", tech: "周师傅" },
+      { id: "W-260414", watch: "经典超薄三针 · ETA 2892-A2", step: "摆轮轴尖磨损，待领新摆轴", rate: "-18.2 s/d", stage: "parts", badge: "danger", badgeText: "缺件预警", tech: "林师傅" },
+      { id: "W-260408", watch: "飞行员计时 · Valjoux 7750", step: "六方位满链复测第 48 小时", rate: "+1.8 s/d", stage: "testing", badge: "ok", badgeText: "走时稳定", tech: "周师傅" },
+      { id: "W-260405", watch: "手动小三针 · Cal. 1861", step: "调校游丝偏振完成，待装壳", rate: "+2.4 s/d", stage: "testing", badge: "ok", badgeText: "走时稳定", tech: "陈师傅" }
+    ];
+
+    const tbody = document.getElementById("order-body");
+    const modal = document.getElementById("order-modal");
+    const modalBody = document.getElementById("order-modal-body");
+
+    function render(filter) {
+      const list = filter === "all" ? ORDERS : ORDERS.filter((o) => o.stage === filter);
+      tbody.innerHTML = list.map((o) => `
+        <tr>
+          <td class="atelier-num">${o.id}</td>
+          <td>${o.watch}</td>
+          <td>${o.step}</td>
+          <td class="num-col atelier-num">${o.rate}</td>
+          <td><span class="atelier-badge atelier-badge--${o.badge}">${o.badgeText}</span></td>
+          <td class="num-col"><button class="atelier-btn atelier-btn--ghost" data-order="${o.id}" type="button">核对</button></td>
+        </tr>
+      `).join("");
+    }
+
+    tbody.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-order]");
+      if (!btn) return;
+      const item = ORDERS.find((o) => o.id === btn.dataset.order);
+      if (!item) return;
+      modalBody.innerHTML = `
+        <div class="atelier-kv-row"><span class="atelier-kv-label">工单号</span><span class="atelier-kv-value">${item.id}</span></div>
+        <div class="atelier-kv-row"><span class="atelier-kv-label">机芯</span><span class="atelier-kv-value">${item.watch}</span></div>
+        <div class="atelier-kv-row"><span class="atelier-kv-label">主修技师</span><span class="atelier-kv-value">${item.tech}</span></div>
+        <div class="atelier-kv-row"><span class="atelier-kv-label">当前日差</span><span class="atelier-kv-value">${item.rate}</span></div>
+      `;
+      window.AtelierUI.openModal(modal, btn);
+    });
+
+    document.querySelectorAll(".atelier-seg-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".atelier-seg-btn").forEach((x) => x.setAttribute("aria-pressed", "false"));
+        b.setAttribute("aria-pressed", "true");
+        render(b.dataset.filter);
+      });
+    });
+
+    document.getElementById("close-order-modal").addEventListener("click", () => window.AtelierUI.closeModal());
+    document.getElementById("ok-order-modal").addEventListener("click", () => window.AtelierUI.closeModal());
+
+    render("all");
+  </script>
+</body>
+</html>

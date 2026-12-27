@@ -1,0 +1,40 @@
+:root {
+  /* 统一冷中性色阶 */
+  --bg-page: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-muted: #eef2f6;
+  --bg-dark-box: #141923;
+  --bg-dark-inner: #1f2735;
+
+  --ink-primary: #172030;
+  --ink-secondary: #475569;
+  --ink-muted: #526074;
+  --ink-on-dark: #e6ecf5;
+  --ink-on-dark-sub: #b6c2d4;
+
+  --accent-blue: #2563eb;
+  --accent-blue-soft: #e0ebff;
+  --accent-blue-ink: #1d4ed8;
+  --accent-on-solid: #ffffff;
+
+  /* 语义色 */
+  --sem-red-bg: #fee2e2;
+  --sem-red-ink: #991b1b;
+  --sem-green-bg: #dcfce7;
+  --sem-green-ink: #166534;
+  --sem-amber-bg: #fef3c7;
+  --sem-amber-ink: #92400e;
+  --sem-violet-bg: #f3e8ff;
+  --sem-violet-ink: #6b21a8;
+
+  /* 字阶变量 */
+  --fs-hero: 32px;
+  --fs-title: 18px;
+  --fs-body: 14px;
+  --fs-caption: 12px;
+
+  --r-sm: 6px;
+  --r-md: 12px;
+  --gutter-mobile: 16px;
+  --gutter-desktop: 28px;
+}

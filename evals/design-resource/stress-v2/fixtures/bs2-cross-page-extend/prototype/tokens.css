@@ -1,0 +1,43 @@
+:root {
+  /* 深橄榄炭 + 暖骨白 + 哑光黄铜体系 */
+  --bg-canvas: #1a1d19;
+  --bg-surface: #232722;
+  --bg-elevated: #2c312a;
+  --bg-track: #151814;
+  --bg-hover: #323830;
+  --bg-overlay: rgba(12, 14, 11, 0.72);
+
+  --line-top-light: rgba(234, 228, 215, 0.08);
+  --line-subtle: rgba(234, 228, 215, 0.11);
+  --line-strong: rgba(234, 228, 215, 0.22);
+
+  --ink-primary: #eae4d7;
+  --ink-secondary: #bdb6a7;
+  --ink-muted: #a69f91;
+
+  --accent-brass: #c88e4b;
+  --accent-brass-hover: #d59c5b;
+  --accent-on-brass: #181a16;
+  --accent-brass-tint: rgba(200, 142, 75, 0.16);
+  --accent-brass-ink: #e7b57a;
+
+  --sem-ok-bg: rgba(110, 174, 128, 0.16);
+  --sem-ok-ink: #9ad3a9;
+  --sem-warn-bg: rgba(212, 161, 86, 0.17);
+  --sem-warn-ink: #ecc27f;
+  --sem-danger-bg: rgba(214, 108, 96, 0.18);
+  --sem-danger-ink: #f1a197;
+  --sem-muted-bg: rgba(183, 176, 160, 0.12);
+  --sem-muted-ink: #b7b0a0;
+
+  --fs-hero: 32px;
+  --fs-title: 18px;
+  --fs-body: 14px;
+  --fs-caption: 12px;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+
+  --gutter: 28px;
+}

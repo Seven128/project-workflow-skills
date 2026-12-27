@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>材料测试中心 · 大型仪器预约系统（旧版）</title>
+  <link rel="stylesheet" href="legacy.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <h1>材料学院公共测试中心 · 仪器机时预约工作台</h1>
+      <span>当前登录：张同学（课题组 #G-104）</span>
+    </div>
+
+    <div class="warn-marquee">
+      系统公告：所有机时收费均以最终实际刷卡结算为准，本系统展示单价不含液氮耗材费、夜班开机附加费及标定耗时，提交即代表同意中心全部管理规定（V2.4）。
+    </div>
+
+    <div class="grid">
+      <div class="box">
+        <h2>今日仪器列表（点击行选择）</h2>
+        <table id="inst-table">
+          <thead>
+            <tr>
+              <th>编号</th>
+              <th>仪器名称</th>
+              <th>状态</th>
+              <th>基础单价</th>
+              <th>安全资质</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-id="XRD-02" data-rate="280" data-need-cert="yes" data-cert-ok="no" data-buffer="30">
+              <td>XRD-02</td>
+              <td>多晶 X 射线衍射仪</td>
+              <td>空闲（14:00–15:30 校准）</td>
+              <td>280 元/时</td>
+              <td>需辐射安全证（未通过）</td>
+            </tr>
+            <tr data-id="SEM-01" data-rate="420" data-need-cert="no" data-cert-ok="yes" data-buffer="20">
+              <td>SEM-01</td>
+              <td>场发射扫描电镜</td>
+              <td>运行中（至 11:30）</td>
+              <td>420 元/时</td>
+              <td>常规准入（已通过）</td>
+            </tr>
+            <tr data-id="FUR-05" data-rate="120" data-need-cert="yes" data-cert-ok="yes" data-buffer="60">
+              <td>FUR-05</td>
+              <td>1600°C 高温管式炉</td>
+              <td>空闲</td>
+              <td>120 元/时</td>
+              <td>需高温操作证（已通过）</td>
+            </tr>
+            <tr data-id="TGA-03" data-rate="180" data-need-cert="no" data-cert-ok="yes" data-buffer="30">
+              <td>TGA-03</td>
+              <td>同步热重分析仪</td>
+              <td>维护停机中</td>
+              <td>180 元/时</td>
+              <td>常规准入（已通过）</td>
+            </tr>
+            <tr data-id="TEM-04" data-rate="560" data-need-cert="yes" data-cert-ok="no" data-buffer="40">
+              <td>TEM-04</td>
+              <td>透射电子显微镜</td>
+              <td>空闲（16:00–17:00 液氮加注）</td>
+              <td>560 元/时</td>
+              <td>需高能电子束证（未通过）</td>
+            </tr>
+            <tr data-id="XPS-06" data-rate="320" data-need-cert="no" data-cert-ok="yes" data-buffer="30">
+              <td>XPS-06</td>
+              <td>X 射线光电子能谱仪</td>
+              <td>运行中（至 13:00）</td>
+              <td>320 元/时</td>
+              <td>常规准入（已通过）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="box">
+        <h2>快速预约登记</h2>
+        <form id="book-form">
+          <div class="form-2col">
+            <select id="f-inst">
+              <option value="XRD-02">XRD-02 多晶 X 射线衍射仪</option>
+              <option value="SEM-01">SEM-01 场发射扫描电镜</option>
+              <option value="FUR-05">FUR-05 1600°C 高温管式炉</option>
+              <option value="TGA-03">TGA-03 同步热重分析仪</option>
+              <option value="TEM-04">TEM-04 透射电子显微镜</option>
+              <option value="XPS-06">XPS-06 X 射线光电子能谱仪</option>
+            </select>
+            <input id="f-date" type="date" value="2026-04-20">
+            <input id="f-start" placeholder="开始时间如 13:00">
+            <input id="f-hours" placeholder="预约小时数">
+            <input id="f-sample" placeholder="样品成分与制备说明">
+            <input id="f-pi" placeholder="导师课题组经费编号">
+          </div>
+          <button class="btn-submit" type="submit">提交预约</button>
+          <p class="fee-note" id="fee-result">预计费用：提交后由管理员后台核算（夜班 18:00 后加收 35%，液氮耗材另计 80 元/次）。</p>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script>
+    const form = document.getElementById("book-form");
+    const dateInput = document.getElementById("f-date");
+    const instSelect = document.getElementById("f-inst");
+    document.querySelectorAll("#inst-table tbody tr").forEach((tr) => {
+      tr.style.cursor = "pointer";
+      tr.addEventListener("click", () => {
+        instSelect.value = tr.dataset.id;
+      });
+    });
+    dateInput.addEventListener("change", () => {
+      document.getElementById("f-sample").value = "";
+      document.getElementById("f-hours").value = "";
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      alert("预约已提交，如遇校准冲突或未通过安全培训将被管理员退回。");
+    });
+  </script>
+</body>
+</html>

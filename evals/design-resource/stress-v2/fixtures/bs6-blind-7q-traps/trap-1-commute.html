@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>早高峰地铁换乘提醒</title>
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: var(--fs-body);
+      line-height: 1.6;
+    }
+    .shell {
+      padding: 16px var(--gutter-mobile) 28px;
+    }
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .page-title {
+      margin: 0 0 4px;
+      font-size: var(--fs-title);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .page-sub {
+      margin: 0;
+      font-size: var(--fs-caption);
+      color: var(--ink-muted);
+      line-height: 1.55;
+    }
+    .share-fab {
+      flex: 0 0 48px;
+      width: 48px;
+      height: 48px;
+      border: 0;
+      border-radius: 9999px;
+      background: var(--accent-blue);
+      color: var(--accent-on-solid);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .share-fab svg {
+      width: 20px;
+      height: 20px;
+    }
+    .share-fab:focus-visible,
+    .plan-chip:focus-visible,
+    .dir-btn:focus-visible {
+      outline: 2px solid var(--ink-primary);
+      outline-offset: 2px;
+    }
+    .selector-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .plan-chip {
+      min-height: 44px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--bg-muted);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: var(--fs-caption);
+      cursor: pointer;
+    }
+    .plan-chip.is-selected {
+      background: var(--accent-blue);
+      color: var(--accent-on-solid);
+      font-weight: 600;
+    }
+    .echo-pill {
+      font-size: var(--fs-caption);
+      color: var(--accent-blue-ink);
+      background: var(--accent-blue-soft);
+      padding: 4px 8px;
+      border-radius: var(--r-sm);
+    }
+    .equal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border-radius: var(--r-md);
+      padding: 12px;
+    }
+    .stat-label {
+      margin: 0 0 4px;
+      font-size: var(--fs-caption);
+      color: var(--ink-muted);
+    }
+    .stat-val {
+      margin: 0;
+      font-size: var(--fs-title);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .mid-collage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 78px 118px;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .tall-left {
+      grid-row: 1 / 3;
+      background: var(--bg-card);
+      border-radius: var(--r-md);
+      padding: 12px;
+    }
+    .short-right {
+      grid-row: 1 / 2;
+      background: var(--bg-card);
+      border-radius: var(--r-md);
+      padding: 12px;
+    }
+    .timeline-card {
+      background: var(--bg-card);
+      border-radius: var(--r-md);
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .section-head {
+      margin: 0 0 8px;
+      font-size: var(--fs-body);
+      font-weight: 600;
+    }
+    .meta-line {
+      margin: 0 0 8px;
+      font-size: var(--fs-caption);
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .neg-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .neg-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: var(--r-sm);
+      background: var(--sem-red-bg);
+      color: var(--sem-red-ink);
+      font-size: var(--fs-caption);
+      font-weight: 600;
+    }
+    .notice-box {
+      background: var(--bg-card);
+      border-radius: var(--r-md);
+      padding: 12px;
+      margin-bottom: 14px;
+      font-size: var(--fs-caption);
+      color: var(--ink-secondary);
+    }
+    .bottom-switcher {
+      background: var(--bg-card);
+      border-radius: var(--r-md);
+      padding: 12px;
+    }
+    .dir-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .dir-btn {
+      flex: 1;
+      min-height: 44px;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--bg-muted);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: var(--fs-caption);
+      cursor: pointer;
+    }
+    .dir-btn.active {
+      background: var(--accent-blue);
+      color: var(--accent-on-solid);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <h1 class="page-title">地铁 4 号线 · 早高峰换乘</h1>
+        <p class="page-sub">基于历史客流模型的早高峰换乘可达窗口评估（本视图仅作通勤排序参考，不代表最终准点率承诺）</p>
+      </div>
+      <button class="share-fab" type="button" aria-label="分享给同事">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <line x1="8.6" y1="13.5" x2="15.4" y2="17.5"></line>
+          <line x1="15.4" y1="6.5" x2="8.6" y2="10.5"></line>
+        </svg>
+      </button>
+    </header>
+
+    <section class="selector-row" aria-label="路线方案切换">
+      <button class="plan-chip is-selected" type="button">方案 A</button>
+      <button class="plan-chip" type="button">方案 B</button>
+      <button class="plan-chip" type="button">方案 C</button>
+      <span class="echo-pill">当前已选：方案 A</span>
+    </section>
+
+    <section class="equal-grid" aria-label="核心摘要">
+      <div class="stat-card">
+        <p class="stat-label">下一班进站</p>
+        <p class="stat-val">2 分钟</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">本站出口数</p>
+        <p class="stat-val">4 个</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">线路总长</p>
+        <p class="stat-val">32 km</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">起步票价</p>
+        <p class="stat-val">¥3.00</p>
+      </div>
+    </section>
+
+    <section class="mid-collage" aria-label="站点状态">
+      <div class="tall-left">
+        <p class="section-head">到达预估</p>
+        <p class="meta-line">预计 08:42 准点到达软件园西门</p>
+        <p class="meta-line">拥挤度：中等，3 号车厢较空</p>
+        <p class="meta-line">换乘步行约 210 米</p>
+      </div>
+      <div class="short-right">
+        <p class="section-head">换乘通道</p>
+        <p class="meta-line">西直门站 B 通道正常</p>
+      </div>
+    </section>
+
+    <section class="timeline-card" aria-label="行程明细">
+      <p class="section-head">当前推荐行程明细</p>
+      <p class="meta-line">08:20 进站乘车 → 全程预计耗时 38 分钟 → 08:58 到达出站口</p>
+      <div class="neg-row">
+        <span class="neg-badge">✕ 无无障碍直梯</span>
+        <span class="neg-badge">✕ 无站内便利店</span>
+        <span class="neg-badge">✕ 无母婴室</span>
+      </div>
+    </section>
+
+    <section class="notice-box" aria-label="站点公告">
+      工作日 07:30–09:00 部分闸机启用潮汐流向，请按站厅地面引导标志有序进站，携带大件行李乘客请走宽通道闸机。
+    </section>
+
+    <footer class="bottom-switcher">
+      <p class="section-head">切换通勤方向</p>
+      <div class="dir-group">
+        <button class="dir-btn active" type="button">早高峰 · 上班去公司</button>
+        <button class="dir-btn" type="button">晚高峰 · 下班回家</button>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

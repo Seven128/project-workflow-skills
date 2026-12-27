@@ -1,0 +1,19 @@
+{
+  "baseUrl": "prototype/index.html",
+  "out": ".capture",
+  "colorScheme": "dark",
+  "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+  "scenes": [
+    {
+      "name": "atelier-home",
+      "fullPage": true
+    },
+    {
+      "name": "atelier-home-modal",
+      "steps": [
+        { "click": "button[data-order='W-260411']" },
+        { "wait": 120 }
+      ]
+    }
+  ]
+}

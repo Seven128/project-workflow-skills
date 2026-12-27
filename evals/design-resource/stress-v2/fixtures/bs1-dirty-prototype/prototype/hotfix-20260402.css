@@ -1,0 +1,60 @@
+/* 2026-04-02 临时修复：突出住院监护与卡片边界 */
+.metric-card {
+  border: 1px solid #dfd3c3 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  min-height: 122px;
+}
+
+.action-btn {
+  background: #f3ebe0;
+  border: 1px solid #d7c9b8;
+}
+
+.metric-val {
+  font-size: 28px;
+  color: #1e293b;
+}
+
+.appt-row {
+  background: #faf7f2;
+  margin-bottom: 6px;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 4px;
+}
+
+.status-badge {
+  border: 1px solid #94a3b8;
+}
+
+.ward-panel {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border: 1px solid #334155 !important;
+  border-radius: 0px;
+}
+
+.ward-panel .panel-title {
+  color: #ffffff;
+  font-size: 19px;
+}
+
+.ward-card {
+  background: #1e293b !important;
+  border: 1px solid #38bdf8 !important;
+  color: #f1f5f9;
+  border-radius: 7px;
+}
+
+.ward-desc {
+  color: #cbd5e1 !important;
+}
+
+.ward-alert-pill {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 8px;
+  background: #38bdf8;
+  color: #ffffff;
+  font-size: 11px;
+  border-radius: 3px;
+}

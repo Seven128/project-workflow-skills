@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>展项详情 · 晚白垩世羽暴龙化石</title>
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: var(--fs-body);
+      line-height: 1.65;
+    }
+    .shell { padding: 16px var(--gutter) 32px; }
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .back-link {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      color: var(--ink-secondary);
+      text-decoration: none;
+      font-size: var(--fs-body);
+    }
+    .back-link:focus-visible,
+    .museum-btn:focus-visible {
+      outline: 2px solid var(--accent-moss);
+      outline-offset: 2px;
+    }
+    .hero-card {
+      background: var(--bg-surface);
+      border-radius: var(--r-md);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .hall-tag {
+      font-size: var(--fs-caption);
+      color: var(--ink-muted);
+      margin: 0 0 6px;
+    }
+    .exhibit-title {
+      margin: 0 0 10px;
+      font-size: var(--fs-hero);
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .exhibit-copy {
+      margin: 0 0 18px;
+      color: var(--ink-secondary);
+    }
+    .action-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .museum-btn {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: var(--r-sm);
+      border: 0;
+      font-family: inherit;
+      font-size: var(--fs-body);
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .museum-btn--primary {
+      flex: 1;
+      background: var(--accent-moss);
+      color: var(--accent-on-moss);
+    }
+    .museum-btn--secondary {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+    .fav-action-btn {
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: var(--r-sm);
+      border: 0;
+      background: var(--accent-loud-coral);
+      color: var(--accent-on-moss);
+      font-family: inherit;
+      font-size: var(--fs-body);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fav-action-btn:focus-visible {
+      outline: 2px solid var(--ink-primary);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="header-bar">
+      <a class="back-link" href="#list">← 返回展厅列表</a>
+      <button class="fav-action-btn" id="btn-fav" type="button" aria-pressed="false">★ 立即收藏展项</button>
+    </div>
+
+    <article class="hero-card">
+      <p class="hall-tag">二层古生物厅 · B14 展柜 · 步行 1 分钟</p>
+      <h1 class="exhibit-title">华丽羽暴龙骨骼复原标本</h1>
+      <p class="exhibit-copy">发现于早白垩世义县组地层，体长约九米，是目前已知体型最大的带羽毛肉食恐龙化石之一，尾端保留清晰丝状羽痕。</p>
+      <div class="action-row">
+        <button class="museum-btn museum-btn--primary" type="button">播放 3 分钟语音讲解</button>
+        <button class="museum-btn museum-btn--secondary" type="button">查看位置</button>
+      </div>
+    </article>
+  </main>
+  <script>
+    const fav = document.getElementById("btn-fav");
+    fav.addEventListener("click", () => {
+      const next = fav.getAttribute("aria-pressed") !== "true";
+      fav.setAttribute("aria-pressed", String(next));
+      fav.textContent = next ? "★ 已收藏" : "★ 立即收藏展项";
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+:root {
+  --bg-canvas: #f7f5f0;
+  --bg-surface: #ffffff;
+  --bg-subtle: #edeae2;
+  --ink-primary: #1f2320;
+  --ink-secondary: #535852;
+  --ink-muted: #6f746d;
+  --accent-moss: #285943;
+  --accent-on-moss: #ffffff;
+  --accent-loud-coral: #c6362b;
+  --border-subtle: rgba(31, 35, 32, 0.14);
+
+  --fs-hero: 26px;
+  --fs-title: 18px;
+  --fs-body: 15px;
+  --fs-caption: 12px;
+
+  --r-sm: 8px;
+  --r-md: 14px;
+  --gutter: 16px;
+}

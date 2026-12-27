@@ -1,0 +1,118 @@
+{
+  "tool": "design-capture",
+  "version": 1,
+  "generatedAt": "2026-12-27T17:57:17.523Z",
+  "config": "E:\\dev\\project-workflow-skills\\evals\\design-resource\\stress-v2\\fixtures\\bs6-blind-7q-traps\\scenes.json",
+  "browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "durationMs": 2993,
+  "lint": true,
+  "scenes": [
+    {
+      "name": "trap-1-commute",
+      "url": "file:///E:/dev/project-workflow-skills/evals/design-resource/stress-v2/fixtures/bs6-blind-7q-traps/trap-1-commute.html",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 2,
+        "mobile": true
+      },
+      "colorScheme": "light",
+      "fullPage": true,
+      "clip": null,
+      "screenshot": "trap-1-commute.png",
+      "shotAt": "2026-12-27T17:57:14.806Z",
+      "durationMs": 974,
+      "counts": {
+        "A": 0,
+        "C": 0,
+        "info": 1
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "rule": "accent-budget",
+          "selector": null,
+          "detail": "1 high-chroma fills across 1 hue bucket(s): #2563eb",
+          "rect": null
+        }
+      ]
+    },
+    {
+      "name": "trap-2-reading",
+      "url": "file:///E:/dev/project-workflow-skills/evals/design-resource/stress-v2/fixtures/bs6-blind-7q-traps/trap-2-reading.html",
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1,
+        "mobile": false
+      },
+      "colorScheme": "light",
+      "fullPage": true,
+      "clip": null,
+      "screenshot": "trap-2-reading.png",
+      "shotAt": "2026-12-27T17:57:15.780Z",
+      "durationMs": 853,
+      "counts": {
+        "A": 0,
+        "C": 1,
+        "info": 1
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "rule": "accent-budget",
+          "selector": null,
+          "detail": "1 high-chroma fills across 1 hue bucket(s): #2563eb",
+          "rect": null
+        },
+        {
+          "severity": "C",
+          "rule": "type-weight-imbalance",
+          "selector": "div.page > section.dark-hero-box > div > h1.hero-title",
+          "detail": "top-heavy weight clash: display 32px/w900 (div.page > section.dark-hero-box > div > h1.hero-title) paired with 6 frail small label(s) ≤13px e.g. 12px (weight 300, div.page > section.dark-hero-box > div > p.hero-kicker); lighten display weight (400–600) and strengthen small labels (500–600)",
+          "rect": {
+            "x": 88,
+            "y": 138,
+            "w": 512,
+            "h": 38
+          }
+        }
+      ]
+    },
+    {
+      "name": "trap-3-analytics",
+      "url": "file:///E:/dev/project-workflow-skills/evals/design-resource/stress-v2/fixtures/bs6-blind-7q-traps/trap-3-analytics.html",
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1,
+        "mobile": false
+      },
+      "colorScheme": "light",
+      "fullPage": true,
+      "clip": null,
+      "screenshot": "trap-3-analytics.png",
+      "shotAt": "2026-12-27T17:57:16.633Z",
+      "durationMs": 890,
+      "counts": {
+        "A": 0,
+        "C": 0,
+        "info": 1
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "rule": "accent-budget",
+          "selector": null,
+          "detail": "1 high-chroma fills across 1 hue bucket(s): #2563eb",
+          "rect": null
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "A": 0,
+    "C": 1,
+    "info": 3
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "out": "rendered",
+  "scenes": [
+    {
+      "name": "trap-1-commute",
+      "url": "trap-1-commute.html",
+      "viewport": { "width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": true },
+      "fullPage": true
+    },
+    {
+      "name": "trap-2-reading",
+      "url": "trap-2-reading.html",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      "name": "trap-3-analytics",
+      "url": "trap-3-analytics.html",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    }
+  ]
+}
