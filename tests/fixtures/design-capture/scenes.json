@@ -45,6 +45,46 @@
         { "eval": "document.body.dataset.afterAssert = '1'" },
         { "assert": "document.body.dataset.afterAssert === '1'", "why": "a failed assert must not stop later steps" }
       ]
+    },
+    {
+      // adversarial clean light page: rich legitimate patterns, MUST have 0 [A] and 0 false positives on all new rules
+      "name": "adversarial-clean-light",
+      "url": "adversarial-clean.html",
+      "fullPage": true
+    },
+    {
+      // adversarial clean dark page: proper lifted dark canvas + soft text, MUST have 0 dark-pure-contrast / 0 FP
+      "name": "adversarial-clean-dark",
+      "url": "adversarial-clean.html",
+      "colorScheme": "dark",
+      "fullPage": true
+    },
+    {
+      // adversarial OLED pure red-light night mode: pure #000 bg + red text, MUST have 0 dark-pure-contrast
+      "name": "adversarial-redlight",
+      "url": "adversarial-clean.html?redlight",
+      "colorScheme": "dark",
+      "fullPage": true
+    },
+    {
+      // planted new craft defects: text-clip, focus-outline-none, tabular-nums (table + output), cjk-latin-font-stack
+      "name": "craft-defects",
+      "url": "craft-defects.html",
+      "fullPage": true
+    },
+    {
+      // planted dark-pure-contrast: pure #000 canvas + pure #FFF reading text
+      "name": "craft-dark-pure",
+      "url": "craft-defects.html?pure-black",
+      "colorScheme": "dark",
+      "fullPage": true
+    },
+    {
+      // planted dark-pure-contrast on full-screen pure-#000 main wrapper inside non-#000 dark body
+      "name": "craft-dark-wrapper",
+      "url": "craft-defects.html?dark-wrapper",
+      "colorScheme": "dark",
+      "fullPage": true
     }
   ]
 }

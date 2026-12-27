@@ -1336,6 +1336,480 @@ function pageAudit(opts) {
     add("C", "transition-all", transAll[0], `${transAll.length} element(s) use transition: all with non-zero duration (${transAll.slice(0, 4).map(cssPath).join(" | ")}); list exact animated properties instead`);
   }
 
+  // text-clip: overflow-y: hidden|clip slicing a visible line of text vertically (excludes explicit line-clamp, scrollers & sr-only)
+  {
+    let clipN = 0;
+    const clipFlagged = new Set();
+    for (const ti of textItems) {
+      if (clipN >= 6) break;
+      if (ti.el.closest('[aria-hidden="true"]')) continue;
+      const clippers = [];
+      let clamped = false;
+      for (let c = ti.el; c && c !== body && c !== de; c = c.parentElement) {
+        const sc = cs(c);
+        if (parseInt(sc.webkitLineClamp, 10) > 0 || (sc.lineClamp && sc.lineClamp !== "none")) {
+          clamped = true;
+          break;
+        }
+        if (sc.clip !== "auto" || (sc.clipPath && sc.clipPath !== "none")) {
+          clamped = true;
+          break;
+        }
+        if (sc.overflowY === "auto" || sc.overflowY === "scroll") break;
+        if (sc.overflowY === "hidden" || sc.overflowY === "clip") {
+          const cr = c.getBoundingClientRect();
+          if (cr.width <= 4 || cr.height < 8) {
+            clamped = true;
+            break;
+          }
+          clippers.push(c);
+        }
+      }
+      if (clamped || !clippers.length) continue;
+      for (const clipper of clippers) {
+        if (clipFlagged.has(clipper)) continue;
+        const csClip = cs(clipper);
+        const cr = clipper.getBoundingClientRect();
+        if (clipper.scrollHeight <= clipper.clientHeight + 3) continue;
+        const clipTop = cr.top + (parseFloat(csClip.borderTopWidth) || 0);
+        const clipBottom = cr.bottom - (parseFloat(csClip.borderBottomWidth) || 0);
+        const isEllipsis = csClip.whiteSpace === "nowrap" && csClip.textOverflow === "ellipsis";
+        const minCutPx = isEllipsis ? 4 : 3;
+        const minCutFrac = isEllipsis ? 0.28 : 0.2;
+        let sliced = null;
+        for (const n of ti.el.childNodes) {
+          if (n.nodeType !== 3 || !n.nodeValue.trim()) continue;
+          const rg = document.createRange();
+          rg.selectNodeContents(n);
+          for (const rc of rg.getClientRects()) {
+            if (rc.width <= 1 || rc.height <= 2) continue;
+            const visB = clipBottom - rc.top;
+            const cutB = rc.bottom - clipBottom;
+            if (visB >= 2 && cutB >= Math.max(minCutPx, rc.height * minCutFrac)) {
+              sliced = { side: "bottom", cut: round(cutB), h: round(rc.height) };
+              break;
+            }
+            const visT = rc.bottom - clipTop;
+            const cutT = clipTop - rc.top;
+            if (visT >= 2 && cutT >= Math.max(minCutPx, rc.height * minCutFrac)) {
+              sliced = { side: "top", cut: round(cutT), h: round(rc.height) };
+              break;
+            }
+          }
+          if (sliced) break;
+        }
+        if (sliced) {
+          clipN++;
+          clipFlagged.add(clipper);
+          add("C", "text-clip", ti.el, `overflow:${csClip.overflowY} on ${cssPath(clipper)} slices a ${sliced.h}px text line by ${sliced.cut}px at the ${sliced.side} edge; grow container, allow scroll, or use explicit line-clamp`);
+          break;
+        }
+      }
+    }
+  }
+
+  // focus-outline-none: interactive controls stripping focus outline with no surviving visible :focus / :focus-visible / :focus-within / :has() replacement
+  {
+    const splitTopCommas = (str) => {
+      const res = [];
+      let start = 0;
+      let p = 0;
+      let b = 0;
+      let q = "";
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (q) {
+          if (ch === "\\") i++;
+          else if (ch === q) q = "";
+        } else if (ch === '"' || ch === "'") q = ch;
+        else if (ch === "(") p++;
+        else if (ch === ")" && p > 0) p--;
+        else if (ch === "[") b++;
+        else if (ch === "]" && b > 0) b--;
+        else if (ch === "," && p === 0 && b === 0) {
+          const s = str.slice(start, i).trim();
+          if (s) res.push(s);
+          start = i + 1;
+        }
+      }
+      const tail = str.slice(start).trim();
+      if (tail) res.push(tail);
+      return res;
+    };
+    const stripCssFns = (val) => {
+      let out = "";
+      let i = 0;
+      while (i < val.length) {
+        const m = /^(?:var|color-mix|rgba?|hsla?|oklch|oklab|hwb|lab|lch|color|calc)\s*\(/i.exec(val.slice(i));
+        if (m && (i === 0 || !/[\w-]/.test(val[i - 1]))) {
+          let d = 1;
+          i += m[0].length;
+          while (i < val.length && d > 0) {
+            if (val[i] === "(") d++;
+            else if (val[i] === ")") d--;
+            i++;
+          }
+          out += " ";
+        } else out += val[i++];
+      }
+      return out;
+    };
+    const stripFnArgs = (sel, fnName) => {
+      let out = "";
+      let i = 0;
+      const re = new RegExp(`^:${fnName}\\(`, "i");
+      while (i < sel.length) {
+        const m = re.exec(sel.slice(i));
+        if (m) {
+          let d = 1;
+          i += m[0].length;
+          while (i < sel.length && d > 0) {
+            if (sel[i] === "(") d++;
+            else if (sel[i] === ")") d--;
+            i++;
+          }
+        } else out += sel[i++];
+      }
+      return out;
+    };
+    const selSpec = (sel) => {
+      const s = stripFnArgs(sel, "where").replace(/::[\w-]+/g, " ");
+      const ids = (s.match(/#[A-Za-z_][\w-]*/g) || []).length;
+      const cls = (s.match(/\.[A-Za-z_][\w-]*|\[[^\]]+\]|:(?!is\(|not\(|has\(|where\()[A-Za-z_][\w-]*/g) || []).length;
+      const tags = (s.replace(/#[A-Za-z_][\w-]*|\.[A-Za-z_][\w-]*|\[[^\]]+\]|:[A-Za-z_][\w-]*/g, " ").match(/\b[A-Za-z][A-Za-z0-9-]*\b/g) || []).length;
+      return ids * 10000 + cls * 100 + tags;
+    };
+    const isKeywordNone = (v) => !v || /^(?:none|transparent|initial|unset|inherit|revert|hidden)$/i.test(v.trim());
+    const hasVisibleBoxShadow = (st) => {
+      const bs = (st.boxShadow || "").trim();
+      if (isKeywordNone(bs)) return false;
+      if (/^(?:rgba?\([^)]*,\s*0(?:\.0+)?\)|transparent)\s+0(?:px)?\s+0(?:px)?\s+0(?:px)?(?:\s+0(?:px)?)?$/i.test(bs)) return false;
+      if (/^0(?:px)?\s+0(?:px)?\s+0(?:px)?(?:\s+0(?:px)?)?(?:\s+(?:transparent|rgba?\([^)]*,\s*0(?:\.0+)?\)))?$/i.test(bs)) return false;
+      return true;
+    };
+    const hasVisibleOutline = (st) => {
+      const os = st.outlineStyle;
+      const ow = st.outlineWidth;
+      const oc = st.outlineColor;
+      if (os && os !== "none" && ow !== "0px" && oc !== "transparent" && (!oc || (parseColor(oc) || { a: 1 }).a > 0.05)) return true;
+      if (st.outline && !/\b(?:none|0(?:px|em|rem)?|transparent)\b/i.test(stripCssFns(st.outline))) return true;
+      return false;
+    };
+    const hasVisibleBorder = (st) => {
+      if (st.borderWidth === "0px" || st.borderStyle === "none" || st.borderStyle === "hidden") return false;
+      if (st.border && !/\b(?:none|hidden|0(?:px|em|rem)?|transparent)\b/i.test(stripCssFns(st.border))) return true;
+      for (const p of ["borderWidth", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth"]) {
+        const v = (st[p] || "").trim();
+        if (v && (/var\(/i.test(v) || parseFloat(v) > 0)) return true;
+      }
+      for (const p of ["borderColor", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor"]) {
+        const v = (st[p] || "").trim();
+        if (!isKeywordNone(v) && (parseColor(v) || { a: 1 }).a > 0.05) return true;
+      }
+      return false;
+    };
+    const hasVisibleBgOrDeco = (st) => {
+      for (const p of ["backgroundColor", "background", "textDecoration", "textDecorationLine", "filter"]) {
+        const v = (st[p] || "").trim();
+        if (isKeywordNone(v)) continue;
+        if (p === "backgroundColor" && (parseColor(v) || { a: 1 }).a <= 0.05) continue;
+        if (p === "background" && /^(?:none|transparent)$/i.test(stripCssFns(v).trim())) continue;
+        return true;
+      }
+      return false;
+    };
+    const focusChannels = (st) => {
+      const setsOutline = hasVisibleOutline(st);
+      const setsShadow = hasVisibleBoxShadow(st);
+      const setsOther = hasVisibleBorder(st) || hasVisibleBgOrDeco(st);
+      return { any: setsOutline || setsShadow || setsOther, setsOutline, setsShadow, setsOther };
+    };
+    const stripsOutline = (st) => {
+      if (st.outlineStyle === "none" || st.outlineWidth === "0px") return true;
+      if (st.outlineColor === "transparent" || (st.outlineColor && (parseColor(st.outlineColor) || { a: 0 }).a <= 0.01)) return true;
+      if (st.outline && /\b(?:none|0(?:px|em|rem)?|transparent)\b/i.test(stripCssFns(st.outline))) return true;
+      return false;
+    };
+    const clearsShadow = (st) => Boolean(st.boxShadow) && !hasVisibleBoxShadow(st);
+    const hasPseudoEl = (sel) => /::[\w-]+|:(?:before|after|first-line|first-letter)\b/i.test(sel);
+    const cleanFocusSel = (sel, stripPseudoEl) => {
+      let s = sel.replace(/:focus-visible\b/gi, "").replace(/:focus\b/gi, "");
+      if (stripPseudoEl) s = s.replace(/::?(?:before|after)\b/gi, "");
+      s = s.replace(/:(?:is|where)\(\s*\)/gi, "").trim();
+      return s || "*";
+    };
+    const resolveNested = (parents, rawSelText) => {
+      const parts = splitTopCommas(rawSelText);
+      if (!parents.length) return parts;
+      const res = [];
+      for (const p of parents) {
+        for (const c of parts) {
+          if (c.includes("&")) res.push(c.replace(/&/g, /[\s>+~,]/.test(p) ? `:is(${p})` : p));
+          else res.push(`${p} ${c}`);
+        }
+      }
+      return res;
+    };
+    const baseStrips = [];
+    const focusRules = [];
+    const withinRules = [];
+    let ruleOrder = 0;
+    const walkFocus = (rules, parentSels = []) => {
+      for (const rule of rules) {
+        if (rule.type === 1 && rule.selectorText && rule.style) {
+          const st = rule.style;
+          const stripped = stripsOutline(st);
+          const ch = focusChannels(st);
+          const clrSh = clearsShadow(st);
+          const resolved = resolveNested(parentSels, rule.selectorText);
+          for (const sel of resolved) {
+            const ord = ++ruleOrder;
+            if (/:focus-within\b/i.test(sel)) {
+              if (ch.any) withinRules.push(cleanFocusSel(sel.replace(/:focus-within\b/gi, ""), true));
+              continue;
+            }
+            if (/:has\([^)]*:focus(?:-visible)?[^)]*\)/i.test(sel)) {
+              if (ch.any) withinRules.push(cleanFocusSel(stripFnArgs(sel, "has"), true));
+              continue;
+            }
+            if (/:focus:not\(:focus-visible\)/i.test(sel)) continue;
+            const isFocus = /:focus(?:-visible)?\b/i.test(sel);
+            if (isFocus) {
+              const spec = selSpec(sel);
+              if (ch.any) {
+                focusRules.push({ sel: cleanFocusSel(sel, true), order: ord, spec, restore: true, strip: false, ...ch });
+              } else if (stripped && !hasPseudoEl(sel)) {
+                focusRules.push({ sel: cleanFocusSel(sel, false), order: ord, spec, restore: false, strip: true, clearsShadow: clrSh });
+              }
+            } else if (stripped && !hasPseudoEl(sel)) {
+              baseStrips.push(sel);
+            }
+          }
+          if (rule.cssRules && rule.cssRules.length) walkFocus(rule.cssRules, resolved);
+        } else if (rule.cssRules) {
+          if (rule.type === 4 && rule.conditionText && !matchMedia(rule.conditionText).matches) continue;
+          if (rule.type === 12 && rule.conditionText && typeof CSS !== "undefined" && CSS.supports) {
+            try {
+              if (!CSS.supports(rule.conditionText)) continue;
+            } catch {}
+          }
+          walkFocus(rule.cssRules, parentSels);
+        }
+      }
+    };
+    for (const sh of document.styleSheets) {
+      try {
+        walkFocus(sh.cssRules);
+      } catch {}
+    }
+    const anyFocusStrip = focusRules.some((r) => r.strip);
+    if (baseStrips.length || anyFocusStrip || ctrls.some((c) => stripsOutline(c.el.style))) {
+      const safeMatch = (el, sel) => {
+        try {
+          return el.matches(sel);
+        } catch {
+          return false;
+        }
+      };
+      const focusOffenders = [];
+      for (const c of ctrls.slice(0, 120)) {
+        const el = c.el;
+        if (el.matches(":disabled,[aria-disabled=true]") || el.getAttribute("tabindex") === "-1") continue;
+        const matched = focusRules.filter((r) => safeMatch(el, r.sel));
+        const stripped = stripsOutline(el.style) || baseStrips.some((sel) => safeMatch(el, sel)) || matched.some((r) => r.strip);
+        if (!stripped) continue;
+        let hitWithin = false;
+        for (let anc = el.parentElement; anc && anc !== body && anc !== de; anc = anc.parentElement) {
+          if (withinRules.some((sel) => safeMatch(anc, sel))) {
+            hitWithin = true;
+            break;
+          }
+        }
+        if (hitWithin) continue;
+        const restores = matched.filter((r) => r.restore);
+        const stripsOnly = matched.filter((r) => r.strip);
+        const survivingRestore = restores.some((res) => {
+          // A later/higher-specificity focus-strip overrides a restore if it clears every channel the restore set.
+          return !stripsOnly.some((s) => {
+            const beats = s.spec > res.spec || (s.spec === res.spec && s.order > res.order);
+            if (!beats) return false;
+            if (res.setsOther) return false;
+            if (res.setsShadow && !s.clearsShadow) return false;
+            return true;
+          });
+        });
+        if (survivingRestore) continue;
+        focusOffenders.push(el);
+      }
+      if (focusOffenders.length) {
+        add("C", "focus-outline-none", focusOffenders[0], `${focusOffenders.length} interactive control(s) strip focus outline with no visible :focus-visible / :focus / :focus-within replacement (${focusOffenders.slice(0, 4).map(cssPath).join(" | ")}); provide a ≥3:1 visible focus indicator`);
+      }
+    }
+  }
+
+  // tabular-nums: aligned numeric columns (table or ≥3 stacked metric cells) & live numeric <output>/[aria-live] readouts
+  {
+    const isMonoOrTabular = (s) => {
+      if (/\btabular-nums\b/i.test(s.fontVariantNumeric || "")) return true;
+      if (/["']tnum["'](?:\s*(?:1|on))?(?:\s*,|\s*$)/i.test(s.fontFeatureSettings || "")) return true;
+      const firstFont = (s.fontFamily || "").split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
+      return /mono|consolas|menlo|monaco|courier|code|fixed|inconsolata|iosevka|cascadia|jetbrains|andale|\bhack\b/i.test(firstFont);
+    };
+    const cellHasTabular = (td) => {
+      if (isMonoOrTabular(cs(td))) return true;
+      const tw2 = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
+      let checked = 0;
+      for (let n = tw2.nextNode(); n; n = tw2.nextNode()) {
+        if (!/\d/.test(n.nodeValue || "")) continue;
+        const pe = n.parentElement;
+        if (!pe) continue;
+        checked++;
+        if (!isMonoOrTabular(cs(pe))) return false;
+      }
+      return checked > 0;
+    };
+    const isNumericReadout = (t) => {
+      if (!t || t.length > 22) return false;
+      const digits = (t.match(/\d/g) || []).length;
+      if (digits < 2) return false;
+      const stripped = t
+        .replace(/\b(?:dbm|ghz|mhz|khz|hz|gbps|mbps|kbps|bps|kwh|mwh|wh|mw|kw|gw|ms|us|ns|km|cm|mm|kg|mg|ml|gb|mb|kb|tb|pb|min|sec|hr|px|pt|em|rem|am|pm|fps|bpm|rpm|usd|cny|eur|gbp|jpy|hkd|twd|db)\b/gi, "")
+        .replace(/(?<=\d[\d.,\s°]*)(?:[vwacfhmsglk]\b|[Ω%‰°元万亿秒分时天档次条项人个件份度])/gi, "")
+        .replace(/[\d.,:+\-–—/%‰$€£¥₩°Ω\s()·]/g, "");
+      return stripped.length === 0;
+    };
+    let tabN = 0;
+    const tabReported = new Set();
+    for (const tbl of document.querySelectorAll("table")) {
+      if (tabN >= 4 || isIgnored(tbl) || !visRect(tbl)) continue;
+      const cols = new Map();
+      for (const tr of tbl.querySelectorAll("tr")) {
+        const tds = [...tr.children].filter((c) => c.tagName === "TD");
+        tds.forEach((td, idx) => {
+          if (!visRect(td) || isIgnored(td)) return;
+          const t = (td.textContent || "").replace(/\s+/g, " ").trim();
+          if (isNumericReadout(t)) (cols.get(idx) || cols.set(idx, []).get(idx)).push(td);
+        });
+      }
+      for (const [, cells] of cols) {
+        if (cells.length < 3) continue;
+        const bad = cells.filter((td) => !cellHasTabular(td));
+        if (bad.length >= 3) {
+          tabN++;
+          bad.forEach((b) => tabReported.add(b));
+          add("C", "tabular-nums", bad[0], `${bad.length} aligned numeric table cells lack font-variant-numeric: tabular-nums (e.g. "${(bad[0].textContent || "").trim()}")`);
+          break;
+        }
+      }
+    }
+    const isCenteredEl = (el, s) => {
+      if (s.textAlign === "center") return true;
+      if (/flex/.test(s.display) && s.justifyContent === "center") return true;
+      return false;
+    };
+    const numItems = textItems
+      .filter((ti) => !tabReported.has(ti.el) && !ti.el.closest("table") && !isCenteredEl(ti.el, ti.s) && isNumericReadout(ti.t) && !isMonoOrTabular(ti.s))
+      .map((ti) => ({ ...ti, ex: textExtent(ti.el) || ti.r }));
+    for (const edge of ["right", "left"]) {
+      const sorted = numItems.filter((ni) => !tabReported.has(ni.el)).sort((a, b) => a.ex[edge] - b.ex[edge]);
+      const clusters = [];
+      for (const ni of sorted) {
+        const last = clusters[clusters.length - 1];
+        if (last && Math.abs(ni.ex[edge] - last[0].ex[edge]) <= 3) last.push(ni);
+        else clusters.push([ni]);
+      }
+      for (const group of clusters) {
+        if (tabN >= 5 || group.length < 3) continue;
+        const rows = [];
+        for (const g of group.sort((a, b) => a.r.top - b.r.top)) {
+          if (!rows.length || (g.r.top - rows[rows.length - 1].r.top >= 12 && g.r.top - rows[0].r.top <= 600)) rows.push(g);
+        }
+        if (rows.length >= 3) {
+          tabN++;
+          rows.forEach((x) => tabReported.add(x.el));
+          add("C", "tabular-nums", rows[0].el, `${rows.length} vertically aligned numeric readouts lack font-variant-numeric: tabular-nums (e.g. "${rows[0].t}")`);
+        }
+      }
+    }
+    for (const ti of textItems) {
+      if (tabN >= 6) break;
+      if (tabReported.has(ti.el) || !isNumericReadout(ti.t) || isMonoOrTabular(ti.s)) continue;
+      if (ti.el.tagName === "OUTPUT" || ti.el.closest("output,[aria-live=polite],[aria-live=assertive]")) {
+        tabN++;
+        add("C", "tabular-nums", ti.el, `live numeric readout "${ti.t}" lacks font-variant-numeric: tabular-nums (digits jitter when updating)`);
+      }
+    }
+  }
+
+  // dark-pure-contrast: pure #000 dark-mode canvas (or full-screen pure-#000 app surface) paired with pure #FFF reading text (halation/glare)
+  if (!matchMedia("(prefers-contrast: more)").matches) {
+    const hasLargePureBlackSurface =
+      lum(base) <= 0.002 ||
+      items.some(({ el, r }) => {
+        if (r.width * r.height < VW * H * 0.5) return false;
+        const bg = parseColor(cs(el).backgroundColor);
+        return !!bg && bg.a >= 0.95 && lum(bg) <= 0.002;
+      });
+    if (hasLargePureBlackSurface) {
+      const harsh = [];
+      let harshChars = 0;
+      for (const ti of textItems) {
+        if (ti.el.closest("button,[role=button],code,pre,kbd,samp,:disabled,[aria-disabled=true]")) continue;
+        const tc = parseColor(ti.s.color);
+        if (!tc) continue;
+        const li = lineInfo(ti.el, ti.fs);
+        const pr = li ? li.first : ti.r;
+        const bg = effectiveBg(ti.el, pr.left + Math.min(pr.width, 8) / 2, pr.top + pr.height / 2);
+        if (!bg || lum(bg) > 0.002) continue;
+        const fg = blend({ ...tc, a: tc.a * opacityOf(ti.el) }, bg);
+        if (lum(fg) >= 0.985) {
+          harsh.push(ti.el);
+          harshChars += ti.t.length;
+        }
+      }
+      if (harsh.length >= 1 && harshChars >= 12) {
+        add("C", "dark-pure-contrast", harsh[0], `${harsh.length} dark-mode text block(s) pair pure #000 background with pure #FFF text (${harshChars} chars), risking halation glare; lift dark canvas (~OKLCH L 0.14–0.20) and soften text (~L 0.90–0.94)`);
+      }
+    }
+  }
+
+  // cjk-latin-font-stack: compact boxed pure-CJK buttons/pills putting a named Western font ahead of CJK without optical compensation
+  {
+    const GENERIC_OR_SYS = /^(?:system-ui|-apple-system|blinkmacsystemfont|sans-serif|serif|monospace|cursive|fantasy|ui-sans-serif|ui-serif|ui-rounded|ui-monospace|emoji|math|fangsong|segoe ui)$/i;
+    const UA_BTN_DEFAULT = /^(?:arial|helvetica|tahoma|lucida grande|ms shell dlg|ms shell dlg 2|\.applesystemuifont)$/i;
+    const CJK_FONT_RE = /(?:pingfang|hiragino|yahei|heiti|songti|kaiti|yuanti|noto\s*(?:sans|serif)\s*(?:sc|tc|hk|jp|kr|cjk)|source\s*han|思源|微软雅黑|苹方|黑体|宋体|楷体|圆体|冬青|文泉驿|方正|霞鹜|lxgw|misans|harmonyos|alibaba|puhuiti|simsun|simhei|dengxian|meiryo|yu\s*gothic|malgun|apple\s*sd\s*gothic|cjk)/i;
+    const cjkLatin = [];
+    const seenHost = new Set();
+    for (const ti of textItems) {
+      const { el, t, s } = ti;
+      const hostEl = el.matches("button,a,[role=button],[role=tab]") ? el : el.closest("button,a,[role=button],[role=tab]") || el;
+      if (seenHost.has(hostEl) || hostEl.closest("[data-optical-cjk]")) continue;
+      const hr = hostEl.getBoundingClientRect();
+      const hs = cs(hostEl);
+      const boxed = paintsBox(hostEl, hs);
+      const isCtrl = boxed && (hostEl.matches("button,a,[role=button],[role=tab]") || (hr.width <= 220 && (radiusPx(hs.borderTopLeftRadius, hr.width) || 0) >= 4));
+      if (!isCtrl || hr.height < 18 || hr.height > 48.5) continue;
+      const fullTxt = (hostEl.textContent || "").replace(/\s+/g, " ").trim();
+      if (/[A-Za-z0-9]/.test(fullTxt) || cjkCount(fullTxt) < 2) continue;
+      const li = lineInfo(el, ti.fs);
+      if (li && li.lines > 1) continue;
+      const fam = (s.fontFamily || "").split(",").map((x) => x.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+      if (!fam.length || GENERIC_OR_SYS.test(fam[0]) || CJK_FONT_RE.test(fam[0])) continue;
+      if (fam.length === 1 && UA_BTN_DEFAULT.test(fam[0]) && hostEl.matches("button,input,select,textarea")) continue;
+      const hasComp = (st) => {
+        const padDiff = Math.abs((parseFloat(st.paddingTop) || 0) - (parseFloat(st.paddingBottom) || 0));
+        return padDiff >= 0.8 || (st.transform && st.transform !== "none") || (st.position === "relative" && !!(parseFloat(st.top) || parseFloat(st.bottom))) || (st.verticalAlign && !["baseline", "middle"].includes(st.verticalAlign));
+      };
+      if (hasComp(hs) || (hostEl !== el && hasComp(s))) continue;
+      seenHost.add(hostEl);
+      cjkLatin.push({ el: hostEl, first: fam[0], t: fullTxt });
+    }
+    if (cjkLatin.length) {
+      const ex = cjkLatin.slice(0, 4).map((x) => `${cssPath(x.el)}("${x.t.slice(0, 8)}")`).join(" | ");
+      add("C", "cjk-latin-font-stack", cjkLatin[0].el, `${cjkLatin.length} compact pure-CJK button/pill(s) lead with Western font "${cjkLatin[0].first}" without optical compensation (${ex}); put a CJK font first or add 1–2px vertical baseline compensation`);
+    }
+  }
+
   // design-token compliance: rendered font sizes, colors and radii should come from the design system
   if (tokens !== false) {
     const want = tokens === true ? null : tokens === "auto" ? ["token"] : tokens.sheets;
@@ -1573,7 +2047,7 @@ function totals(scenes) {
   return t;
 }
 
-function writeMarkdown(report, file) {
+function writeMarkdown(report, file, sheets = []) {
   const t = report.totals;
   const lines = [`# Design capture report`, ``, `${report.generatedAt} · ${report.scenes.length} scenes · browser: ${path.basename(report.browser || "?")}`, ``, `| # | scene | A | C | top findings |`, `|---|---|---|---|---|`];
   report.scenes.forEach((s, i) => {
@@ -1585,7 +2059,11 @@ function writeMarkdown(report, file) {
     const more = s.findings.filter((f) => f.severity !== "info").length - top.length;
     lines.push(`| ${i + 1} | ${mdCell(s.name)} | ${s.counts.A} | ${s.counts.C} | ${top.join("<br>") || "—"}${more > 0 ? `<br>… +${more} more in report.json` : ""} |`);
   });
-  lines.push("", `A=${t.A} C=${t.C}`, `(info=${t.info}; [A] = hard fail, fix before review; [C] = fix or explain before blind review)`, "");
+  lines.push("", `A=${t.A} C=${t.C}`, `(info=${t.info}; [A] = hard fail, fix before review; [C] = fix or explain before blind review)`);
+  if (sheets.length) {
+    lines.push(`contact-sheet: ${sheets.map((f) => path.basename(f)).join(", ")} (overview — inspect this first when >=3 scenes; open individual PNGs only for abnormal scenes or 2x close-ups)`);
+  }
+  lines.push("");
   fs.writeFileSync(file, lines.join("\n"));
 }
 
@@ -1687,8 +2165,8 @@ async function main() {
     const report = { tool: "design-capture", version: 1, generatedAt: new Date().toISOString(), config: cfg.file, browser: found.path, durationMs: Date.now() - t0, lint: args.lint, scenes, totals: totals(scenes) };
     fs.writeFileSync(reportFile, JSON.stringify(report, null, 2));
     const mdFile = path.join(outDir, "report.md");
-    writeMarkdown(report, mdFile);
     const sheets = await renderSheets(browser.cdp, report, outDir, args.sheetSize);
+    writeMarkdown(report, mdFile, sheets);
     const run = totals(results);
     console.log(`out: ${outDir}\nreport: ${mdFile}`);
     for (const f of sheets) console.log(`sheet: ${f}`);

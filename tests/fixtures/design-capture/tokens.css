@@ -8,5 +8,10 @@
   --c-surface: #f2f4f7;
   --c-accent: #1f6feb;
   --c-on-accent: #ffffff;
+  --c-black: #000000;
+  --c-dark-bg: #141518;
+  --c-dark-surface: #1e2026;
+  --c-dark-text: #eceef2;
+  --c-redlight: #d92020;
   --r-card: 12px;
 }

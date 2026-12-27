@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>craft defects planted fixture</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 system-ui, sans-serif; color: #222222; background: #ffffff; }
+  main { padding: 16px; }
+  h1 { font-size: 24px; margin: 0 0 12px; }
+  /* 1. Planted text-clip: fixed height slices line 2 in half (direct + nested overflow:hidden) */
+  .sliced-box {
+    height: 34px;
+    overflow: hidden;
+    line-height: 24px;
+    background: #f2f4f7;
+    border-radius: 12px;
+    padding: 0 12px;
+    margin: 0 0 12px;
+  }
+  .outer-clip {
+    height: 34px;
+    overflow: hidden;
+    line-height: 24px;
+    background: #f2f4f7;
+    border-radius: 12px;
+    padding: 0 12px;
+    margin: 0 0 12px;
+  }
+  .inner-clip { overflow: hidden; }
+  /* 2. Planted focus-outline-none: direct, :focus-visible, :is(), border:0, cascade override, native CSS nesting */
+  .bare-btn {
+    outline: none;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    background: #1f6feb;
+    color: #ffffff;
+    font-size: 15px;
+  }
+  .bare-link { display: inline-flex; align-items: center; min-height: 44px; color: #1f6feb; }
+  .bare-link:focus-visible { outline: 0; }
+  :is(.is-strip-btn, .unused-sel):focus-visible { outline: none; }
+  .border0-btn:focus { outline: none; border: 0; }
+  .base-ring:focus-visible { box-shadow: 0 0 0 2px #1f6feb; }
+  .override-strip-btn:focus-visible { outline: none; box-shadow: none; }
+  .nest-strip-host { .nest-strip-btn { outline: none; } }
+  /* 3. Planted tabular-nums: aligned numeric table + live output (ms / V / W) without tabular-nums */
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  td { padding: 6px 8px; }
+  td.val { text-align: right; }
+  output.live-num { display: inline-block; font-size: 15px; }
+  /* 4. Planted cjk-latin-font-stack: multi-font Western ahead of CJK + single-token authored "Inter" */
+  .latin-pill {
+    font-family: "Nunito", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 6px 14px;
+    height: 36px;
+    border: 0;
+    border-radius: 9999px;
+    background: #e8f0fe;
+    color: #1f4b99;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .single-inter-pill {
+    font-family: "Inter";
+    padding: 6px 14px;
+    height: 36px;
+    border: 0;
+    border-radius: 9999px;
+    background: #e8f0fe;
+    color: #1f4b99;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+  }
+  /* 5. Planted dark-pure-contrast when ?pure-black or ?dark-wrapper is active */
+  body.pure-black { background: #000000; color: #ffffff; }
+  body.pure-black .sliced-box, body.pure-black .outer-clip { background: #000000; color: #ffffff; }
+  html.dark-wrap-mode { color-scheme: dark; }
+  body.dark-wrap-mode { background: #121212; }
+  body.dark-wrap-mode main { min-height: 100vh; background: #000000; color: #ffffff; }
+  body.dark-wrap-mode .sliced-box, body.dark-wrap-mode .outer-clip { background: #000000; color: #ffffff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>新增工艺缺陷自测页</h1>
+  <div class="sliced-box">第一行完整文字内容排在这里，第二行中文文字被固定高度容器拦腰截断了一半高度。</div>
+  <div class="outer-clip"><div class="inner-clip">外层固定高度套内层隐藏容器，第二行中文文字被外层容器拦腰截断了一半高度。</div></div>
+  <div>
+    <button class="bare-btn">无焦点环按钮</button>
+    <a class="bare-link" href="#x">无焦点链接</a>
+    <button class="is-strip-btn">IS去框</button>
+    <button class="border0-btn">零边去框</button>
+    <button class="base-ring override-strip-btn">覆写去框</button>
+    <span class="nest-strip-host"><button class="nest-strip-btn">嵌套去框</button></span>
+  </div>
+  <table>
+    <tbody>
+      <tr><td>一月</td><td class="val">¥128.00</td></tr>
+      <tr><td>二月</td><td class="val">¥45.50</td></tr>
+      <tr><td>三月</td><td class="val">¥1,020.00</td></tr>
+    </tbody>
+  </table>
+  <p>延迟：<output class="live-num">12.4 ms</output> · 电压：<output class="live-num">13.42 V</output> · 功率：<output class="live-num">48.6 W</output></p>
+  <button class="latin-pill">湖畔露营</button>
+  <button class="single-inter-pill">立即开始</button>
+  <p class="dark-copy">这是一段用于检测暗色模式纯黑背景配纯白高眩光文字的阅读正文。</p>
+</main>
+<script>
+  if (location.search.indexOf('pure-black') >= 0) document.body.classList.add('pure-black');
+  if (location.search.indexOf('dark-wrapper') >= 0) {
+    document.documentElement.classList.add('dark-wrap-mode');
+    document.body.classList.add('dark-wrap-mode');
+  }
+</script>
+</body>
+</html>

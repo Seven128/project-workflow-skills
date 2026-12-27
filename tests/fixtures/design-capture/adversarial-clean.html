@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>adversarial clean stress fixture</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  @property --adv-progress {
+    syntax: "<percentage>";
+    initial-value: 50%;
+    inherits: false;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: var(--fs-body)/1.65 system-ui, sans-serif;
+    color: var(--c-text);
+    background: var(--c-bg);
+  }
+  main { padding: var(--gutter); max-width: 720px; margin: 0 auto; }
+  h1 { font-size: var(--fs-title); margin: 0 0 12px; line-height: 1.2; }
+  .card {
+    background-color: var(--c-surface);
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><rect fill='#ff0000' fill-opacity='0.01' width='1' height='1'/></svg>");
+    border-radius: var(--r-card);
+    padding: 16px;
+    margin: 0 0 12px;
+    overflow: hidden;
+    position: relative;
+  }
+  .progress-bar { width: var(--adv-progress); height: 2px; background: var(--c-accent); margin-bottom: 8px; }
+  .watermark {
+    position: absolute;
+    right: -8px;
+    bottom: -14px;
+    font-size: var(--fs-title);
+    opacity: 0.1;
+    pointer-events: none;
+  }
+  /* 1. Legitimate text clipping patterns (must NOT trigger text-clip) */
+  .clamped {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 0 0 8px;
+  }
+  .ellipsis {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0 0 8px;
+  }
+  .scroll-box {
+    max-height: 54px;
+    overflow-y: auto;
+    margin: 0 0 8px;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .collapsed {
+    height: 0;
+    overflow: hidden;
+  }
+  /* 2. Legitimate custom focus replacements (must NOT trigger focus-outline-none) */
+  .btn-mouse-only {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--r-card);
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font-size: var(--fs-body);
+  }
+  .btn-mouse-only:focus:not(:focus-visible) { outline: none; }
+  .btn-ring {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--r-card);
+    background: var(--c-black);
+    color: var(--c-on-accent);
+    font-size: var(--fs-body);
+  }
+  .btn-ring:focus { outline: none; }
+  .btn-ring:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--c-accent); }
+  .search-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--c-bg);
+    border-radius: var(--r-card);
+    padding: 4px 12px;
+    margin: 8px 0;
+  }
+  .search-wrap:focus-within { box-shadow: 0 0 0 2px var(--c-accent); }
+  .search-wrap input {
+    width: 100%;
+    height: 44px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--c-text);
+    font-size: var(--fs-body);
+  }
+  .link-alt {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--c-accent);
+  }
+  .link-alt:focus-visible { outline: none; background-color: var(--c-surface); text-decoration: underline; }
+  .btn-disabled { outline: none; min-height: 44px; font-size: var(--fs-body); }
+  /* 2b. Modern CSS focus patterns: native nesting, :is(), color-mix() outline, ::after ring, :has(:focus-visible) */
+  .btn-nested {
+    outline: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-card);
+    background: var(--c-accent); color: var(--c-on-accent); font-size: var(--fs-body);
+    &:focus-visible { box-shadow: 0 0 0 3px var(--c-accent); }
+  }
+  .btn-is {
+    outline: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-card);
+    background: var(--c-accent); color: var(--c-on-accent); font-size: var(--fs-body);
+  }
+  :is(.btn-is, .btn-other):focus-visible { box-shadow: 0 0 0 3px var(--c-accent); }
+  .btn-colormix {
+    outline: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-card);
+    background: var(--c-accent); color: var(--c-on-accent); font-size: var(--fs-body);
+  }
+  .btn-colormix:focus-visible { outline: 2px solid color-mix(in oklch, var(--c-accent) 90%, transparent); }
+  .btn-after {
+    position: relative; outline: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-card);
+    background: var(--c-accent); color: var(--c-on-accent); font-size: var(--fs-body);
+  }
+  .btn-after:focus-visible::after { content: ""; position: absolute; inset: -3px; border: 2px solid var(--c-accent); border-radius: var(--r-card); }
+  .has-wrap { display: flex; align-items: center; background: var(--c-bg); border-radius: var(--r-card); padding: 4px 12px; margin: 8px 0; }
+  .has-wrap:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--c-accent); }
+  .has-wrap input { width: 100%; height: 44px; border: 0; outline: none; background: transparent; color: var(--c-text); font-size: var(--fs-body); }
+  .plain-nav-link { font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif; display: inline-flex; align-items: center; min-height: 44px; color: var(--c-accent); text-decoration: none; }
+
+  /* 3. Legitimate tabular / monospace numeric columns (must NOT trigger tabular-nums) */
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+  td { padding: 6px 8px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+  td .num-inner { font-variant-numeric: tabular-nums; }
+  .mono-list { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+  .mono-val { font-family: ui-monospace, Consolas, monospace; }
+  .monaco-val { font-family: Monaco, monospace; }
+  .preset-stack { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .preset-btn { width: 100%; min-height: 44px; border: 0; border-radius: var(--r-card); background: var(--c-bg); color: var(--c-text); font-size: var(--fs-body); text-align: center; }
+  output.tnum { font-feature-settings: "tnum" 1; display: inline-block; }
+
+  /* 4. Legitimate CJK compact buttons/pills (must NOT trigger cjk-latin-font-stack) */
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .pill {
+    min-height: 44px;
+    border: 0;
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--c-accent) 14%, transparent);
+    color: var(--pill-custom-fg, var(--c-text));
+    font-size: var(--fs-body);
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .pill-sys { font-family: system-ui, sans-serif; }
+  .pill-cjk-first { font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Inter", sans-serif; }
+  .pill-pad-comp { font-family: "Nunito", "PingFang SC", sans-serif; height: 44px; line-height: 1.4; padding: 7px 14px 9px; }
+  .pill-trans-comp { font-family: "Inter", "PingFang SC", sans-serif; }
+  .pill-trans-comp span { display: inline-block; transform: translateY(-1px); }
+  .pill-mixed { font-family: "Inter", "PingFang SC", sans-serif; }
+
+  /* 5. Legitimate dark mode & OLED pure red-light mode (must NOT trigger dark-pure-contrast) */
+  @media (prefers-color-scheme: dark) {
+    body { background: var(--c-dark-bg); color: var(--c-dark-text); }
+    .card { background-color: var(--c-dark-surface); }
+    .search-wrap, .has-wrap, .preset-btn { background: var(--c-dark-bg); color: var(--c-dark-text); }
+    .search-wrap input, .has-wrap input { color: var(--c-dark-text); }
+    .pill { color: var(--c-dark-text); }
+  }
+  body.redlight { background: var(--c-black); color: var(--c-redlight); }
+  body.redlight .card { background-color: var(--c-black); background-image: none; }
+  body.redlight .pill, body.redlight .preset-btn { color: var(--c-redlight); }
+</style>
+</head>
+<body>
+<main>
+  <h1>合法对抗样本压测页</h1>
+  <div class="card">
+    <div class="progress-bar"></div>
+    <span class="watermark" aria-hidden="true" data-bleed>样本背景水印</span>
+    <p class="clamped">这是一段显式启用了标准两行截断的长段落说明，虽然真实内容有三到四行，但属于设计意图明确的多行省略，不应被误报为无意裁切半行文字。</p>
+    <p class="ellipsis">单行省略号截断的标题文案在窄屏中应当被识别为合法省略而非垂直半行拦腰截断。</p>
+    <div class="scroll-box">第一行可滚动正文内容<br>第二行可滚动正文内容<br>第三行可滚动正文内容<br>第四行可滚动正文内容</div>
+    <span class="sr-only">屏幕阅读器隐藏辅助文案</span>
+    <div class="collapsed"><p>折叠面板隐藏正文</p></div>
+  </div>
+
+  <div class="card">
+    <p>2026年共完成 128 项任务，同比提升 34%，正文内自然数字不应强制要求等宽表格数字。</p>
+    <div class="pills">
+      <button class="btn-mouse-only">默认鼠标去框</button>
+      <button class="btn-ring">深色高对比主钮</button>
+      <button class="btn-nested">嵌套焦点</button>
+      <button class="btn-is">IS 焦点</button>
+      <button class="btn-colormix">Mix 焦点</button>
+      <button class="btn-after">伪元素环</button>
+      <a class="link-alt" href="#top">替代聚焦链接</a>
+      <a class="plain-nav-link" href="#about">关于我们</a>
+      <button class="btn-disabled" disabled>禁用按钮</button>
+    </div>
+    <div class="search-wrap"><input aria-label="搜索" placeholder="聚焦外框高亮"></div>
+    <div class="has-wrap"><input aria-label="过滤" placeholder="has 焦点外框"></div>
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" style="fill: #1f6feb"></circle></svg>
+  </div>
+
+  <div class="card">
+    <table>
+      <tbody>
+        <tr><td>方案一</td><td class="num">¥128.00</td><td><span class="num-inner">98.4%</span></td></tr>
+        <tr><td>方案二</td><td class="num">¥45.50</td><td><span class="num-inner">87.2%</span></td></tr>
+        <tr><td>方案三</td><td class="num">¥1,020.00</td><td><span class="num-inner">99.1%</span></td></tr>
+      </tbody>
+    </table>
+    <div class="mono-list">
+      <span class="mono-val">12.4 ms</span>
+      <span class="mono-val">108.2 ms</span>
+      <span class="mono-val">9.7 ms</span>
+    </div>
+    <div class="mono-list">
+      <span class="monaco-val">13.42 V</span>
+      <span class="monaco-val">12.80 V</span>
+      <span class="monaco-val">14.10 V</span>
+    </div>
+    <div class="preset-stack">
+      <button class="preset-btn">100</button>
+      <button class="preset-btn">2500</button>
+      <button class="preset-btn">50</button>
+    </div>
+    <output class="tnum">00:42.5</output>
+  </div>
+
+  <div class="pills">
+    <button class="pill pill-sys">系统默认</button>
+    <button class="pill pill-cjk-first">湖畔营地</button>
+    <button class="pill pill-pad-comp">光学补偿</button>
+    <button class="pill pill-trans-comp"><span>位移微调</span></button>
+    <button class="pill pill-mixed">Pro 会员</button>
+  </div>
+</main>
+<script>
+  if (location.search.indexOf('redlight') >= 0) document.body.classList.add('redlight');
+</script>
+</body>
+</html>
