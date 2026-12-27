@@ -39,3 +39,18 @@
 - **人工抽检与实画工艺评测补充**：纯文本推理评测（[cases-v1.md](cases-v1.md)）解决 90% 的核心产品与设计逻辑稳定性核验；针对“抽屉按需路由命中率”与“真实写代码出图时的比例/排版/光学工艺”，另维护脱敏实画评测集 [visual-craft-v1.md](visual-craft-v1.md)（现行升级版 [visual-craft-v1.2.md](visual-craft-v1.2.md) 追加尺度和谐与表现型沉浸/集合浏览两题），结合工具调用轨迹、真实浏览器 DOM 几何量测与渲染截图盲评完成双轨验证。
 - **执行效率与工具采用评测轨**：[efficiency-v1.md](efficiency-v1.md) 检验“小改动不跑全套、多状态用随包取证脚本、续轮先读状态卡、收尾审稿组成完整”，按统一口径采集 `tool_calls / skill_chars_read / images_in_main / subagents / wall_time / ad_hoc_scripts`；二元行为判据照常 `PASS / FAIL`，数值指标只做跨版本对比（任一恶化超 `20%` 且无质量提升即记效率回退）。每次以提速为目的的改动都须重跑本轨，证明“更快”且推理题与实画题无 `PASS → FAIL`。
 - **全分支高区分度端到端压测与封存终考池（`stress-v2` · `v2.0 FROZEN`）**：[stress-v2/pool1-suite.md](stress-v2/pool1-suite.md)（12 题调优回归代表集，补齐脏旧原型重构、冷门非白底跨页扩页、催稿错药方抗压、受限终端性能三灯、极端环境色与高密度表、盲审 7 问自身反向压测 6 大盲区及全分支 [覆盖矩阵](stress-v2/coverage-matrix.md)）、可复用机判与匿名打包脚本 [stress-v2/scripts/eval-harness.mjs](stress-v2/scripts/eval-harness.mjs)、4 题外部开放/重构终考池 [stress-v2/holdout-sealed/](stress-v2/holdout-sealed/SEALED-README.md) 及首轮 Wave 1–4 实测基线台账 [stress-v2/wave1-4-results-v2.0.md](stress-v2/wave1-4-results-v2.0.md)。
+
+---
+
+## 四、改哪层跑哪题：轻量定向回归探针映射表（防“静态全绿假安心”）
+
+静态单测（`npm test`）只能保证护栏标签、锚点、预算与脚本语法完好，**无法检验改写后的推理规则是否真的被模型照做**；而每次小改都重跑全套 12 题成本过高、极易流于形式。日常改完核心推理或审稿规则后，按改动落点只跑对应 **`1–2` 道定向回归探针**即可低成本锁住逻辑生效稳定性（重大架构改版对关键停点/拦截卡扣建议重复跑 `2–3` 次观察 `pass^k` 稳定率，防单次 `pass@1` 碰巧通过）：
+
+| 本轮改动的规则层 / 文件 | 必跑的 `1–2` 道轻量定向探针 | 核心校验点（Outcome 实证） |
+| --- | --- | --- |
+| 体验目标推导与停点（`experience-goal-derive`） | [Case V6](visual-craft-v1.3.md#case-v6--只有形容词的风格要求体验目标关卡) +（按需）[P1-09](stress-v2/pool1-suite.md) | 拦空形容词停点、三层底盘正面推出理性底线、关键帧权重、`宁可 A 也不 B` 硬取舍尺与 2–3 套真差异世界观 |
+| 产品逻辑求解（`product-logic-solve`：四力焦虑 / 状态机 / 决策冲突） | [Case 04](cases-v1.md#case-04--多页产品信息架构ooux导航拓扑跨端结构变形)（对象/多端/空态）+ [Case 07](cases-v1.md#case-07--隐蔽深水题-a无提示发现数据不确定性冲突抵御老板要求-12-项全摊首屏对标一线地图与实时决策标杆能力)（隐蔽决策冲突） | 跨品类主动挖出隐性焦虑/信任缺口与对象状态闭环，且不退化原有不确定决策反证求解 |
+| 项目设计程序（不变量 × 场景变轴）与视觉/表单编排（`feel-form-map` / `design-reasoning-visual.md`） | [Case V9](visual-craft-v1.4.md#case-v9--成套非默认风格高密度-6-字段单卡微排印零结果自救) 或 [P1-08](stress-v2/pool1-suite.md)（非白底跨页扩页） | 跨页与表单区守住全站不变量（灰温/字族/圆角/表面语法），高效密排态与氛围表达态切换不割裂 |
+| 第 2 关盲审 7 问与「5 行锁」成品兑现（`verification.md`） | [P1-12](stress-v2/pool1-suite.md)（`bs6-blind-7q-traps` 反向压测） | 强制先判宏观 1–3 问、不靠挑局部小刺逃避整体平庸、高召回且零幻觉 |
+| 入口路由、抽屉加载与续轮效率（`SKILL.md` / `SESSION.md`） | [Case E1 / E3](efficiency-v1.md)（或 [P1-06](stress-v2/pool1-suite.md) 续轮状态卡） | Tier S 不全灌、纯咨询守 `1–3` 份封顶且零读脚本源码、复合新建页按阶段补读专项不漏关键规范 |
+| `scripts/capture.mjs` / `token-lint.mjs` 或 `[A]`/`[C]` 机械检查 | `npm run test:capture` + `npm test`（纯代码确定性回归） | 预埋缺陷 100% 检出，对抗洁净场景与合法豁免零误报 |

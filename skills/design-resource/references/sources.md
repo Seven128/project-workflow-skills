@@ -89,6 +89,19 @@
 
 经验层解释条件下“做什么、达到什么效果、为什么有效、怎样做”；抽象逻辑层（产品与交互分册 [design-reasoning.md](design-reasoning.md) + 视觉与空间分册 [design-reasoning-visual.md](design-reasoning-visual.md)）指导“为达成产品或风格美感目的，沿哪些思路展开”，综合自 Denotes、NN/g、Impeccable（[Shape](https://github.com/pbakaus/impeccable/blob/main/skill/reference/shape.md)、[New visual work](https://github.com/pbakaus/impeccable/blob/main/skill/reference/new-work-world.md)）、Anthony Hobday、Linear、[Don Norman：Affordances and Design](https://jnd.org/affordances-and-design/)、[Apple：Designing Fluid Interfaces](https://developer.apple.com/videos/play/wwdc2018/803/)、Jakub 与 OpenDesign。思考方向按当前目的使用，持续接受经验和反例修正。
 
+### 体验目标、全品类产品逻辑、项目设计程序与审稿防劣化依据
+
+[严密产品逻辑](design-reasoning.md#用严密产品逻辑推导分层与冲突求解)、[体验目标 4 步推导](design-reasoning.md#从产品目标推导体验目标)、[项目设计程序与形式映射](design-reasoning.md#从感受推导形式关系)及[先宏观后微观盲审](verification.md#盲审-7-问先宏观后微观原文透传禁缩写丢项)综合自以下经典设计方法论与 AI Agent 评测工程实证：
+
+| 来源 | 吸收的推导与治理机制 | 明确不继承 |
+| --- | --- | --- |
+| Alan Cooper《About Face》；Kim Goodwin《Designing for the Digital Age》；Don Norman《Emotional Design》；Marc Hassenzahl《Experience Design》；Jesse James Garrett《The Elements of User Experience》 | 区分行为/任务层（End/Do-goals）、体验层与反思/意义层（Life/Be-goals）及层间张力；核心路径理性基调由任务与错判代价正面推出；交互框架先于界面皮囊 | 重型人物画像模板、学术问卷量表或瀑布式固定阶段文档 |
+| Bob Moesta / Clayton Christensen（JTBD 四力模型）；Sophia Prater（OOUX）；Ryan Singer（Shape Up） | 用四力（推/拉/焦虑/惯性）正面暴露跨品类隐藏焦虑与信任缺口；用核心对象与生命周期状态机覆盖交易、协作与创作工作流，再按需叠加不确定决策反证 | 完整访谈工作坊流程、固定 6 周研发排期或重型实体矩阵表 |
+| Airbnb Project Snow White（Brian Chesky / Katie Dill）；Flighty（Ryan Jones）；Superhuman（Rahul Vohra） | 按线上线下旅程关键帧与痛点情绪分段分配感受权重；高光情感回报落于非决策/达成节点；借成熟现实器物建立世界观 | 特定游戏化机制、外包手绘故事板或固定状态数量 |
+| Medium（Dustin Senos）与 Matthew Ström（`Even Over`）；Linear（Karri Saarinen）；Stripe（Katie Dill）；Dieter Rams；原研哉；深泽直人；Jony Ive | 用「宁可 A，也不 B」硬取舍尺淘汰正确废话；鲜明立场（Opinionated POV）与狠心删减；形式由对象本质、真实动作与留空长出 | 照搬某家公司原则原文或将工业极简泛化为全品类唯一解 |
+| Karl Gerstner《Designing Programmes》；Massimo Vignelli《The Vignelli Canon》；Alla Kholmatova《Design Systems》；Nathan Curtis；Material 3 Expressive & IBM Carbon | 显式分离「全站锁死的不变量（Invariants：灰温/字族/圆角/表面/色道）」与「随场景切换的可变轴（Contextual Variables：高效密排态 vs 氛围表达态）」，消除跨页与表单割裂 | 死守固定栏数、1–2 种特定西文字体或单一平台组件库 |
+| Adam Connor & Aaron Irizarry《Discussing Design》；Julie Zhuo；Anthropic（*Effective Context Engineering* / *Agent Skills* / *Demystifying Evals*）；Hamel Husain / Eugene Yan | 评审强制先宏观后微观防“抠小刺逃避大局（Bikeshedding）”；拆分原子判据防清单过载；验成品（Outcome）不轻信口头宣称（Transcript）；三层渐进披露防 Context Rot；分清能力评测与轻量定向回归探针（含 `pass^k` 稳定率意识） | 拆成过多串联裁判子代理、英文 500 行宽松入口或把昂贵大模型跑分塞进秒级离线单测 |
+
 ## 界面配色逻辑与场景体系
 
 [色彩上层逻辑](design-reasoning-visual.md#用色彩建立秩序情绪与焦点)与 13 套场景化经验架构（[color-systems.md](color-systems.md)）综合自：

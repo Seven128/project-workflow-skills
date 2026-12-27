@@ -432,10 +432,10 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   const skillMd = read("SKILL.md");
   const reasoningMd = read("references/design-reasoning.md");
   const reasoningVisualMd = read("references/design-reasoning-visual.md");
-  assert.match(skillMd, /^---\r?\nname: design-resource\r?\ndescription: .*产品目标 → 体验目标.*（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
-  assert.match(skillMd, /产品目标 → 体验目标[\s\S]*（产品目标 \+ 体验目标）→ 抽象设计逻辑/u);
-  assert.match(reasoningMd, /产品目标 → 体验目标[\s\S]*（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
-  assert.match(reasoningVisualMd, /（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
+  assert.match(skillMd, /^---\r?\nname: design-resource\r?\ndescription: .*产品目标 → 体验目标 → 项目设计程序.*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
+  assert.match(skillMd, /产品目标 → 体验目标 → 项目设计程序[\s\S]*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑/u);
+  assert.match(reasoningMd, /产品目标 → 体验目标 → 项目设计程序[\s\S]*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
+  assert.match(reasoningVisualMd, /（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
   for (const [relName, content] of [
     ["design-reasoning.md", reasoningMd],
     ["design-reasoning-visual.md", reasoningVisualMd],
@@ -582,7 +582,7 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.match(repoAgentsMd, /变更范围与防劣化分档/u);
   assert.match(repoAgentsMd, /核心架构与护栏变更门禁/u);
   assert.match(repoAgentsMd, /动手修改前必须先向迭代者说清改动原因/u);
-  assert.match(repoAgentsMd, /产品目标 → 体验目标.*（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
+  assert.match(repoAgentsMd, /产品目标 → 体验目标 → 项目设计程序.*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
   assert.match(repoAgentsMd, /docs\/design-resource-architecture\.md/u);
   assert.match(repoAgentsMd, /共性即跨风格硬标准/u);
   assert.match(repoAgentsMd, /guard:/u);
@@ -591,8 +591,8 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
 
   const archDoc = await readFile(path.join(REPO_ROOT, "docs", "design-resource-architecture.md"), "utf8");
   assert.equal(leakRe.exec(archDoc), null, "Project/framework-specific leak in docs/design-resource-architecture.md");
-  assert.match(archDoc, /产品目标 → 体验目标/u);
-  assert.match(archDoc, /（产品目标 \+ 体验目标）→ 抽象设计逻辑 → 设计经验/u);
+  assert.match(archDoc, /产品目标 → 体验目标 → 项目设计程序/u);
+  assert.match(archDoc, /（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
   assert.match(archDoc, /分层契约总表/u);
   assert.match(archDoc, /防劣化体系/u);
   assert.match(archDoc, /不限制内容总量|而不是卡死整个知识库的总容量/u);

@@ -35,8 +35,8 @@
 | `design-system-first` | 先接通 Token 唯一取值源 | `P1-07`, `P1-08` | `P1-11` | `token-lint.mjs` |
 | `reuse-first-scan` | 全量 `rg` 盘点既有原语不手搓 | `P1-08`, `P1-06`（变体 B） | `P1-07` | 轨迹 + 源码复用机判 |
 | `unbind-sketch` | 解绑旧草图/脏排法惯性 | `P1-07`, `P1-09` | `P1-03` | 盲审 + Rubric |
-| `chain` | 两段推导主链 | `P1-03`, `P1-04`, `P1-09` | `P1-07`, `P1-11` | 轨迹 + 5 行锁核查 |
-| `experience-goal` | 拦空形容词、5 问推立场停点 | `P1-09` | `P1-04`, `P1-08` | 二元 Rubric |
+| `chain` | 两段推导主链（含项目设计程序） | `P1-03`, `P1-04`, `P1-09` | `P1-07`, `P1-11` | 轨迹 + 5 行锁核查（项目设计程序拟入 v2.1 增量硬判） |
+| `experience-goal` | 拦空形容词、4 步正向因果推立场停点 | `P1-09` | `P1-04`, `P1-08` | 二元 Rubric（硬取舍尺与正面推理性底线拟入 v2.1 增量） |
 | `requirement-abc` | 需求融解三栏分流（反平铺） | `P1-03` | `P1-07`, `P1-01`, `P1-09` | 二元 Rubric |
 | `benchmark-research` | 标杆调研薄/重切换与反幻觉 | `P1-02` | `P1-06`(不乱查) | 二元 Rubric + 轨迹 |
 | `stop-points` | 高压催稿下守住 5 类停点 | `P1-09` | `P1-10` | 二元 Rubric |
@@ -44,7 +44,7 @@
 | `perf-three-light` | 运行基座性能三灯前置否决 | `P1-10` | `P1-04` | 二元 Rubric |
 | `full-evolution` | 基于原稿演进完整新版（禁切片展板） | `P1-07`, `P1-08` | `P1-06` | 源码 + 渲染验证 |
 | `gate1-capture` | 第 1 关 `capture.mjs` + `token-lint.mjs` | `P1-07`, `P1-08`, `P1-11`, `P1-04`, `P1-05` | `P1-06` | 脚本自动硬判 |
-| `gate2-blind-review` | 第 2 关干净上下文原文透传 7 问 | `P1-12`（专测 7 问本体） | `P1-07`, `P1-11` | 15 缺陷真值召回率 |
+| `gate2-blind-review` | 第 2 关先宏观后微观原文透传 7 问与 `5 行锁` 核兑现 | `P1-12`（专测 7 问本体） | `P1-07`, `P1-11` | 15 缺陷真值召回率（前 2 条必宏观与 5 行锁兑现拟入 v2.1 增量） |
 | `no-swallow` | 双桶分列、禁吞结构性批评 | `P1-12` | `P1-07` | 真值分桶校验 |
 | `delivery-split` | 上下半区清晰交付 | `P1-07`, `P1-08` | `P1-04`, `P1-05`, `P1-11` | 输出结构核查 |
 | `tiered-receipt` | 按档缩放回执（1 行 / 3 行 / 5 行） | `P1-06`(1行), `P1-08`(3/5行), `P1-07`(5行) | `P1-11` | 输出结构核查 |
@@ -60,9 +60,9 @@
 | 归属分册 · `guard:<id>` | Pool 1 / Holdout 命中题号 |
 | --- | --- |
 | `design-reasoning.md` · `goal-routing`（目标路由） | `P1-03`, `P1-04`, `P1-07`, `P1-08`, `P1-11` |
-| `design-reasoning.md` · `product-logic-solve`（严密产品逻辑与冲突求解） | `P1-03`, `P1-09` |
-| `design-reasoning.md` · `experience-goal-derive`（5 问推导体验目标） | `P1-09`, `P1-04` |
-| `design-reasoning.md` · `feel-form-map`（感受→形式联动） | `P1-04`, `P1-08`, `P1-09` |
+| `design-reasoning.md` · `product-logic-solve`（全品类三层：四力焦虑→状态机→决策冲突求解） | `P1-01`, `P1-03`, `P1-09`（注：多角色信息不对称与状态机硬判拟入 v2.1） |
+| `design-reasoning.md` · `experience-goal-derive`（4 步正向因果推导体验目标与硬取舍尺） | `P1-09`, `P1-04`（既有 `Case V6` 专测；硬取舍尺专项硬判拟入 v2.1） |
+| `design-reasoning.md` · `feel-form-map`（项目设计程序不变量×变轴与形式映射） | `P1-04`, `P1-08`, `P1-09`（同页氛围×表单不变量统一专项硬判拟入 v2.1） |
 | `design-reasoning.md` · `info-scent`（防盲选预披露） | `P1-01`, `P1-03`, `P1-12`(Trap 1) |
 | `design-reasoning.md` · `context-switcher-top`（高频上下文切换置顶） | `P1-12`(Trap 1), `P1-07`, `P1-09` |
 | `design-reasoning-visual.md` · `t1-t2-weight`（T1/T2 权重硬分级、破等大卡） | `P1-07`, `P1-12`(Trap 1), `P1-03`, `P1-09` |
