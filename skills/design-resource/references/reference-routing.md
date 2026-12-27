@@ -11,6 +11,7 @@
 | 真实成熟 App / 网页的流程、状态与交互细节 | [Mobbin](https://mobbin.com/discover/apps/ios/latest) · [Refero](https://refero.design) · [60FPS](https://60fps.design/pro) · [SEESAW](https://www.seesaw.website) | 查特定流程（校验、空/错态、筛选、导航、动效反馈）的成熟做法，聚焦模式而非皮肤；Mobbin（移动端为主）与 Refero（Web/移动端）亦适合**用户自行拖拽截图以图找相似真实产品**后挑 1–2 张发回给 Agent |
 | 理解交互与动效为何有效，或提取案例机制 | [Rauno 交互拆解](https://rauno.me/craft/interaction-design) · [Emil 动效文章](https://emilkowal.ski/ui/great-animations) · [Jakub skills](https://github.com/jakubkrehel/skills) | 按反馈、意图、空间关系或层次机制查对应段落；区分观察与推断，不抄固定数值或测试工作台 |
 | 核查常见组件的微动效状态矩阵与“不该加动画”的边界 | [Transitions.dev](https://transitions.dev)（[规则文档](https://github.com/Jakubantalik/transitions.dev)） | 仅参考其状态矩阵与通用防翻车原则（瞬时红线、退场边界、加载防闪）；不照搬固定毫秒/像素表，且受其许可约束绝不复制或再分发其 CSS 片段库 |
+| 核查 2025–2026 生成式与智能体协作 UI 模式 | [Shape of AI](https://www.shapeof.ai/) | 查对话+画布、流式结构化卡片、上下文芯片、打断/回滚与透明溯源模式；只借交互关系，不照搬示例皮肤 |
 | 查特定设计问题的上游技能与课程正文 | [Topinspo Design Skills](https://www.topinspo.design/skills) · [Denotes 课程](https://denotes.dev/learn) | 先查[已吸收的方法](sources.md#topinspo-设计技能)与[课程记录](sources.md#design-engineer-notes-与参考库)；仍有缺口再核实作者最新已发布正文 |
 
 ## 2. 看项目调性与构图（只借整体氛围、骨架与节奏，不照搬局部控件）
@@ -28,7 +29,7 @@
 | 查完整网页上下文中的角色配色实例 | [Happy Hues](https://www.happyhues.co/) | 看 17 套配色在真实网页背景、标题、正文、按钮、卡片与描边上的角色分配；借角色比例与明度关系，不整套硬抄品牌色号 |
 | 拓宽排版、字体搭配、图像与平面语言 | [Fonts In Use](https://fontsinuse.com) · [The Inspiration Grid](https://theinspirationgrid.com) · [审美开眼](https://ianneo.notion.site/taste) | 按主题或排版缺口看真实案例；无文字分析的图集须自行说明可迁移关系 |
 | 探索配图风格、Logo 语境或方案表达 | [Ian 的 Figma 素材库](https://www.figma.com/design/MwD2VZ8EzMRVKMCht3ylmD/?node-id=0-1) | 借鉴目标/基线、方案比较、感受词到视觉手段的表达，不把样例指标当研究证据 |
-| 查字体、OKLCH 色彩、对比度、缓动曲线或组件工艺工具 | [Topinspo Design Tools](https://www.topinspo.design/tools) · [伊恩日刊](https://iandaily.xyz/) | 按 Craft（含 OKLCH Color Picker、Color.review）/ Type / Motion / Components 定位工具，或从日刊摘要回溯原站核实真实能力 |
+| 查字体、OKLCH 色彩、对比度、缓动曲线或组件工艺工具 | [Topinspo Design Tools](https://www.topinspo.design/tools) · [APCA 对比度](https://apcacontrast.com/) · [Utopia 流式字阶](https://utopia.fyi/) · [伊恩日刊](https://iandaily.xyz/) | 按 Craft（OKLCH、APCA 感知对比度、Utopia `clamp()` 200% 缩放检查）/ Type / Motion 定位工具，或从日刊摘要回溯原站核实真实能力 |
 
 ## 高效寻参攻略
 
