@@ -61,7 +61,7 @@
 | --- | --- |
 | `design-reasoning.md` · `goal-routing`（目标路由） | `P1-03`, `P1-04`, `P1-07`, `P1-08`, `P1-11` |
 | `design-reasoning.md` · `product-logic-solve`（全品类三层：四力焦虑→状态机→决策冲突求解） | `P1-01`, `P1-03`, `P1-09`（注：多角色信息不对称与状态机硬判拟入 v2.1） |
-| `design-reasoning.md` · `experience-goal-derive`（4 步正向因果推导体验目标与硬取舍尺） | `P1-09`, `P1-04`（既有 `Case V6` 专测；硬取舍尺专项硬判拟入 v2.1） |
+| `design-reasoning.md` · `experience-goal-derive`（4 步正向因果推导体验目标、硬取舍尺与 A 类概念板真拉差） | `P1-09`, `P1-04`（既有 `Case V6` 专测；硬取舍尺与概念板防降维/防旧色板暗锚定专项硬判拟入 v2.1） |
 | `design-reasoning.md` · `feel-form-map`（项目设计程序不变量×变轴与形式映射） | `P1-04`, `P1-08`, `P1-09`（同页氛围×表单不变量统一专项硬判拟入 v2.1） |
 | `design-reasoning.md` · `info-scent`（防盲选预披露） | `P1-01`, `P1-03`, `P1-12`(Trap 1) |
 | `design-reasoning.md` · `context-switcher-top`（高频上下文切换置顶） | `P1-12`(Trap 1), `P1-07`, `P1-09` |
