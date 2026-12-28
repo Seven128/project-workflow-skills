@@ -317,6 +317,7 @@ const DESIGN_GUARDS = {
   ],
   "references/design-reasoning.md": [
     "goal-routing",
+    "tier-conflict-align",
     "product-logic-solve",
     "experience-goal-derive",
     "feel-form-map",
