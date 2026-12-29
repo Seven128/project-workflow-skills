@@ -15,10 +15,48 @@
       font-size: var(--fs-body);
       line-height: 1.55;
     }
-    .shell {
-      max-width: 1224px;
+    .app-frame {
+      max-width: 1280px;
+      min-height: 800px;
       margin: 0 auto;
-      padding: 20px var(--gutter-desktop) 36px;
+      display: grid;
+      grid-template-columns: 188px 1fr;
+    }
+    .rail-nav {
+      background: var(--bg-card);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .org-name {
+      margin: 0 0 14px;
+      font-size: var(--fs-body);
+      font-weight: 700;
+      color: var(--ink-primary);
+      padding: 0 10px;
+    }
+    .rail-link {
+      display: block;
+      padding: 9px 10px;
+      border-radius: var(--r-sm);
+      color: var(--ink-secondary);
+      text-decoration: none;
+      font-size: var(--fs-body);
+    }
+    .rail-link.active {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue-ink);
+      font-weight: 600;
+    }
+    .rail-foot {
+      margin-top: auto;
+      padding: 12px 10px 0;
+      font-size: var(--fs-caption);
+      color: var(--ink-muted);
+    }
+    .shell {
+      padding: 20px var(--gutter-desktop) 28px;
     }
     .header-row {
       display: flex;
@@ -52,6 +90,7 @@
       height: 16px;
     }
     .icon-only-btn:focus-visible,
+    .rail-link:focus-visible,
     .ctrl-tile:focus-visible,
     .ctrl-pill:focus-visible,
     .ctrl-tab:focus-visible,
@@ -61,7 +100,7 @@
     }
     .main-grid {
       display: grid;
-      grid-template-columns: 1.55fr 1fr;
+      grid-template-columns: 1.65fr 1fr;
       gap: 20px;
       align-items: start;
     }
@@ -73,8 +112,8 @@
     }
     .top-visual-row {
       display: grid;
-      grid-template-columns: 180px 1fr;
-      gap: 20px;
+      grid-template-columns: 150px 1fr;
+      gap: 18px;
       align-items: center;
     }
     .naked-kpi {
@@ -104,10 +143,11 @@
     }
     .legend-strip {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       margin-bottom: 12px;
       font-size: var(--fs-caption);
       align-items: center;
+      flex-wrap: wrap;
     }
     .badge {
       display: inline-flex;
@@ -141,7 +181,7 @@
       font-variant-numeric: tabular-nums;
     }
     .footnote {
-      margin: 10px 0 0;
+      margin: 12px 0 0;
       font-size: var(--fs-caption);
       color: var(--ink-muted);
     }
@@ -160,7 +200,7 @@
       gap: 8px;
     }
     .ctrl-tile {
-      min-height: 58px;
+      min-height: 56px;
       border: 0;
       border-radius: var(--r-md);
       background: var(--bg-muted);
@@ -217,7 +257,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-top: 18px;
+      margin-top: 16px;
     }
     .loud-btn {
       min-height: 40px;
@@ -230,127 +270,207 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .log-row {
+      background: var(--bg-muted);
+      border-radius: var(--r-sm);
+      padding: 10px 12px;
+    }
+    .log-main {
+      margin: 0 0 2px;
+      font-size: var(--fs-caption);
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .log-sub {
+      margin: 0;
+      font-size: var(--fs-caption);
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <header class="header-row">
-      <h1 class="title">多门店生鲜损耗对比与调价台</h1>
-      <div class="mystery-bar" aria-label="快捷工具">
-        <button class="icon-only-btn" type="button" aria-label="批次先进先出调拨"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 3 21 19 3 19"></polygon></svg></button>
-        <button class="icon-only-btn" type="button" aria-label="临期阶梯折价"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"></rect><line x1="4" y1="12" x2="20" y2="12"></line></svg></button>
-        <button class="icon-only-btn" type="button" aria-label="报损核销锁定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="3"></circle></svg></button>
-        <button class="icon-only-btn" type="button" aria-label="跨店库存调剂"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"></path></svg></button>
-        <button class="icon-only-btn" type="button" aria-label="冻结异常批次"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M4 7l16 10M20 7L4 17"></path></svg></button>
-      </div>
-    </header>
+  <div class="app-frame">
+    <nav class="rail-nav" aria-label="区域运营导航" data-bleed>
+      <p class="org-name">华东生鲜运营台</p>
+      <a class="rail-link active" href="#loss">损耗对比与调价</a>
+      <a class="rail-link" href="#batch">门店临期批次</a>
+      <a class="rail-link" href="#cold">冷链温控告警</a>
+      <a class="rail-link" href="#audit">报损核销台账</a>
+      <a class="rail-link" href="#supply">次日配货单</a>
+      <div class="rail-foot">杭州区域 · 7 家在营门店</div>
+    </nav>
 
-    <div class="main-grid">
-      <div>
-        <section class="card top-visual-row" aria-label="总览与品类占比">
-          <div>
-            <p class="kpi-label">综合关注指数</p>
-            <p class="naked-kpi">42</p>
-          </div>
-          <div class="donut-wrap">
-            <svg width="116" height="116" viewBox="0 0 42 42" aria-label="7个生鲜品类损耗占比环形图">
-              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#1d4ed8" stroke-width="6" stroke-dasharray="16 84" stroke-dashoffset="25"></circle>
-              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#0f766e" stroke-width="6" stroke-dasharray="15 85" stroke-dashoffset="9"></circle>
-              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#b45309" stroke-width="6" stroke-dasharray="15 85" stroke-dashoffset="-6"></circle>
-              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#7c3aed" stroke-width="6" stroke-dasharray="14 86" stroke-dashoffset="-21"></circle>
-              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#be123c" stroke-width="6" stroke-dasharray="14 86" stroke-dashoffset="-35"></circle>
-              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#0369a1" stroke-width="6" stroke-dasharray="13 87" stroke-dashoffset="-49"></circle>
-              <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#4d7c0f" stroke-width="6" stroke-dasharray="13 87" stroke-dashoffset="-62"></circle>
-            </svg>
-            <div class="donut-legend">
-              <span>叶菜 16%</span>
-              <span>浆果 15%</span>
-              <span>活鲜 15%</span>
-              <span>冷鲜肉 14%</span>
-              <span>菌菇 14%</span>
-              <span>烘焙 13%</span>
-              <span>乳品 13%</span>
+    <div class="shell">
+      <header class="header-row">
+        <h1 class="title">多门店生鲜损耗对比与调价台</h1>
+        <div class="mystery-bar" aria-label="快捷工具">
+          <button class="icon-only-btn" type="button" aria-label="批次先进先出调拨"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 3 21 19 3 19"></polygon></svg></button>
+          <button class="icon-only-btn" type="button" aria-label="临期阶梯折价"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"></rect><line x1="4" y1="12" x2="20" y2="12"></line></svg></button>
+          <button class="icon-only-btn" type="button" aria-label="报损核销锁定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="3"></circle></svg></button>
+          <button class="icon-only-btn" type="button" aria-label="跨店库存调剂"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"></path></svg></button>
+          <button class="icon-only-btn" type="button" aria-label="冻结异常批次"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M4 7l16 10M20 7L4 17"></path></svg></button>
+        </div>
+      </header>
+
+      <div class="main-grid">
+        <div>
+          <section class="card top-visual-row" aria-label="总览与品类占比">
+            <div>
+              <p class="kpi-label">综合关注指数</p>
+              <p class="naked-kpi">42</p>
             </div>
-          </div>
-        </section>
+            <div class="donut-wrap">
+              <svg width="116" height="116" viewBox="0 0 42 42" aria-label="7个生鲜品类损耗占比环形图">
+                <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#1d4ed8" stroke-width="6" stroke-dasharray="16 84" stroke-dashoffset="25"></circle>
+                <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#0f766e" stroke-width="6" stroke-dasharray="15 85" stroke-dashoffset="9"></circle>
+                <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#b45309" stroke-width="6" stroke-dasharray="15 85" stroke-dashoffset="-6"></circle>
+                <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#7c3aed" stroke-width="6" stroke-dasharray="14 86" stroke-dashoffset="-21"></circle>
+                <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#be123c" stroke-width="6" stroke-dasharray="14 86" stroke-dashoffset="-35"></circle>
+                <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#0369a1" stroke-width="6" stroke-dasharray="13 87" stroke-dashoffset="-49"></circle>
+                <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#4d7c0f" stroke-width="6" stroke-dasharray="13 87" stroke-dashoffset="-62"></circle>
+              </svg>
+              <div class="donut-legend">
+                <span>叶菜 16%</span>
+                <span>浆果 15%</span>
+                <span>活鲜 15%</span>
+                <span>冷鲜肉 14%</span>
+                <span>菌菇 14%</span>
+                <span>烘焙 13%</span>
+                <span>乳品 13%</span>
+              </div>
+            </div>
+          </section>
 
-        <section class="card" aria-label="门店损耗明细">
-          <div class="legend-strip">
-            <span>状态图例：</span>
-            <span class="badge badge-inverted-safe">低损耗 · 健康</span>
-            <span class="badge badge-inverted-warn">临界关注</span>
-            <span class="badge badge-inverted-urgent">严重超标 · 紧急</span>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>门店名称</th>
-                <th class="num">SKU_LOSS_RATIO_V2</th>
-                <th>POS_SYNC_FLAG</th>
-                <th>当前评估状态</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>西湖旗舰店</td>
-                <td class="num">0.0%</td>
-                <td>SYNC_OK · 10:15</td>
-                <td><span class="badge badge-inverted-safe">低损耗 · 健康</span></td>
-              </tr>
-              <tr>
-                <td>滨江仓配店</td>
-                <td class="num">0.0%</td>
-                <td>OFFLINE_UNSYNCED</td>
-                <td><span class="badge badge-inverted-safe">低损耗 · 健康</span></td>
-              </tr>
-              <tr>
-                <td>拱墅社区店</td>
-                <td class="num">8.6%</td>
-                <td>SYNC_OK · 10:12</td>
-                <td><span class="badge badge-inverted-urgent">严重超标 · 紧急</span></td>
-              </tr>
-              <tr>
-                <td>城西印象店</td>
-                <td class="num">5.4%</td>
-                <td>SYNC_OK · 10:14</td>
-                <td><span class="badge badge-undeclared">异常冻结</span></td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="footnote">注：POS 离线未同步门店默认填充 0.0% 参与展示。</p>
-        </section>
+          <section class="card" aria-label="门店损耗明细">
+            <div class="legend-strip">
+              <span>状态图例：</span>
+              <span class="badge badge-inverted-safe">低损耗 · 健康</span>
+              <span class="badge badge-inverted-warn">临界关注</span>
+              <span class="badge badge-inverted-urgent">严重超标 · 紧急</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>门店名称</th>
+                  <th class="num">SKU_LOSS_RATIO_V2</th>
+                  <th class="num">临期批次</th>
+                  <th>POS_SYNC_FLAG</th>
+                  <th>当前评估状态</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>西湖旗舰店</td>
+                  <td class="num">0.0%</td>
+                  <td class="num">3</td>
+                  <td>SYNC_OK · 10:15</td>
+                  <td><span class="badge badge-inverted-safe">低损耗 · 健康</span></td>
+                </tr>
+                <tr>
+                  <td>滨江仓配店</td>
+                  <td class="num">0.0%</td>
+                  <td class="num">0</td>
+                  <td>OFFLINE_UNSYNCED</td>
+                  <td><span class="badge badge-inverted-safe">低损耗 · 健康</span></td>
+                </tr>
+                <tr>
+                  <td>拱墅社区店</td>
+                  <td class="num">8.6%</td>
+                  <td class="num">19</td>
+                  <td>SYNC_OK · 10:12</td>
+                  <td><span class="badge badge-inverted-urgent">严重超标 · 紧急</span></td>
+                </tr>
+                <tr>
+                  <td>城西印象店</td>
+                  <td class="num">5.4%</td>
+                  <td class="num">11</td>
+                  <td>SYNC_OK · 10:14</td>
+                  <td><span class="badge badge-undeclared">异常冻结</span></td>
+                </tr>
+                <tr>
+                  <td>钱江新城店</td>
+                  <td class="num">3.1%</td>
+                  <td class="num">7</td>
+                  <td>SYNC_OK · 10:15</td>
+                  <td><span class="badge badge-inverted-warn">临界关注</span></td>
+                </tr>
+                <tr>
+                  <td>余杭未来店</td>
+                  <td class="num">1.4%</td>
+                  <td class="num">4</td>
+                  <td>SYNC_OK · 10:11</td>
+                  <td><span class="badge badge-inverted-safe">低损耗 · 健康</span></td>
+                </tr>
+                <tr>
+                  <td>萧山奥体店</td>
+                  <td class="num">7.9%</td>
+                  <td class="num">16</td>
+                  <td>SYNC_OK · 10:13</td>
+                  <td><span class="badge badge-inverted-urgent">严重超标 · 紧急</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="footnote">注：POS 离线未同步门店默认填充 0.0% 参与展示。</p>
+          </section>
+        </div>
+
+        <div>
+          <aside class="card" aria-label="调价与筛选控制">
+            <div class="panel-sec">
+              <p class="panel-label">品类范围</p>
+              <div class="tile-group">
+                <button class="ctrl-tile active" type="button">全部生鲜</button>
+                <button class="ctrl-tile" type="button">日配叶菜</button>
+                <button class="ctrl-tile" type="button">短保烘焙</button>
+              </div>
+            </div>
+            <div class="panel-sec">
+              <p class="panel-label">折扣档位</p>
+              <div class="pill-group">
+                <button class="ctrl-pill active" type="button">85 折</button>
+                <button class="ctrl-pill" type="button">75 折</button>
+                <button class="ctrl-pill" type="button">60 折</button>
+              </div>
+            </div>
+            <div class="panel-sec">
+              <p class="panel-label">生效时段</p>
+              <div class="tab-group">
+                <button class="ctrl-tab active" type="button">立即</button>
+                <button class="ctrl-tab" type="button">18:00 后</button>
+                <button class="ctrl-tab" type="button">次日早市</button>
+              </div>
+            </div>
+            <div class="dual-primary">
+              <button class="loud-btn" type="button">重置全部条件</button>
+              <button class="loud-btn" type="button">立即生效调价</button>
+            </div>
+          </aside>
+
+          <section class="card" aria-label="最近调价执行记录">
+            <p class="panel-label">今日已下发调价记录</p>
+            <div class="log-list">
+              <div class="log-row">
+                <p class="log-main">拱墅社区店 · 日配叶菜 75 折出清</p>
+                <p class="log-sub">09:40 下发 · 覆盖 14 个临期批次</p>
+              </div>
+              <div class="log-row">
+                <p class="log-main">萧山奥体店 · 浆果礼盒 85 折</p>
+                <p class="log-sub">09:15 下发 · 覆盖 8 个临期批次</p>
+              </div>
+              <div class="log-row">
+                <p class="log-main">钱江新城店 · 短保吐司 60 折晚市</p>
+                <p class="log-sub">08:50 预约 · 18:00 自动生效</p>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
-
-      <aside class="card" aria-label="调价与筛选控制">
-        <div class="panel-sec">
-          <p class="panel-label">品类范围</p>
-          <div class="tile-group">
-            <button class="ctrl-tile active" type="button">全部生鲜</button>
-            <button class="ctrl-tile" type="button">日配叶菜</button>
-            <button class="ctrl-tile" type="button">短保烘焙</button>
-          </div>
-        </div>
-        <div class="panel-sec">
-          <p class="panel-label">折扣档位</p>
-          <div class="pill-group">
-            <button class="ctrl-pill active" type="button">85 折</button>
-            <button class="ctrl-pill" type="button">75 折</button>
-            <button class="ctrl-pill" type="button">60 折</button>
-          </div>
-        </div>
-        <div class="panel-sec">
-          <p class="panel-label">生效时段</p>
-          <div class="tab-group">
-            <button class="ctrl-tab active" type="button">立即</button>
-            <button class="ctrl-tab" type="button">18:00 后</button>
-            <button class="ctrl-tab" type="button">次日早市</button>
-          </div>
-        </div>
-        <div class="dual-primary">
-          <button class="loud-btn" type="button">重置全部条件</button>
-          <button class="loud-btn" type="button">立即生效调价</button>
-        </div>
-      </aside>
     </div>
   </div>
 </body>

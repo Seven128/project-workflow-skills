@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 年度运动与健康总结</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f4f5f7;
+    color: #1f2937;
+  }
+  .page {
+    width: 1280px;
+    margin: 0 auto;
+    background: #ffffff;
+    min-height: 920px;
+    padding: 28px 24px 40px;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 24px;
+  }
+  .topbar h1 { margin: 0; font-size: 20px; font-weight: 700; }
+  .topbar .meta { font-size: 13px; color: #6b7280; }
+
+  .hero-num-box {
+    text-align: center;
+    padding: 24px 0 28px;
+    margin-bottom: 20px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+  }
+  .hero-num {
+    font-size: 72px;
+    font-weight: 800;
+    line-height: 1;
+    color: #111827;
+  }
+
+  .chart-panel {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 48px;
+  }
+  .chart-title { font-size: 16px; font-weight: 700; margin: 0 0 14px; }
+  .rainbow-donut {
+    width: 196px;
+    height: 196px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: conic-gradient(
+      #ef4444 0% 17%,
+      #f97316 17% 32%,
+      #eab308 32% 46%,
+      #22c55e 46% 59%,
+      #06b6d4 59% 71%,
+      #3b82f6 71% 82%,
+      #8b5cf6 82% 92%,
+      #ec4899 92% 100%
+    );
+    display: grid;
+    place-items: center;
+  }
+  .rainbow-hole {
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    background: #ffffff;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    color: #374151;
+    font-weight: 600;
+  }
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(150px, 1fr));
+    gap: 12px 24px;
+    font-size: 13px;
+  }
+  .leg-item { display: flex; align-items: center; gap: 8px; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+  .mid-grid {
+    display: grid;
+    grid-template-columns: 360px 1fr 360px;
+    gap: 18px;
+    margin-bottom: 26px;
+    align-items: start;
+  }
+  .left-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .stat-card {
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .stat-card.nudge-card {
+    margin-left: -6px;
+  }
+  .stat-card h3 { margin: 0 0 6px; font-size: 15px; }
+  .stat-card p { margin: 0; font-size: 13px; color: #4b5563; line-height: 1.4; }
+
+  .center-shell {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 296px;
+  }
+  .trapped-top, .trapped-bottom {
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .trapped-hole {
+    height: 148px;
+    margin: 12px auto;
+    width: 220px;
+  }
+
+  .summary-section {
+    border-top: 1px solid #e5e7eb;
+    padding-top: 20px;
+  }
+  .summary-section h2 { margin: 0 0 12px; font-size: 17px; }
+  .long-body {
+    width: 100%;
+    font-size: 16px;
+    line-height: 1.25;
+    color: #1f2937;
+    margin: 0;
+  }
+  .long-body em {
+    font-style: italic;
+    color: #111827;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <h1>2026 年度个人运动与健康总结</h1>
+    <div class="meta">统计周期：2026 年 1 月 – 12 月 · 同步自运动手表</div>
+  </header>
+
+  <section class="hero-num-box" aria-label="年度总览数字">
+    <div class="hero-num">68</div>
+  </section>
+
+  <section class="chart-panel" aria-label="运动类型时长占比">
+    <div class="rainbow-donut">
+      <div class="rainbow-hole">8 类运动</div>
+    </div>
+    <div>
+      <h2 class="chart-title">全年 8 种运动类型时长对比</h2>
+      <div class="legend-grid">
+        <div class="leg-item"><span class="sw" style="background:#ef4444"></span>户外跑步 17%</div>
+        <div class="leg-item"><span class="sw" style="background:#f97316"></span>公路骑行 15%</div>
+        <div class="leg-item"><span class="sw" style="background:#eab308"></span>室内力量 14%</div>
+        <div class="leg-item"><span class="sw" style="background:#22c55e"></span>自由泳 13%</div>
+        <div class="leg-item"><span class="sw" style="background:#06b6d4"></span>羽毛球 12%</div>
+        <div class="leg-item"><span class="sw" style="background:#3b82f6"></span>徒步登山 11%</div>
+        <div class="leg-item"><span class="sw" style="background:#8b5cf6"></span>核心拉伸 10%</div>
+        <div class="leg-item"><span class="sw" style="background:#ec4899"></span>划船机 8%</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mid-grid" aria-label="年度亮点与阶段记录">
+    <div class="left-stack">
+      <article class="stat-card">
+        <h3>第一季度 · 恢复期</h3>
+        <p>共完成 34 次有氧训练，平均静息心率 58 bpm，周末以 5 公里慢跑建立基础体能。</p>
+      </article>
+      <article class="stat-card nudge-card">
+        <h3>第二季度 · 提升期</h3>
+        <p>开始加入间歇跑与公路骑行拉练，月均有效运动时长提升至 18.4 小时，配速稳步前进。</p>
+      </article>
+      <article class="stat-card">
+        <h3>第三季度 · 巩固期</h3>
+        <p>保持每周 4 次规律训练，完成首次半程马拉松模拟测验，下肢力量与恢复效率明显增强。</p>
+      </article>
+    </div>
+
+    <div class="center-shell">
+      <article class="trapped-top">
+        <strong>年度最长连续打卡</strong> · 29 天（5 月 4 日 – 6 月 1 日）
+      </article>
+      <div class="trapped-hole" aria-hidden="true"></div>
+      <article class="trapped-bottom">
+        <strong>最佳单次表现</strong> · 10 公里配速 4'48"（10 月 18 日 晨跑）
+      </article>
+    </div>
+
+    <div class="left-stack">
+      <article class="stat-card">
+        <h3>心肺耐力区间分布</h3>
+        <p>有氧耐力二区占比 61%，乳酸阈值三区占比 24%，高强度冲刺占比 15%。</p>
+      </article>
+      <article class="stat-card">
+        <h3>睡眠与恢复协同</h3>
+        <p>运动日平均深睡时长比久坐日多 26 分钟，入睡潜伏期缩短约 11 分钟。</p>
+      </article>
+      <article class="stat-card">
+        <h3>第四季度 · 平衡期</h3>
+        <p>入冬后适当提高室内力量与划船机比例，避免低温关节负荷过大并平稳收官。</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="summary-section" aria-label="年度总结正文">
+    <h2>年度回顾与下一年建议</h2>
+    <p class="long-body">
+      回顾整年的运动轨迹，你在工作日高强度节奏与周末户外长距离训练之间逐步摸索出了可持续的平衡方式，全年累计记录超过两百次有效训练，覆盖跑步、骑行、游泳、力量与球类等八个主要项目，整体训练分布比去年更加均衡，单一关节重复劳损的风险显著下降。<em>真正拉开全年体能差距的并不是偶尔一次拼尽全力的极限突破，而是那些在阴雨天和加班夜里依然完成的三十分钟低心率恢复跑。</em>进入下一年，建议在保持二区有氧底座的同时，把每周两次下肢稳定与核心力量训练固定下来，并在高负荷训练周后安排完整的减量恢复周期，让心率变异性与睡眠质量同步向上走，而不是只盯着单次里程和配速数字盲目堆量。
+    </p>
+  </section>
+</div>
+</body>
+</html>

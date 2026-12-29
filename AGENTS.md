@@ -15,7 +15,7 @@
 
 ## 2. `design-resource` 分层迭代边界
 
-设计理念、两段式推理链路、分层契约与质量分工详见仓库维护文档 [`docs/design-resource-architecture.md`](docs/design-resource-architecture.md)（不打包进运行时 Skill；改核心架构时须同步更新）。
+设计理念、两段式推理链路、分层契约与质量分工详见 [`docs/design-resource-architecture.md`](docs/design-resource-architecture.md)（不打包进运行时 Skill；改核心架构时同步更新）；**每次更新 Skill 本体前必读独立拆分出的防劣化与评测架构文档 [`docs/design-resource-anti-degradation.md`](docs/design-resource-anti-degradation.md)**（单点事实源、零有损拆分，避免每次通读整份总架构文档）。
 
 ### 变更范围与防劣化分档（动手前先定档，防“修 A 坏 B”）
 

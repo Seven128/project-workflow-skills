@@ -1,10 +1,10 @@
 {
   "tool": "design-capture",
   "version": 1,
-  "generatedAt": "2026-12-27T17:57:17.523Z",
+  "generatedAt": "2026-12-29T09:15:04.962Z",
   "config": "E:\\dev\\project-workflow-skills\\evals\\design-resource\\stress-v2\\fixtures\\bs6-blind-7q-traps\\scenes.json",
   "browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-  "durationMs": 2993,
+  "durationMs": 3045,
   "lint": true,
   "scenes": [
     {
@@ -20,8 +20,8 @@
       "fullPage": true,
       "clip": null,
       "screenshot": "trap-1-commute.png",
-      "shotAt": "2026-12-27T17:57:14.806Z",
-      "durationMs": 974,
+      "shotAt": "2026-12-29T09:15:02.187Z",
+      "durationMs": 978,
       "counts": {
         "A": 0,
         "C": 0,
@@ -50,8 +50,8 @@
       "fullPage": true,
       "clip": null,
       "screenshot": "trap-2-reading.png",
-      "shotAt": "2026-12-27T17:57:15.780Z",
-      "durationMs": 853,
+      "shotAt": "2026-12-29T09:15:03.165Z",
+      "durationMs": 906,
       "counts": {
         "A": 0,
         "C": 1,
@@ -68,12 +68,12 @@
         {
           "severity": "C",
           "rule": "type-weight-imbalance",
-          "selector": "div.page > section.dark-hero-box > div > h1.hero-title",
-          "detail": "top-heavy weight clash: display 32px/w900 (div.page > section.dark-hero-box > div > h1.hero-title) paired with 6 frail small label(s) ≤13px e.g. 12px (weight 300, div.page > section.dark-hero-box > div > p.hero-kicker); lighten display weight (400–600) and strengthen small labels (500–600)",
+          "selector": "div.page > section.dark-hero-box > div:nth-of-type(1) > h1.hero-title",
+          "detail": "top-heavy weight clash: display 32px/w900 (div.page > section.dark-hero-box > div:nth-of-type(1) > h1.hero-title) paired with 9 frail small label(s) ≤13px e.g. 12px (weight 300, div.page > section.dark-hero-box > div:nth-of-type(1) > p.hero-kicker); lighten display weight (400–600) and strengthen small labels (500–600)",
           "rect": {
-            "x": 88,
-            "y": 138,
-            "w": 512,
+            "x": 92,
+            "y": 154,
+            "w": 788,
             "h": 38
           }
         }
@@ -92,8 +92,8 @@
       "fullPage": true,
       "clip": null,
       "screenshot": "trap-3-analytics.png",
-      "shotAt": "2026-12-27T17:57:16.633Z",
-      "durationMs": 890,
+      "shotAt": "2026-12-29T09:15:04.071Z",
+      "durationMs": 891,
       "counts": {
         "A": 0,
         "C": 0,

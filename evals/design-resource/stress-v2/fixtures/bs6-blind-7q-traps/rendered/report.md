@@ -1,11 +1,11 @@
 # Design capture report
 
-2026-12-27T17:57:17.523Z · 3 scenes · browser: chrome.exe
+2026-12-29T09:15:04.962Z · 3 scenes · browser: chrome.exe
 
 | # | scene | A | C | top findings |
 |---|---|---|---|---|
 | 1 | trap-1-commute | 0 | 0 | — |
-| 2 | trap-2-reading | 0 | 1 | [C] type-weight-imbalance `div.page > section.dark-hero-box > div > h1.hero-title` top-heavy weight clash: display 32px/w900 (div.page > section.dark-hero-box > div > h1.hero-title |
+| 2 | trap-2-reading | 0 | 1 | [C] type-weight-imbalance `div.page > section.dark-hero-box > div:nth-of-type(1) > h1.hero-title` top-heavy weight clash: display 32px/w900 (div.page > section.dark-hero-box > div: |
 | 3 | trap-3-analytics | 0 | 0 | — |
 
 A=0 C=1

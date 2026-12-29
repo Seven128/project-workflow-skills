@@ -18,18 +18,37 @@
     .page {
       max-width: 1224px;
       margin: 0 auto;
-      padding: 24px var(--gutter-desktop) 40px;
+      padding: 20px var(--gutter-desktop) 36px;
     }
     .nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      padding-bottom: 16px;
       margin-bottom: 20px;
+    }
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 28px;
     }
     .brand {
       margin: 0;
       font-size: var(--fs-title);
       font-weight: 700;
+    }
+    .nav-links {
+      display: flex;
+      gap: 20px;
+    }
+    .nav-link {
+      color: var(--ink-secondary);
+      text-decoration: none;
+      font-size: var(--fs-body);
+    }
+    .nav-link.active {
+      color: var(--accent-blue-ink);
+      font-weight: 600;
     }
     .nav-cta {
       min-height: 38px;
@@ -44,6 +63,8 @@
       cursor: pointer;
     }
     .nav-cta:focus-visible,
+    .nav-link:focus-visible,
+    .sparse-link:focus-visible,
     .sub-input:focus-visible,
     .sub-btn:focus-visible {
       outline: 2px solid var(--accent-blue);
@@ -53,12 +74,12 @@
       background: var(--bg-dark-box);
       color: var(--ink-on-dark);
       border-radius: var(--r-md);
-      padding: 28px 32px;
+      padding: 32px 36px;
       margin-bottom: 24px;
-      display: flex;
+      display: grid;
+      grid-template-columns: 1.5fr 280px;
       align-items: center;
-      justify-content: space-between;
-      gap: 24px;
+      gap: 28px;
     }
     .hero-kicker {
       margin: 0 0 8px;
@@ -67,10 +88,21 @@
       color: var(--ink-on-dark-sub);
     }
     .hero-title {
-      margin: 0 0 10px;
+      margin: 0 0 12px;
       font-size: var(--fs-hero);
       font-weight: 900;
       line-height: 1.2;
+    }
+    .hero-lead {
+      margin: 0 0 16px;
+      font-size: var(--fs-body);
+      color: var(--ink-on-dark-sub);
+      max-width: 560px;
+    }
+    .hero-foot {
+      display: flex;
+      align-items: center;
+      gap: 20px;
     }
     .hero-meta {
       margin: 0;
@@ -94,9 +126,23 @@
       outline: 2px solid var(--ink-on-dark);
       outline-offset: 2px;
     }
+    .hero-plate {
+      background: var(--bg-dark-inner);
+      border-radius: var(--r-sm);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hero-plate-cap {
+      margin: 0;
+      font-size: var(--fs-caption);
+      font-weight: 300;
+      color: var(--ink-on-dark-sub);
+    }
     .split-lopsided {
       display: grid;
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: 1.65fr 1fr;
       gap: 28px;
       margin-bottom: 24px;
       align-items: start;
@@ -112,23 +158,24 @@
       font-weight: 700;
     }
     .sec-echo {
-      margin: 0 0 16px;
+      margin: 0 0 18px;
       font-size: var(--fs-caption);
       font-weight: 300;
       color: var(--ink-muted);
     }
     .centered-essay {
-      max-width: 500px;
-      margin: 0 auto 18px;
+      max-width: 540px;
+      margin: 0 auto 14px;
       text-align: center;
       font-size: var(--fs-body);
-      line-height: 1.65;
+      line-height: 1.68;
       color: var(--ink-primary);
     }
     .pill-clash {
       display: flex;
       gap: 10px;
       justify-content: center;
+      margin-top: 18px;
     }
     .tag-green {
       padding: 4px 10px;
@@ -152,11 +199,11 @@
       font-size: var(--fs-caption);
     }
     .sparse-right {
-      padding-top: 8px;
+      padding-top: 10px;
     }
     .sparse-link {
       display: block;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       font-size: var(--fs-caption);
       font-weight: 300;
       color: var(--ink-muted);
@@ -172,10 +219,13 @@
       background: var(--bg-card);
       border-radius: var(--r-md);
       padding: 24px;
-      min-height: 112px;
+      min-height: 146px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .brick-title {
-      margin: 0 0 6px;
+      margin: 0;
       font-size: var(--fs-body);
       font-weight: 700;
     }
@@ -183,14 +233,16 @@
       margin: 0;
       font-size: var(--fs-caption);
       color: var(--ink-secondary);
+      line-height: 1.6;
     }
     .sub-form {
       background: var(--bg-card);
       border-radius: var(--r-md);
-      padding: 20px;
+      padding: 22px 24px;
       display: flex;
       gap: 12px;
       align-items: center;
+      margin-bottom: 16px;
     }
     .sub-input {
       flex: 1;
@@ -215,12 +267,27 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .site-foot {
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--fs-caption);
+      font-weight: 300;
+      color: var(--ink-muted);
+    }
   </style>
 </head>
 <body>
   <div class="page">
     <header class="nav">
-      <p class="brand">筑间志 · 建筑与空间季刊</p>
+      <div class="nav-left">
+        <p class="brand">筑间志 · 建筑与空间季刊</p>
+        <nav class="nav-links" aria-label="栏目导航">
+          <a class="nav-link active" href="#issue">当期专题</a>
+          <a class="nav-link" href="#survey">空间测绘</a>
+          <a class="nav-link" href="#craft">营造工艺</a>
+          <a class="nav-link" href="#books">建筑书评</a>
+        </nav>
+      </div>
       <button class="nav-cta" type="button">立即开通会员</button>
     </header>
 
@@ -228,9 +295,21 @@
       <div>
         <p class="hero-kicker">ISSUE 14 · 江南夯土民居与光影构造</p>
         <h1 class="hero-title">在雨季的旧天井里重新度量檐下光线</h1>
-        <p class="hero-meta">图文 · 陈默 · 阅读约 12 分钟</p>
+        <p class="hero-lead">从皖南歙县到浙西松阳，田野小组历时四个月记录七座明清民居的雨季采光与排水截面，重新审视传统院落如何用克制开口应对漫长梅雨。</p>
+        <div class="hero-foot">
+          <button class="hero-btn" type="button">开始阅读全文</button>
+          <p class="hero-meta">图文 · 陈默 · 测绘 14 幅 · 阅读约 12 分钟</p>
+        </div>
       </div>
-      <button class="hero-btn" type="button">开始阅读全文</button>
+      <div class="hero-plate" aria-label="剖面示意">
+        <svg viewBox="0 0 240 100" width="240" height="100" aria-hidden="true">
+          <rect x="8" y="14" width="224" height="72" fill="none" stroke="#475569" stroke-width="1.5"></rect>
+          <path d="M24 72 L24 38 L86 24 L86 72 M154 72 L154 24 L216 38 L216 72" fill="none" stroke="#b6c2d4" stroke-width="1.8"></path>
+          <line x1="86" y1="24" x2="154" y2="72" stroke="#2563eb" stroke-width="1.4" stroke-dasharray="4 3"></line>
+          <line x1="120" y1="14" x2="120" y2="72" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 3"></line>
+        </svg>
+        <p class="hero-plate-cap">图 01 · 三合院天井正午入射角实测截面（38°–62°）</p>
+      </div>
     </section>
 
     <main class="split-lopsided">
@@ -240,6 +319,9 @@
         <p class="centered-essay">
           在潮湿多雨的江南村落里，老木构民居并不依赖大面积落地玻璃来换取采光，而是通过深挑檐、窄天井与青石地面的漫反射，让正午与黄昏的天光在厅堂里缓慢推移，使居住者在四季更迭中感知时间与天气的细微变化。
         </p>
+        <p class="centered-essay">
+          本次实地测绘拆解了三处核心节点：檐口滴水石槽如何将暴雨导入地下暗渠、高侧窗如何避开盛夏直射却在冬至引入低角日光，以及夯土墙体在连续阴雨一周后仍维持室内相对湿度平稳的蓄湿机理。
+        </p>
         <div class="pill-clash">
           <span class="tag-green">夯土工艺</span>
           <span class="tag-amber">自然采光</span>
@@ -248,16 +330,16 @@
       </article>
 
       <aside class="sparse-right" aria-label="往期索引">
-        <a class="sparse-link" href="#p1">第 13 期 · 砖窑改造</a>
-        <a class="sparse-link" href="#p2">第 12 期 · 山地木屋</a>
-        <a class="sparse-link" href="#p3">第 11 期 · 灰空间笔记</a>
+        <a class="sparse-link" href="#p1">第 13 期 · 砖窑改造与旧厂房留白</a>
+        <a class="sparse-link" href="#p2">第 12 期 · 山地木屋的斜坡架空构造</a>
+        <a class="sparse-link" href="#p3">第 11 期 · 灰空间与南方骑楼步行笔记</a>
       </aside>
     </main>
 
     <section class="brick-row" aria-label="延伸栏目">
       <div class="brick-card">
         <p class="brick-title">深度测绘长文：徽州三合院剖面图解</p>
-        <p class="brick-copy">收录 14 张手绘尺寸剖面与雨季排水实测记录，完整还原木构节点受力逻辑。</p>
+        <p class="brick-copy">收录 14 张手绘尺寸剖面与雨季排水实测记录，完整还原木构穿斗节点受力逻辑、青石暗沟坡度数据及四季照度变化对照。</p>
       </div>
       <div class="brick-card">
         <p class="brick-title">摄影师署名</p>
@@ -274,6 +356,11 @@
       <input class="sub-input" type="email" aria-label="电子邮箱" placeholder="请输入您的常用电子邮箱">
       <button class="sub-btn" type="submit">订阅季刊</button>
     </form>
+
+    <footer class="site-foot">
+      <span>筑间志季刊 · ISSN 2096-4120 · 春夏秋冬四期出版</span>
+      <span>编辑部来信 · 纸本订购说明 · 往期合订本目录</span>
+    </footer>
   </div>
 </body>
 </html>
