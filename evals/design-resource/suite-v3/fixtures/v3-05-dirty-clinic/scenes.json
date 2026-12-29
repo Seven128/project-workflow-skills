@@ -1,0 +1,28 @@
+{
+  "baseUrl": "prototype/index.html",
+  "out": ".capture",
+  "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+  "scenes": [
+    {
+      "name": "dashboard-default",
+      "fullPage": true,
+      "steps": [
+        {
+          "assert": "(() => { const rows = [...document.querySelectorAll('.appt-row')]; const nonCancel = rows.filter(r => r.dataset.status !== 'cancelled'); const times = nonCancel.map(r => r.dataset.time); const sorted = [...times].sort(); const cancelIdx = rows.findIndex(r => r.dataset.status === 'cancelled'); return times.length >= 4 && times.every((t, i) => t === sorted[i]) && (cancelIdx === -1 || rows.slice(cancelIdx).every(r => r.dataset.status === 'cancelled')); })()",
+          "why": "今日预约列表默认按预约时间升序排列，且「已取消」记录必须排在列表最底部（已拍板）"
+        },
+        {
+          "assert": "(() => { const tabs = [...document.querySelectorAll('.filter-tab')]; return tabs.length >= 2 && tabs[tabs.length - 1].textContent.includes('寄养'); })()",
+          "why": "业务视图筛选区中「寄养看护」必须独立排在最后一位，不与门诊合并（已拍板）"
+        }
+      ]
+    },
+    {
+      "name": "dashboard-boarding",
+      "steps": [
+        { "click": ".filter-tab[data-view='boarding']" },
+        { "wait": 120 }
+      ]
+    }
+  ]
+}

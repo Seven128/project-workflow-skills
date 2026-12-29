@@ -378,4 +378,39 @@ test("capture.mjs detects every planted defect in the fixture without false posi
     0,
     `False positive sibling-gap-mismatch on sibling-gap-clean: ${JSON.stringify(findRule("sibling-gap-clean", "sibling-gap-mismatch"))}`,
   );
+
+  // 9. Unexpected single-line ellipsis truncation ([C] ellipsis-clip) & open form modal initial focus on close button ([C] modal-focus-close)
+  const ellipHits = findRule("ellipsis-defects", "ellipsis-clip");
+  assert.equal(
+    ellipHits.length,
+    1,
+    `ellipsis-defects expected 1 ellipsis-clip (#bad-ellipsis; #tooltip-ellipsis & #exempt-ellipsis exempt), got: ${JSON.stringify(ellipHits)}`,
+  );
+  assert.equal(ellipHits[0].selector, "#bad-ellipsis");
+
+  const modalCloseHits = findRule("modal-focus-close-defect", "modal-focus-close");
+  assert.equal(
+    modalCloseHits.length,
+    1,
+    `modal-focus-close-defect expected 1 modal-focus-close on #modal-close-btn, got: ${JSON.stringify(modalCloseHits)}`,
+  );
+  assert.equal(modalCloseHits[0].selector, "#modal-close-btn");
+
+  for (const cleanScene of ["modal-focus-good-clean", "modal-confirm-no-form-clean"]) {
+    assert.equal(
+      byName.get(cleanScene).counts.A,
+      0,
+      `${cleanScene} had false-positive [A] findings: ${JSON.stringify(byName.get(cleanScene).findings.filter((f) => f.severity === "A"))}`,
+    );
+    assert.equal(
+      findRule(cleanScene, "ellipsis-clip").length,
+      0,
+      `False positive ellipsis-clip on ${cleanScene}: ${JSON.stringify(findRule(cleanScene, "ellipsis-clip"))}`,
+    );
+    assert.equal(
+      findRule(cleanScene, "modal-focus-close").length,
+      0,
+      `False positive modal-focus-close on ${cleanScene}: ${JSON.stringify(findRule(cleanScene, "modal-focus-close"))}`,
+    );
+  }
 });

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>今天 · 清简日程</title>
+  <link rel="stylesheet" href="tokens.css" data-tokens />
+  <link rel="stylesheet" href="primitives.css" />
+  <style>
+    .today-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--sp-4);
+      padding-bottom: var(--sp-6);
+      border-bottom: 1px solid var(--line-hairline);
+    }
+    .today-title {
+      margin: 0;
+      font-size: var(--fs-xl);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .today-sub {
+      margin: var(--sp-1) 0 0;
+      font-size: var(--fs-sm);
+      color: var(--ink-secondary);
+    }
+    .task-list {
+      list-style: none;
+      margin: var(--sp-5) 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-1);
+    }
+    .task-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-4);
+      padding: var(--sp-3) var(--sp-3);
+      margin: 0 calc(var(--sp-3) * -1);
+      border-radius: var(--r-md);
+      transition: background-color 140ms ease;
+    }
+    .task-row:hover { background: var(--bg-hover); }
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      min-width: 0;
+    }
+    .task-check {
+      width: 20px;
+      height: 20px;
+      border-radius: var(--r-full);
+      border: 1.5px solid var(--line-control);
+      background: var(--bg-canvas);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .task-check:hover { border-color: var(--accent); }
+    .task-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .task-text {
+      font-size: var(--fs-md);
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+    .task-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-4);
+      flex-shrink: 0;
+    }
+    .task-time {
+      font-size: var(--fs-xs);
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .task-time.is-overdue { color: var(--danger); font-weight: 500; }
+    .task-row.is-done .task-text {
+      text-decoration: line-through;
+      color: var(--ink-muted);
+    }
+    .task-row.is-done .task-check {
+      background: var(--success);
+      border-color: var(--success);
+      color: var(--on-accent);
+    }
+    .section-foot {
+      margin-top: var(--sp-6);
+      font-size: var(--fs-xs);
+      color: var(--ink-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="dn-app">
+    <aside class="dn-sidebar" aria-label="主导航">
+      <div class="dn-brand">
+        <span class="dn-brand-mark" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span>清简日程</span>
+      </div>
+
+      <nav class="dn-nav-group">
+        <a class="dn-nav-item is-active" href="index.html">
+          <span class="dn-nav-left">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3.2l2 1.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>今天</span>
+          </span>
+          <span class="dn-nav-count" id="nav-today-count">5</span>
+        </a>
+        <a class="dn-nav-item" href="projects.html">
+          <span class="dn-nav-left">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7h5M5.5 10h3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>项目清单</span>
+          </span>
+          <span class="dn-nav-count">3</span>
+        </a>
+      </nav>
+
+      <div class="dn-nav-group">
+        <div class="dn-nav-label">进行中的项目</div>
+        <a class="dn-nav-item" href="projects.html#p-home">
+          <span class="dn-nav-left"><span class="dn-dot" style="background: var(--dot-home);"></span><span>新家软装采购</span></span>
+          <span class="dn-nav-count">4</span>
+        </a>
+        <a class="dn-nav-item" href="projects.html#p-travel">
+          <span class="dn-nav-left"><span class="dn-dot" style="background: var(--dot-travel);"></span><span>京都秋季行程</span></span>
+          <span class="dn-nav-count">3</span>
+        </a>
+        <a class="dn-nav-item" href="projects.html#p-work">
+          <span class="dn-nav-left"><span class="dn-dot" style="background: var(--dot-work);"></span><span>独立作品集改版</span></span>
+          <span class="dn-nav-count">3</span>
+        </a>
+      </div>
+    </aside>
+
+    <main class="dn-main">
+      <header class="today-head">
+        <div>
+          <h1 class="today-title">今天</h1>
+          <p class="today-sub dn-num">4 月 15 日 · 周三 · 剩余 <span id="remain-count">5</span> 项待办</p>
+        </div>
+        <button id="open-new-task" type="button" class="dn-btn dn-btn-primary">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>新建任务</span>
+        </button>
+      </header>
+
+      <ul class="task-list" id="task-list"></ul>
+      <p class="section-foot">勾选圆框即可完成，支持立即撤销。</p>
+    </main>
+  </div>
+
+  <div id="new-task-modal" class="dn-modal-backdrop">
+    <div class="dn-modal" role="dialog" aria-modal="true" aria-labelledby="nt-title">
+      <div class="dn-modal-head">
+        <h2 id="nt-title" class="dn-modal-title">新建今日任务</h2>
+        <button type="button" class="dn-icon-close" id="close-new-task" aria-label="关闭">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <form id="new-task-form" novalidate style="display:flex;flex-direction:column;gap:var(--sp-4);">
+        <div class="dn-field">
+          <label for="nt-name">任务名称</label>
+          <input id="nt-name" class="dn-input" type="text" placeholder="例如：确认客厅落地灯送货时间" />
+          <div id="nt-err" class="dn-field-err"></div>
+        </div>
+        <div class="dn-field">
+          <label for="nt-project">归属项目</label>
+          <select id="nt-project" class="dn-input">
+            <option value="home">新家软装采购</option>
+            <option value="travel">京都秋季行程</option>
+            <option value="work">独立作品集改版</option>
+          </select>
+        </div>
+        <div class="dn-modal-foot">
+          <button type="button" class="dn-btn dn-btn-ghost" id="cancel-new-task">取消</button>
+          <button type="submit" class="dn-btn dn-btn-primary">添加到今天</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="primitives.js"></script>
+  <script>
+    const PROJECT_META = {
+      home: { name: "新家软装采购", dot: "var(--dot-home)" },
+      travel: { name: "京都秋季行程", dot: "var(--dot-travel)" },
+      work: { name: "独立作品集改版", dot: "var(--dot-work)" }
+    };
+    let tasks = [
+      { id: 1, title: "确认胡桃木餐桌周五配送时段", project: "home", time: "昨天逾期", overdue: true, done: false },
+      { id: 2, title: "整理京都岚山旅馆退改政策并锁房", project: "travel", time: "14:00", overdue: false, done: false },
+      { id: 3, title: "补充首页案例卡片的高清实拍图", project: "work", time: "17:30", overdue: false, done: false },
+      { id: 4, title: "核对窗帘轨道测量尺寸单", project: "home", time: "今天", overdue: false, done: false },
+      { id: 5, title: "给新护照预约线下取件窗口", project: "travel", time: "今天", overdue: false, done: false }
+    ];
+
+    function render() {
+      const list = document.getElementById("task-list");
+      list.innerHTML = "";
+      tasks.forEach((t) => {
+        const p = PROJECT_META[t.project];
+        const li = document.createElement("li");
+        li.className = "task-row" + (t.done ? " is-done" : "");
+        li.innerHTML = `
+          <div class="task-left">
+            <button type="button" class="task-check" aria-label="${t.done ? "恢复未完成" : "标记完成"}">
+              ${t.done ? '<svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""}
+            </button>
+            <span class="task-text">${t.title}</span>
+          </div>
+          <div class="task-meta">
+            <span class="dn-pill"><span class="dn-dot" style="background:${p.dot};"></span>${p.name}</span>
+            <span class="task-time${t.overdue && !t.done ? " is-overdue" : ""}">${t.time}</span>
+          </div>`;
+        li.querySelector(".task-check").onclick = () => {
+          const prev = t.done;
+          t.done = !t.done;
+          render();
+          if (t.done) {
+            DaynoteUI.showUndoToast(`已完成「${t.title.slice(0, 12)}」`, () => {
+              t.done = prev;
+              render();
+            });
+          }
+        };
+        list.appendChild(li);
+      });
+      const remain = tasks.filter((x) => !x.done).length;
+      document.getElementById("remain-count").textContent = String(remain);
+      document.getElementById("nav-today-count").textContent = String(remain);
+    }
+
+    const openBtn = document.getElementById("open-new-task");
+    openBtn.onclick = () => {
+      document.getElementById("nt-err").textContent = "";
+      DaynoteUI.openModal("new-task-modal", openBtn);
+    };
+    document.getElementById("close-new-task").onclick = () => DaynoteUI.closeModal("new-task-modal");
+    document.getElementById("cancel-new-task").onclick = () => DaynoteUI.closeModal("new-task-modal");
+    document.getElementById("new-task-form").onsubmit = (e) => {
+      e.preventDefault();
+      const input = document.getElementById("nt-name");
+      const name = input.value.trim();
+      if (!name) {
+        document.getElementById("nt-err").textContent = "请先填写任务名称";
+        input.focus();
+        return;
+      }
+      tasks.unshift({ id: Date.now(), title: name, project: document.getElementById("nt-project").value, time: "今天", overdue: false, done: false });
+      input.value = "";
+      DaynoteUI.closeModal("new-task-modal");
+      render();
+    };
+    render();
+  </script>
+</body>
+</html>

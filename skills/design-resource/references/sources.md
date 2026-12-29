@@ -108,7 +108,9 @@
 
 | 来源类别 | 吸收的机制与架构 | 明确不继承 |
 | --- | --- | --- |
-| 经典色彩理论与感知模型：Josef Albers、Johannes Itten（7 对比）、小林重顺 Color Image Scale、日本色研 PCCS、OKLCH / CIELAB / APCA | 色彩相对论、面积与冷暖/纯度/同时对比、冷暖×软硬情绪象限、PCCS 同色调跨色相调和、感知明度与极性/字重对比度 | 把心理象限当文化绝对规律，或以数学对比度替代真实画面核查 |
+| 经典视觉语法与构成理论：Rudolf Arnheim《Art and Visual Perception》、Donis Dondis《A Primer of Visual Literacy》、王无邪（Wucius Wong）《Principles of Form and Design》、Emil Ruder《Typographie》 | 视觉重量六力叠加与平衡张力、对比与和谐极性、严密规律底盘中以极少数「特异（Anomaly）」立焦点的重点总量守恒律、正负形留白与表现形式/几何形态多样性对比 | 把艺术构图公式教条化，或在高频精密核数表中滥用装饰性图形 |
+| 现代 UI 物理光影工程：Linear 暗色表面层次与 Apple HIG Materials 顶光源建模 | 全站统一单一顶向光源（受光面微渐变、顶沿高光棱边、紧致接触影+宽柔环境影、凹槽顶内阴影+底沿微反光）与三档材质衰减，填平概念板到代码的塑料扁平鸿沟 | 全屏密排控件泛滥拟物厚影、双光源方向冲突，或大面积平铺实时 SVG `<feTurbulence>` 滤镜 |
+| 经典色彩理论与感知模型：Josef Albers《Interaction of Color》、Johannes Itten《The Art of Color》（七大色彩对比）、小林重顺 Color Image Scale、日本色研 PCCS、OKLCH / CIELAB / APCA | 色彩相对论与场景化学反应、七大对比（明暗/冷暖/纯度/补色/同时/面积等）按背景与目的选型、冷暖×软硬情绪象限、PCCS 同色调跨色相调和、感知明度与极性/字重对比度 | 脱离受众与背景跨品类硬抄孤立色卡、把心理象限当文化绝对规律，或以数学对比度替代真实画面核查 |
 | 现代设计系统与工程实践：Radix Colors（12 阶）、Linear（LCH Base/Accent/Contrast 与暗底顶沿内高光/静噪纹理）、Material 3（HCT 容器与 `on*Container` 配对）、Stripe（CIELAB）、Apple HIG（语义色与 Vibrancy）、[APCA 感知对比度](https://apcacontrast.com/)、[Evil Martians：OKLCH & Display P3 跨色域映射](https://evilmartians.com/chronicles/oklch-in-css-why-quit-rgb-hsl)、Refactoring UI、Erik Kennedy（Hue Shifting）、Anthony Hobday | 按角色拆色道与阶梯、彩色容器同色相前景、APCA `Lc 90/75/60/45` 极性纠偏与暗底防纯黑纯白眩光、暗底微噪点与顶沿内高光去塑料感、OKLCH 默认 sRGB 安全域 + `@media (color-gamut: p3)` 渐进增强、明暗色相偏移防发泥 | 照搬某套设计系统的具体色号、放弃 WCAG 法律合规底线、在大滚动区跑实时 SVG `<feTurbulence>` 滤镜或把中性底推入广色域 |
 | 真实产品与上下文参考：Airbnb、Wise、Dieter Rams/Braun、Teenage Engineering、Aesop、Headspace、Calm、Vercel、Duolingo、Spotify、Apple Weather/Maps、Notion/Figma、SkySafari/驾驶舱红光模式、[Happy Hues](https://www.happyhues.co/) | 按场景与预期目的选型（13 套架构）及对应避坑边界；上下文角色对照而非孤立色卡 | 将单一场景套路泛化为全产品通用公式，或复制品牌专属色板 |
 

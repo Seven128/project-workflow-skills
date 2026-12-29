@@ -1,0 +1,16 @@
+{
+  "baseUrl": "prototype/index.html",
+  "out": ".capture",
+  "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+  "scenes": [
+    { "name": "today-home", "fullPage": false },
+    {
+      "name": "today-modal",
+      "fullPage": false,
+      "steps": [
+        { "click": "#open-new-task" },
+        { "waitFor": "#new-task-modal.is-open" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tessera — After Refactor (Harmony Reference Benchmark)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    color: var(--c-text);
+    background: var(--c-bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, a, input { font-family: inherit; }
+  button:focus-visible, a:focus-visible, input:focus-visible {
+    outline: 2px solid var(--c-brand);
+    outline-offset: 2px;
+  }
+  .tnum { font-variant-numeric: tabular-nums lining-nums; }
+  .ico { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  .app {
+    width: 1280px;
+    min-height: 860px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--c-surface);
+  }
+
+  
+  .topbar {
+    height: 52px;
+    border-bottom: 1px solid var(--c-border-hair);
+    display: flex;
+    align-items: center;
+    padding: 0 var(--sp-4) 0 0;
+    background: var(--c-surface);
+  }
+  .brand-slot {
+    width: 58px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .brand-badge {
+    width: 28px; height: 28px; border-radius: var(--r-md);
+    background: var(--c-brand); color: var(--c-on-dark);
+    display: grid; place-items: center;
+  }
+  .brand-badge svg { width: 14px; height: 14px; }
+  .crumb {
+    padding-left: var(--sp-rail);
+    font-size: var(--fs-sm);
+    color: var(--c-text-secondary);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .crumb strong { color: var(--c-text); font-weight: 600; }
+  .search-wrap {
+    margin: 0 auto;
+    width: 340px;
+    height: 32px;
+    border-radius: var(--r-md);
+    background: var(--c-surface-subtle);
+    padding: 0 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    color: var(--c-text-muted);
+    font-size: var(--fs-xs);
+  }
+  .search-left { display: flex; align-items: center; gap: 8px; }
+  .kbd {
+    background: var(--c-surface);
+    color: var(--c-text-secondary);
+    border-radius: var(--r-sm);
+    padding: 1px 6px;
+    font-size: var(--fs-xs);
+  }
+  .top-actions { display: flex; align-items: center; gap: var(--sp-2); }
+  .btn-ghost {
+    height: 32px; padding: 0 12px; border-radius: var(--r-md);
+    border: 1px solid var(--c-border-ctrl); background: var(--c-surface);
+    color: var(--c-text); font-size: var(--fs-xs); font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .btn-primary {
+    height: 32px; padding: 0 14px; border-radius: var(--r-md);
+    border: 0; background: var(--c-ink-cta); color: var(--c-on-dark);
+    font-size: var(--fs-xs); font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+
+  
+  .body { display: flex; flex: 1; }
+
+  
+  .rail {
+    width: 58px;
+    border-right: 1px solid var(--c-border-hair);
+    padding: 14px 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    background: var(--c-surface);
+    flex-shrink: 0;
+  }
+  .rail-group { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .rail-btn {
+    width: 32px; height: 32px; border-radius: var(--r-md);
+    border: 0; background: transparent; color: var(--c-text-secondary);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .rail-btn.active { background: var(--c-brand-soft); color: var(--c-brand); }
+
+  
+  .sidebar {
+    width: 216px;
+    border-right: 1px solid var(--c-border-hair);
+    padding: 16px 14px 16px var(--sp-rail);
+    display: flex; flex-direction: column;
+    background: var(--c-surface);
+    flex-shrink: 0;
+  }
+  .side-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+  }
+  .side-head span { font-size: var(--fs-md); font-weight: 600; color: var(--c-text); }
+  .side-tools { display: flex; gap: 8px; color: var(--c-text-muted); }
+
+  
+  .btn-new-light {
+    width: 100%; height: 34px; border-radius: var(--r-md);
+    border: 1px solid var(--c-border-ctrl); background: var(--c-surface);
+    color: var(--c-text); font-size: var(--fs-xs); font-weight: 600;
+    display: flex; align-items: center; gap: 8px; padding: 0 12px;
+    margin-bottom: 12px; cursor: pointer;
+  }
+  .nav-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 8px; border-radius: var(--r-md);
+    color: var(--c-text-secondary); font-size: var(--fs-xs); font-weight: 500;
+    text-decoration: none;
+  }
+  .nav-row.active { background: var(--c-surface-subtle); color: var(--c-text); font-weight: 600; }
+  .nav-left { display: flex; align-items: center; gap: 8px; }
+  .nav-count { font-size: var(--fs-xs); color: var(--c-text-muted); }
+
+  .side-group {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 14px 4px 6px 0;
+    font-size: var(--fs-xs); font-weight: 600; color: var(--c-text-muted);
+  }
+  
+  .tree-list {
+    margin-left: 15px;
+    padding-left: 12px;
+    border-left: 1px solid var(--c-border-ctrl);
+    display: flex; flex-direction: column; gap: 2px;
+    margin-top: 2px;
+  }
+  .tree-item {
+    position: relative;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 8px; border-radius: var(--r-sm);
+    color: var(--c-text-secondary); font-size: var(--fs-xs); font-weight: 500;
+  }
+  .tree-item::before {
+    content: "";
+    position: absolute;
+    left: -12px; top: 50%;
+    width: 9px; height: 1px;
+    background: var(--c-border-ctrl);
+  }
+  .micro-dot {
+    width: 14px; height: 14px; border-radius: var(--r-xs);
+    display: inline-grid; place-items: center; flex-shrink: 0;
+  }
+  .micro-dot i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+
+  .side-footer { margin-top: auto; padding-top: 12px; }
+  .trial-card {
+    margin-top: 10px;
+    padding: 12px 12px 12px 8px;
+    border-radius: var(--r-lg);
+    background: var(--c-surface-subtle);
+  }
+  .trial-top { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-xs); font-weight: 600; }
+  .trial-tag { padding: 1px 6px; border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text-secondary); font-size: var(--fs-xs); }
+  .trial-track { height: 4px; border-radius: var(--r-pill); background: var(--c-surface-hover); margin: 8px 0; overflow: hidden; }
+  .trial-fill { width: 64%; height: 100%; background: var(--c-brand); border-radius: var(--r-pill); }
+  .trial-bottom { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-xs); color: var(--c-text-muted); }
+  .trial-link { color: var(--c-brand); font-weight: 600; text-decoration: none; }
+
+  
+  .center {
+    flex: 1;
+    padding: 16px 24px 20px;
+    background: var(--c-bg);
+    border-right: 1px solid var(--c-border-hair);
+    min-width: 0;
+  }
+  .center-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .page-heading { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); font-weight: 600; color: var(--c-text); margin: 0; }
+  .collab-meta { display: flex; align-items: center; gap: 10px; font-size: var(--fs-xs); color: var(--c-text-muted); }
+  .avatar-stack { display: flex; }
+  .av {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid var(--c-surface);
+    display: inline-grid; place-items: center;
+    font-size: var(--fs-xs); font-weight: 600; color: var(--c-on-dark);
+    flex-shrink: 0;
+  }
+  .avatar-stack .av + .av { margin-left: -6px; }
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: var(--r-pill);
+    background: var(--c-surface); color: var(--c-text); font-weight: 500;
+  }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c-red); }
+
+  .tabs {
+    display: flex; gap: 20px;
+    border-bottom: 1px solid var(--c-border-hair);
+    margin-bottom: var(--sp-section);
+  }
+  .tab {
+    padding: 8px 0;
+    font-size: var(--fs-xs); font-weight: 500; color: var(--c-text-muted);
+    display: inline-flex; align-items: center; gap: 6px;
+    border-bottom: 2px solid transparent;
+    text-decoration: none;
+  }
+  .tab.active { color: var(--c-text); font-weight: 600; border-bottom-color: var(--c-ink-cta); }
+
+  .sec-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .sec-title { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--c-text); }
+  .sec-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: var(--r-md);
+    background: var(--c-surface); color: var(--c-text-secondary);
+    font-size: var(--fs-xs); font-weight: 500;
+  }
+  .sec-note { font-size: var(--fs-xs); color: var(--c-text-muted); }
+
+  
+  .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-gap); margin-bottom: var(--sp-section); }
+  .kpi-card {
+    background: var(--c-surface);
+    border-radius: var(--r-lg);
+    padding: 14px 16px;
+    box-shadow: var(--c-shadow-card);
+  }
+  .kpi-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .kpi-label { font-size: var(--fs-xs); color: var(--c-text-secondary); font-weight: 500; }
+  .kpi-badge {
+    width: 24px; height: 24px; border-radius: var(--r-sm);
+    display: grid; place-items: center;
+  }
+  .kpi-badge svg { width: 11px; height: 11px; }
+  .kpi-num { font-size: var(--fs-hero); font-weight: 600; line-height: 1.1; color: var(--c-text); margin-bottom: 8px; }
+  .kpi-trend { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--c-green-text); font-weight: 500; }
+
+  
+  .work-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: var(--sp-section); }
+  .work-card {
+    background: var(--c-surface);
+    border-radius: var(--r-lg);
+    padding: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: var(--c-shadow-card);
+  }
+  .work-left { display: flex; align-items: center; gap: 8px; }
+  .ring {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: var(--fs-xs); font-weight: 700; color: var(--c-text);
+    background: var(--c-surface);
+    border: 2px solid var(--c-ink-cta);
+    flex-shrink: 0;
+  }
+  .ring-orange { border-color: var(--c-orange); }
+  .ring-blue { border-color: var(--c-brand); }
+  .ring-green { border-color: var(--c-green); }
+  .work-name { font-size: var(--fs-xs); font-weight: 600; color: var(--c-text); line-height: 1.25; }
+  .work-due { font-size: var(--fs-xs); color: var(--c-text-muted); }
+  .mini-av {
+    width: 20px; height: 20px; border-radius: 50%;
+    font-size: var(--fs-xs); font-weight: 600;
+    display: inline-grid; place-items: center;
+  }
+
+  
+  .charts-row { display: grid; grid-template-columns: 1fr 1.15fr; gap: var(--sp-gap); margin-bottom: var(--sp-section); }
+  .chart-card {
+    background: var(--c-surface);
+    border-radius: var(--r-lg);
+    padding: 16px;
+    box-shadow: var(--c-shadow-card);
+    display: flex; flex-direction: column;
+  }
+  .chart-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .chart-title { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text); }
+  .chart-sub { font-size: var(--fs-xs); color: var(--c-text-muted); }
+  .cap-hero { display: flex; align-items: baseline; gap: 8px; margin-bottom: 14px; }
+  .cap-hero strong { font-size: var(--fs-hero); font-weight: 600; line-height: 1.1; }
+  .cap-hero span { font-size: var(--fs-xs); color: var(--c-text-muted); }
+  .cap-markers { display: grid; grid-template-columns: 50% 30% 20%; margin-bottom: 6px; }
+  .cap-m { border-left: 1px solid var(--c-border-ctrl); padding-left: 6px; height: 64px; display: flex; flex-direction: column; justify-content: flex-start; }
+  .cap-m strong { font-size: var(--fs-xs); color: var(--c-text); }
+  .cap-m span { font-size: var(--fs-xs); color: var(--c-text-muted); }
+  .cap-track { display: grid; grid-template-columns: 50% 30% 20%; gap: 3px; height: 10px; margin-bottom: 14px; }
+  .seg-blue { background: var(--c-brand); border-radius: var(--r-pill); }
+  .seg-orange { background: var(--c-orange); border-radius: var(--r-pill); }
+  .seg-free {
+    border-radius: var(--r-pill);
+    background: repeating-linear-gradient(-45deg, var(--c-surface-subtle), var(--c-surface-subtle) 4px, var(--c-surface-hover) 4px, var(--c-surface-hover) 8px);
+  }
+  .cap-legend { display: flex; gap: 14px; font-size: var(--fs-xs); color: var(--c-text-secondary); margin-top: auto; }
+  .cap-leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .leg-dot { width: 7px; height: 7px; border-radius: 50%; display: block; flex-shrink: 0; }
+
+  
+  .perf-plot {
+    position: relative;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    padding-top: 22px;
+    flex: 1;
+  }
+  .target-line {
+    position: absolute;
+    left: 0; right: 0; top: 62px;
+    border-top: 1px dashed var(--c-border-ctrl);
+    z-index: 2;
+    pointer-events: none;
+  }
+  .target-tag {
+    position: absolute; right: 0; top: -18px;
+    font-size: var(--fs-xs); color: var(--c-text-muted);
+    background: var(--c-surface); padding-left: 4px;
+  }
+  .perf-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .perf-slot {
+    width: 100%; height: 136px; border-radius: var(--r-md);
+    background: repeating-linear-gradient(-45deg, var(--c-bg), var(--c-bg) 5px, var(--c-surface-subtle) 5px, var(--c-surface-subtle) 10px);
+    display: flex; align-items: flex-end;
+    position: relative;
+  }
+  .perf-bar {
+    width: 100%; border-radius: var(--r-md);
+    padding: 6px 8px;
+    display: flex; align-items: flex-end;
+    font-size: var(--fs-xs); font-weight: 600; color: var(--c-on-dark);
+    position: relative;
+  }
+  .perf-bar.light-bar { background: var(--c-surface-hover); color: var(--c-text); }
+  .perf-callout {
+    position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+    background: var(--c-ink-cta); color: var(--c-on-dark);
+    padding: 2px 7px; border-radius: var(--r-sm);
+    font-size: var(--fs-xs); font-weight: 600; white-space: nowrap;
+  }
+  .perf-person { display: flex; align-items: center; gap: 5px; font-size: var(--fs-xs); color: var(--c-text-secondary); }
+
+  
+  .act-bar { display: flex; align-items: center; gap: 6px; }
+  .seg-tab {
+    padding: 3px 9px; border-radius: var(--r-sm);
+    font-size: var(--fs-xs); color: var(--c-text-muted); font-weight: 500;
+  }
+  .seg-tab.active { background: var(--c-surface); color: var(--c-text); font-weight: 600; }
+  .act-card {
+    background: var(--c-surface);
+    border-radius: var(--r-lg);
+    padding: 6px 14px;
+    box-shadow: var(--c-shadow-card);
+  }
+  .act-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0;
+  }
+  .act-row + .act-row { border-top: 1px solid var(--c-border-hair); }
+  .act-left { display: flex; align-items: center; gap: 10px; }
+  .act-title { font-size: var(--fs-xs); font-weight: 500; color: var(--c-text); }
+  .act-meta { font-size: var(--fs-xs); color: var(--c-text-muted); }
+  .badge-sem {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: var(--r-pill);
+    font-size: var(--fs-xs); font-weight: 500;
+  }
+  .badge-sem i { width: 5px; height: 5px; border-radius: 50%; display: block; }
+
+  
+  .right {
+    width: 274px;
+    background: var(--c-surface);
+    padding: 16px;
+    display: flex; flex-direction: column; gap: 14px;
+    flex-shrink: 0;
+  }
+  .cover-soft {
+    height: 92px;
+    border-radius: var(--r-lg);
+    background: var(--g-cover-soft);
+    position: relative;
+  }
+  .cover-edit {
+    position: absolute; top: 10px; right: 10px;
+    width: 26px; height: 26px; border-radius: var(--r-sm);
+    border: 0; background: var(--c-surface-glass); color: var(--c-text);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .cover-edit svg { width: 12px; height: 12px; }
+  .prof-av {
+    width: 54px; height: 54px; border-radius: 50%;
+    border: 3px solid var(--c-surface);
+    background: var(--g-avatar-brand);
+    color: var(--c-on-dark); font-weight: 700; font-size: var(--fs-md);
+    display: grid; place-items: center;
+    margin: -34px 0 6px 10px; position: relative; z-index: 1;
+  }
+  .prof-name { font-size: var(--fs-md); font-weight: 600; color: var(--c-text); display: flex; align-items: center; gap: 6px; }
+  .prof-handle { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--c-text-muted); margin-top: 2px; }
+  .online-tag { padding: 1px 7px; border-radius: var(--r-sm); background: var(--c-green-soft); color: var(--c-green-text); font-weight: 600; }
+  .quick-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .btn-quick {
+    height: 30px; border-radius: var(--r-md);
+    border: 1px solid var(--c-border-ctrl); background: var(--c-surface);
+    color: var(--c-text); font-size: var(--fs-xs); font-weight: 500;
+    cursor: pointer;
+  }
+  .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .meta-box { background: var(--c-bg); border-radius: var(--r-md); padding: 10px; }
+  .meta-k { font-size: var(--fs-xs); color: var(--c-text-muted); margin-bottom: 4px; }
+  .meta-v { font-size: var(--fs-xs); font-weight: 600; color: var(--c-text); }
+
+  .prog-card { background: var(--c-bg); border-radius: var(--r-md); padding: 12px; }
+  .prog-top { display: flex; justify-content: space-between; font-size: var(--fs-xs); margin-bottom: 8px; }
+  .prog-top span { color: var(--c-text-muted); }
+  .prog-top strong { color: var(--c-text); font-weight: 600; }
+  .prog-bar {
+    height: 6px; border-radius: var(--r-pill);
+    background: var(--c-surface-hover);
+    overflow: hidden;
+  }
+  .prog-fill {
+    width: 71%; height: 100%; border-radius: var(--r-pill);
+    background: var(--g-progress-accent);
+  }
+
+  .up-list { display: flex; flex-direction: column; gap: 10px; }
+  .up-item { display: flex; align-items: center; gap: 10px; }
+  .up-ico { width: 26px; height: 26px; border-radius: var(--r-sm); display: grid; place-items: center; flex-shrink: 0; }
+  .up-ico svg { width: 12px; height: 12px; }
+  .up-name { font-size: var(--fs-xs); font-weight: 600; color: var(--c-text); }
+  .up-time { font-size: var(--fs-xs); color: var(--c-text-muted); }
+
+  
+  .recap-card {
+    margin-top: auto;
+    padding: 14px;
+    border-radius: var(--r-lg);
+    background: var(--g-recap-soft);
+  }
+  .recap-ico {
+    width: 24px; height: 24px; border-radius: var(--r-sm);
+    background: var(--c-surface); color: var(--c-text);
+    display: grid; place-items: center; margin-bottom: 8px;
+  }
+  .recap-ico svg { width: 11px; height: 11px; }
+  .recap-title { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text); margin-bottom: 4px; }
+  .recap-copy { font-size: var(--fs-xs); color: var(--c-text-secondary); margin: 0 0 12px; }
+  .recap-actions { display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand-slot">
+      <div class="brand-badge" aria-label="Tessera">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>
+      </div>
+    </div>
+    <div class="crumb">Tessera / <strong>Dashboard</strong></div>
+    <div class="search-wrap" role="search">
+      <span class="search-left">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span>Search tasks, docs, people</span>
+      </span>
+      <span class="kbd">⌘K</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn-ghost" type="button">Export</button>
+      <button class="btn-ghost" type="button">Share</button>
+      <button class="btn-primary" type="button">+ Invite</button>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav class="rail" aria-label="Global modules">
+      <div class="rail-group">
+        <button class="rail-btn active" type="button" aria-label="Projects" title="Projects">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        </button>
+        <button class="rail-btn" type="button" aria-label="Wiki" title="Wiki">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M4 5h12a3 3 0 0 1 3 3v11H7a3 3 0 0 0-3 3z"/></svg>
+        </button>
+        <button class="rail-btn" type="button" aria-label="AI Assistant" title="AI Assistant">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>
+        </button>
+        <button class="rail-btn" type="button" aria-label="Inbox" title="Inbox">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
+        </button>
+      </div>
+      <div class="rail-group">
+        <button class="rail-btn" type="button" aria-label="Help" title="Help">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 3.7"/><circle cx="12" cy="17.2" r=".6"/></svg>
+        </button>
+        <button class="rail-btn" type="button" aria-label="Settings" title="Settings">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <aside class="sidebar" aria-label="Workspace navigation" data-bleed>
+      <div class="side-head">
+        <span>Projects</span>
+        <div class="side-tools">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+        </div>
+      </div>
+
+      <button class="btn-new-light" type="button">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        <span>New work item</span>
+      </button>
+
+      <a class="nav-row" href="#home"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></span></a>
+      <a class="nav-row" href="#drafts"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h9l5 5v13H6z"/><path d="M14 3v6h6"/></svg><span>Drafts</span></span><span class="nav-count tnum">3</span></a>
+      <a class="nav-row active" href="#work"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span>Your work</span></span><span class="nav-count tnum">12</span></a>
+      <a class="nav-row" href="#stickies"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v12l-4 4H4z"/></svg><span>Stickies</span></span><span class="nav-count tnum">3</span></a>
+
+      <div class="side-group"><span>Workspace</span><span>⌄</span></div>
+      <a class="nav-row" href="#projects"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></span></a>
+      <a class="nav-row" href="#more"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></svg><span>More</span></span></a>
+
+      <div class="side-group"><span>Projects</span><span>⌄</span></div>
+      <a class="nav-row active" href="#core"><span class="nav-left"><span class="micro-dot" style="background:var(--c-ink-cta)"><i style="background:var(--c-on-dark)"></i></span><span>Tessera Core</span></span><span class="nav-count tnum">3</span></a>
+      <div class="tree-list">
+        <div class="tree-item"><span class="nav-left"><span class="micro-dot" style="background:var(--c-orange-soft)"><i style="background:var(--c-orange)"></i></span><span>Overview</span></span></div>
+        <div class="tree-item"><span class="nav-left"><span class="micro-dot" style="background:var(--c-green-soft)"><i style="background:var(--c-green)"></i></span><span>Work items</span></span><span class="nav-count tnum">15</span></div>
+        <div class="tree-item"><span class="nav-left"><span class="micro-dot" style="background:var(--c-red-soft)"><i style="background:var(--c-red)"></i></span><span>Cycles</span></span></div>
+        <div class="tree-item"><span class="nav-left"><span class="micro-dot" style="background:var(--c-brand-soft)"><i style="background:var(--c-brand)"></i></span><span>Modules</span></span></div>
+        <div class="tree-item"><span class="nav-left"><span class="micro-dot" style="background:var(--c-teal-soft)"><i style="background:var(--c-teal)"></i></span><span>Views</span></span></div>
+        <div class="tree-item"><span class="nav-left"><span class="micro-dot" style="background:var(--c-purple-soft)"><i style="background:var(--c-purple)"></i></span><span>Pages</span></span></div>
+        <div class="tree-item"><span class="nav-left"><span class="micro-dot" style="background:var(--c-amber-soft)"><i style="background:var(--c-amber)"></i></span><span>Intake</span></span></div>
+      </div>
+
+      <div class="side-footer">
+        <div class="trial-card">
+          <div class="trial-top"><span>Ends in 7 days</span><span class="trial-tag">Free</span></div>
+          <div class="trial-track"><div class="trial-fill"></div></div>
+          <div class="trial-bottom"><span>Keep workspace active</span><a class="trial-link" href="#upgrade">Upgrade</a></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="center" data-bleed>
+      <div class="center-top">
+        <h1 class="page-heading">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+          <span>Your work</span>
+        </h1>
+        <div class="collab-meta">
+          <span>Updated just now</span>
+          <div class="avatar-stack">
+            <span class="av" style="background:var(--c-brand)">AM</span>
+            <span class="av" style="background:var(--c-orange)">JD</span>
+            <span class="av" style="background:var(--c-green)">SM</span>
+          </div>
+          <span class="live-pill"><span class="live-dot"></span>Live</span>
+        </div>
+      </div>
+
+      <nav class="tabs" aria-label="Work views">
+        <a class="tab active" href="#summary">Summary</a>
+        <a class="tab" href="#assigned">Assigned</a>
+        <a class="tab" href="#created">Created</a>
+        <a class="tab" href="#subscribed">Subscribed</a>
+        <a class="tab" href="#activity">Activity</a>
+      </nav>
+
+      <div class="sec-row">
+        <h2 class="sec-title">Overview</h2>
+        <span class="sec-pill">Last 7 days</span>
+      </div>
+      <div class="kpi-row">
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">Work items created</span>
+            <span class="kpi-badge" style="background:var(--c-brand-soft);color:var(--c-brand)">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M6 3h9l5 5v13H6z"/></svg>
+            </span>
+          </div>
+          <div class="kpi-num tnum">15</div>
+          <div class="kpi-trend tnum">↗ +3 this week</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">Work items assigned</span>
+            <span class="kpi-badge" style="background:var(--c-red-soft);color:var(--c-red)">
+              <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M9 6V4h6v2"/></svg>
+            </span>
+          </div>
+          <div class="kpi-num tnum">12</div>
+          <div class="kpi-trend tnum">↗ 2 due today</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">Work items subscribed</span>
+            <span class="kpi-badge" style="background:var(--c-purple-soft);color:var(--c-purple)">
+              <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="16" cy="9" r="2.5"/><path d="M3 19a6 6 0 0 1 12 0"/></svg>
+            </span>
+          </div>
+          <div class="kpi-num tnum">20</div>
+          <div class="kpi-trend tnum">↗ +5 new</div>
+        </article>
+      </div>
+
+      <div class="sec-row">
+        <h2 class="sec-title">Workload</h2>
+        <span class="sec-note tnum">12 open items</span>
+      </div>
+      <div class="work-row">
+        <div class="work-card">
+          <div class="work-left">
+            <span class="ring tnum">2</span>
+            <div><div class="work-name">Backlog</div><div class="work-due">Due 12 Nov</div></div>
+          </div>
+          <span class="mini-av" style="background:var(--c-green-soft);color:var(--c-green-text)">M</span>
+        </div>
+        <div class="work-card">
+          <div class="work-left">
+            <span class="ring ring-orange tnum">3</span>
+            <div><div class="work-name">Not started</div><div class="work-due">Due 14 Nov</div></div>
+          </div>
+          <span class="mini-av" style="background:var(--c-purple-soft);color:var(--c-purple)">J</span>
+        </div>
+        <div class="work-card">
+          <div class="work-left">
+            <span class="ring ring-blue tnum">6</span>
+            <div><div class="work-name">Working on</div><div class="work-due">Due 12 Nov</div></div>
+          </div>
+          <span class="mini-av" style="background:var(--c-brand-soft);color:var(--c-brand-text)">P</span>
+        </div>
+        <div class="work-card">
+          <div class="work-left">
+            <span class="ring ring-green tnum">1</span>
+            <div><div class="work-name">Completed</div><div class="work-due">Due 12 Nov</div></div>
+          </div>
+          <span class="mini-av" style="background:var(--c-amber-soft);color:var(--c-orange-text)">A</span>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <section class="chart-card" aria-label="Cycle capacity">
+          <div class="chart-head">
+            <div>
+              <div class="chart-title">Cycle capacity</div>
+              <div class="chart-sub">Sprint 14 · 6 days left</div>
+            </div>
+            <span class="sec-pill" style="background:var(--c-bg)">This cycle</span>
+          </div>
+          <div class="cap-hero">
+            <strong class="tnum">240h</strong>
+            <span>Team capacity</span>
+          </div>
+          <div class="cap-markers">
+            <div class="cap-m"><strong class="tnum">50%</strong><span class="tnum">120h</span></div>
+            <div class="cap-m"><strong class="tnum">30%</strong><span class="tnum">72h</span></div>
+            <div class="cap-m"><strong class="tnum">20%</strong><span class="tnum">48h</span></div>
+          </div>
+          <div class="cap-track">
+            <div class="seg-blue"></div>
+            <div class="seg-orange"></div>
+            <div class="seg-free"></div>
+          </div>
+          <div class="cap-legend">
+            <span class="cap-leg-item"><i class="leg-dot" style="background:var(--c-brand)"></i><span>Logged</span></span>
+            <span class="cap-leg-item"><i class="leg-dot" style="background:var(--c-orange)"></i><span>Planned</span></span>
+            <span class="cap-leg-item"><i class="leg-dot" style="background:var(--c-text-muted)"></i><span>Free</span></span>
+          </div>
+        </section>
+
+        <section class="chart-card" aria-label="Team performance">
+          <div class="chart-head">
+            <div>
+              <div class="chart-title">Team performance</div>
+              <div class="chart-sub">Items completed vs. assigned</div>
+            </div>
+            <span class="sec-pill" style="background:var(--c-bg)">Tessera Core ⌄</span>
+          </div>
+          <div class="perf-plot">
+            <div class="target-line"><span class="target-tag tnum">Target 70%</span></div>
+            <div class="perf-col">
+              <div class="perf-slot">
+                <div class="perf-bar tnum" style="height:26px;background:var(--c-green)">19%</div>
+              </div>
+              <div class="perf-person"><span class="mini-av" style="background:var(--c-green-soft);color:var(--c-green-text)">M</span><span>Maya</span></div>
+            </div>
+            <div class="perf-col">
+              <div class="perf-slot">
+                <div class="perf-bar tnum" style="height:88px;background:var(--c-orange)">65%</div>
+              </div>
+              <div class="perf-person"><span class="mini-av" style="background:var(--c-orange-soft);color:var(--c-orange-text)">J</span><span>Jon</span></div>
+            </div>
+            <div class="perf-col">
+              <div class="perf-slot">
+                <div class="perf-bar tnum" style="height:118px;background:var(--c-brand)">
+                  <span class="perf-callout tnum">↑ 12%</span>
+                  87%
+                </div>
+              </div>
+              <div class="perf-person"><span class="mini-av" style="background:var(--c-brand-soft);color:var(--c-brand-text)">P</span><span>Priya</span></div>
+            </div>
+            <div class="perf-col">
+              <div class="perf-slot">
+                <div class="perf-bar light-bar tnum" style="height:46px">34%</div>
+              </div>
+              <div class="perf-person"><span class="mini-av" style="background:var(--c-purple-soft);color:var(--c-purple)">A</span><span>Alex</span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="sec-row">
+        <h2 class="sec-title">Recent activity</h2>
+        <div class="act-bar">
+          <span class="seg-tab active">All</span>
+          <span class="seg-tab">Mentions</span>
+          <span class="seg-tab">Comments</span>
+          <span class="sec-note" style="margin-left:6px">View all</span>
+        </div>
+      </div>
+      <div class="act-card">
+        <div class="act-row">
+          <div class="act-left">
+            <span class="av" style="background:var(--c-brand)">AS</span>
+            <div>
+              <div class="act-title">You assigned alexsmith to TSR-39 Loading state guidelines</div>
+              <div class="act-meta">5 minutes ago · Tessera Core</div>
+            </div>
+          </div>
+          <span class="badge-sem" style="background:var(--c-brand-soft);color:var(--c-brand-text)"><i style="background:var(--c-brand)"></i>Assigned</span>
+        </div>
+        <div class="act-row">
+          <div class="act-left">
+            <span class="av" style="background:var(--c-green)">BK</span>
+            <div>
+              <div class="act-title">Ben K. completed TSR-27 Hiring pipeline review</div>
+              <div class="act-meta">1 hour ago · Hiring</div>
+            </div>
+          </div>
+          <span class="badge-sem" style="background:var(--c-green-soft);color:var(--c-green-text)"><i style="background:var(--c-green)"></i>Done</span>
+        </div>
+        <div class="act-row">
+          <div class="act-left">
+            <span class="av" style="background:var(--c-orange)">SM</span>
+            <div>
+              <div class="act-title">Sara M. moved Retention objective to At risk</div>
+              <div class="act-meta">Yesterday · OKRs Q4</div>
+            </div>
+          </div>
+          <span class="badge-sem" style="background:var(--c-red-soft);color:var(--c-red-text)"><i style="background:var(--c-red)"></i>At risk</span>
+        </div>
+      </div>
+    </main>
+
+    <aside class="right" aria-label="Member profile and schedule">
+      <div>
+        <div class="cover-soft">
+          <button class="cover-edit" type="button" aria-label="Edit cover">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M16 4l4 4L8 20H4v-4z"/></svg>
+          </button>
+        </div>
+        <div class="prof-av">AS</div>
+        <div class="prof-name"><span>Alex Smith</span></div>
+        <div class="prof-handle"><span>@alexsmith</span><span class="online-tag">Online</span></div>
+      </div>
+
+      <div class="quick-row">
+        <button class="btn-quick" type="button">Message</button>
+        <button class="btn-quick" type="button">Assign</button>
+        <button class="btn-quick" type="button">Share</button>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-box">
+          <div class="meta-k">Joined</div>
+          <div class="meta-v tnum">Aug 20, 2026</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-k">Timezone</div>
+          <div class="meta-v tnum">07:20 UTC</div>
+        </div>
+      </div>
+
+      <div class="prog-card">
+        <div class="prog-top"><span>Sprint progress</span><strong class="tnum">71%</strong></div>
+        <div class="prog-bar"><div class="prog-fill"></div></div>
+      </div>
+
+      <div>
+        <div class="sec-row" style="margin-bottom:8px"><h2 class="sec-title">Upcoming</h2></div>
+        <div class="up-list">
+          <div class="up-item">
+            <span class="up-ico" style="background:var(--c-brand-soft);color:var(--c-brand)">
+              <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <div><div class="up-name">Sprint 14 review</div><div class="up-time tnum">Today, 3:00 PM</div></div>
+          </div>
+          <div class="up-item">
+            <span class="up-ico" style="background:var(--c-amber-soft);color:var(--c-amber)">
+              <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
+            </span>
+            <div><div class="up-name">Client CRM demo</div><div class="up-time tnum">Thu, Nov 12 · 10:30 AM</div></div>
+          </div>
+          <div class="up-item">
+            <span class="up-ico" style="background:var(--c-green-soft);color:var(--c-green-text)">
+              <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="16" cy="9" r="2.5"/><path d="M3 19a6 6 0 0 1 12 0"/></svg>
+            </span>
+            <div><div class="up-name">Team standup</div><div class="up-time tnum">Daily · 9:30 AM</div></div>
+          </div>
+        </div>
+      </div>
+
+      <section class="recap-card" aria-label="Weekly summary">
+        <div class="recap-ico">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>
+        </div>
+        <div class="recap-title">Your week, summarized</div>
+        <p class="recap-copy">6 items closed and 2 due today. Get a quick recap before standup.</p>
+        <div class="recap-actions">
+          <button class="btn-primary" type="button">Generate recap</button>
+          <button class="btn-ghost" type="button">Later</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+</body>
+</html>

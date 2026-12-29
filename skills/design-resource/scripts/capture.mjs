@@ -65,7 +65,7 @@ Checks:
   [C] Craft lint (fix or justify): font-sizes, type-half-step, type-hero-jump, type-weight-imbalance, card-void-stretch,
       uncaptured-scroll, cjk-measure, cjk-leading, cjk-italic, cjk-latin-font-stack, hairline-borders, nested-cards, concentric-radius,
       corner-mismatch, axis-near-miss, sibling-gap-mismatch, icon-fill, touch-target, contrast, gray-temperature, accent-budget,
-      dark-pure-contrast, transition-all, text-clip, focus-outline-none, tabular-nums, off-token.
+      dark-pure-contrast, transition-all, text-clip, ellipsis-clip, modal-focus-close, focus-outline-none, tabular-nums, off-token.
 
 Exit codes: 0 no [A] in scenes shot this run | 1 at least one [A] | 2 usage/config error | 3 browser not found / launch failure.
 Outputs: <scene>.png, report.json, report.md, contact-sheet-<n>.png.`;
@@ -1980,6 +1980,42 @@ function pageAudit(opts) {
     }
   }
 
+  // ellipsis-clip: single-line text-overflow:ellipsis unexpectedly cutting off short UI headings/buttons/alerts/summaries without tooltip or data-ellipsis-ok
+  {
+    const ELLIPSIS_SKIP_ANCESTOR = "pre, code, textarea, input, select, [data-ellipsis-ok], [aria-hidden='true']";
+    let ellipN = 0;
+    const ellipFlagged = new Set();
+    for (const ti of textItems) {
+      if (ellipN >= 5) break;
+      if (ti.el.closest(ELLIPSIS_SKIP_ANCESTOR)) continue;
+      if (activeModals.length && !modalLayerOf(ti.el)) continue;
+      let target = null;
+      for (let c = ti.el, depth = 0; c && c !== body && c !== de && depth < 3; c = c.parentElement, depth++) {
+        if (c.hasAttribute("data-ellipsis-ok")) { target = null; break; }
+        const sc = cs(c);
+        if (sc.textOverflow === "ellipsis" && sc.whiteSpace === "nowrap" && (sc.overflowX === "hidden" || sc.overflowX === "clip")) {
+          target = c;
+          break;
+        }
+      }
+      if (!target || ellipFlagged.has(target)) continue;
+      const txt = (target.textContent || "").replace(/\s+/g, " ").trim();
+      if (!txt || txt.length > 60) continue;
+      if (target.clientWidth < 24 || target.scrollWidth <= target.clientWidth + 3) continue;
+      const tip = (target.getAttribute("title") || target.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
+      if (tip && tip.includes(txt)) continue;
+      if (target.closest("td") && !target.matches("button, a, [role='button'], [role='alert'], h1, h2, h3, h4")) continue;
+      ellipN++;
+      ellipFlagged.add(target);
+      add(
+        "C",
+        "ellipsis-clip",
+        target,
+        `single-line ellipsis truncates "${txt.slice(0, 32)}${txt.length > 32 ? "…" : ""}" (scrollWidth ${round(target.scrollWidth)}px > clientWidth ${round(target.clientWidth)}px); allow wrap, widen container, expose full text via title, or mark data-ellipsis-ok`,
+      );
+    }
+  }
+
   // focus-outline-none: interactive controls stripping focus outline with no surviving visible :focus / :focus-visible / :focus-within / :has() replacement
   {
     const splitTopCommas = (str) => {
@@ -2605,6 +2641,40 @@ function pageAudit(opts) {
         `scrollable container (${round(h.r.width)}×${h.clientH}px) hides ${h.hiddenBelow}px below (scrollHeight ${h.scrollH}px, scrollTop 0px); add a scrolled scene via {"scroll": ["${h.sel}", ${h.hiddenBelow}]} or mark data-scroll-exempt`,
       );
     });
+  }
+
+  // modal-focus-close: open modal containing editable form fields places initial focus on its close/dismiss button instead of first input
+  if (!clip && activeModals.length > 0) {
+    const CLOSE_TEXT_RE = /^(?:×|✕|✖|x|关闭|close|dismiss)$/i;
+    const CLOSE_CLS_RE = /(?:^|[-_\s])(?:close|dismiss)(?:$|[-_\s])/i;
+    const ae = document.activeElement;
+    if (ae && ae !== body && ae !== de) {
+      const mLayer = modalLayerOf(ae);
+      if (mLayer && !mLayer.hasAttribute("data-focus-close-ok") && !ae.hasAttribute("data-focus-close-ok")) {
+        const isCloseBtn =
+          ae.matches("button, [role='button'], a") &&
+          (CLOSE_TEXT_RE.test((ae.textContent || "").trim()) ||
+            CLOSE_TEXT_RE.test((ae.getAttribute("aria-label") || "").trim()) ||
+            CLOSE_CLS_RE.test(String(ae.className || "")));
+        if (isCloseBtn) {
+          const editableFields = [...mLayer.querySelectorAll("input, select, textarea")].filter((f) => {
+            if (f.disabled || f.readOnly) return false;
+            if (f.tagName === "INPUT" && ["hidden", "submit", "button", "reset", "image"].includes((f.type || "").toLowerCase())) return false;
+            const fr = f.getBoundingClientRect();
+            const fs = cs(f);
+            return fr.width > 12 && fr.height > 12 && fs.display !== "none" && fs.visibility !== "hidden" && parseFloat(fs.opacity || "1") > 0.05;
+          });
+          if (editableFields.length > 0) {
+            add(
+              "C",
+              "modal-focus-close",
+              ae,
+              `open form modal (${editableFields.length} editable field(s)) focuses close button "${(ae.textContent || ae.getAttribute("aria-label") || "close").trim()}" instead of first input; move initial focus to first editable control or mark data-focus-close-ok`,
+            );
+          }
+        }
+      }
+    }
   }
 
   // design-token compliance: rendered font sizes, colors and radii should come from the design system

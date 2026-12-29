@@ -1,0 +1,52 @@
+:root {
+  --bg-sidebar: #f5f4f1;
+  --bg-canvas: #ffffff;
+  --bg-hover: #f1f0ec;
+  --bg-active: #e9edf5;
+  --bg-input: #f8f8f6;
+  --bg-backdrop: rgba(20, 22, 26, 0.28);
+
+  --ink-primary: #1b1d20;
+  --ink-secondary: #52565e;
+  --ink-muted: #626772;
+
+  --line-hairline: #ecebe6;
+  --line-control: #dcdad3;
+
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #eff4ff;
+  --accent-on-dark: #93c5fd;
+  --on-accent: #ffffff;
+
+  --danger: #c83e3b;
+  --danger-soft: #fef2f2;
+  --success: #237a57;
+  --dot-work: #2563eb;
+  --dot-home: #d97706;
+  --dot-travel: #0f766e;
+
+  --shadow-modal: 0 24px 60px -12px rgba(17, 20, 26, 0.16), 0 4px 16px -4px rgba(17, 20, 26, 0.08);
+  --shadow-toast: 0 12px 32px -6px rgba(17, 20, 26, 0.18);
+
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-xl: 26px;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-full: 999px;
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+}

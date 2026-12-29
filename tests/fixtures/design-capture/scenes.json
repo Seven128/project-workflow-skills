@@ -235,6 +235,34 @@
       "url": "sibling-gap.html?clean",
       "viewport": { "width": 1280, "height": 900, "deviceScaleFactor": 1, "mobile": false },
       "fullPage": true
+    },
+    {
+      // planted ellipsis-clip on #bad-ellipsis (#tooltip-ellipsis & #exempt-ellipsis must stay silent)
+      "name": "ellipsis-defects",
+      "url": "ellipsis-modal-focus.html",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": false
+    },
+    {
+      // planted modal-focus-close: open form modal puts initial focus on #modal-close-btn instead of #first-input
+      "name": "modal-focus-close-defect",
+      "url": "ellipsis-modal-focus.html?modal-focus-bad",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": false
+    },
+    {
+      // clean form modal focusing #first-input + non-clipped alert -> 0 A, 0 ellipsis-clip, 0 modal-focus-close
+      "name": "modal-focus-good-clean",
+      "url": "ellipsis-modal-focus.html?modal-focus-good",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": false
+    },
+    {
+      // clean destructive confirm dialog (no form fields) focusing close button -> 0 A, 0 modal-focus-close
+      "name": "modal-confirm-no-form-clean",
+      "url": "ellipsis-modal-focus.html?confirm-no-form",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": false
     }
   ]
 }

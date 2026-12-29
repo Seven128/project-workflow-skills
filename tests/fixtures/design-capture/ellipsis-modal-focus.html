@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ellipsis Clip & Modal Focus Fixture</title>
+  <style>
+    :root {
+      --bg: #f6f6f4;
+      --surface: #ffffff;
+      --ink: #1a1c1e;
+      --muted: #52575e;
+      --accent: #1d4ed8;
+      --danger: #b91c1c;
+      --border: #d8dce2;
+      --fs-sm: 13px;
+      --fs-md: 15px;
+      --fs-lg: 20px;
+      --r-sm: 6px;
+      --r-md: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 var(--fs-md)/1.55 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    .panel {
+      width: 360px;
+      padding: 20px;
+      background: var(--surface);
+      border-radius: var(--r-md);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+    .alert-trunc {
+      width: 220px;
+      padding: 8px 12px;
+      border-radius: var(--r-sm);
+      background: #fee2e2;
+      color: var(--danger);
+      font-size: var(--fs-sm);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .title-backed {
+      width: 220px;
+      padding: 8px 12px;
+      border-radius: var(--r-sm);
+      background: #eef2f6;
+      color: var(--ink);
+      font-size: var(--fs-sm);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .exempt-trunc {
+      width: 220px;
+      padding: 8px 12px;
+      border-radius: var(--r-sm);
+      background: #eef2f6;
+      color: var(--ink);
+      font-size: var(--fs-sm);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .clean-alert {
+      width: 300px;
+      padding: 8px 12px;
+      border-radius: var(--r-sm);
+      background: #fee2e2;
+      color: var(--danger);
+      font-size: var(--fs-sm);
+    }
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .backdrop.is-open { display: flex; }
+    .modal-dialog {
+      width: 440px;
+      background: var(--surface);
+      border-radius: var(--r-md);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+    .btn-close {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: var(--fs-sm);
+      cursor: pointer;
+    }
+    .btn-close:focus-visible, input:focus-visible, select:focus-visible, .btn-primary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); color: var(--muted); }
+    input, select {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: var(--fs-md);
+    }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 12px; }
+    .btn-primary {
+      padding: 8px 16px;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: var(--fs-md);
+      cursor: pointer;
+    }
+    .desc { margin: 0; font-size: var(--fs-md); color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <h1>账单逾期提醒</h1>
+    <div id="bad-ellipsis" class="alert-trunc">Electric Bill · -$128.00 · Due 2 days ago</div>
+    <div id="tooltip-ellipsis" class="title-backed" title="Electric Bill · -$128.00 · Due 2 days ago">Electric Bill · -$128.00 · Due 2 days ago</div>
+    <div id="exempt-ellipsis" class="exempt-trunc" data-ellipsis-ok>Electric Bill · -$128.00 · Due 2 days ago</div>
+    <div id="clean-alert" class="clean-alert" style="display:none">Electric Bill · -$128.00 · Due 2 days ago</div>
+  </main>
+
+  <div id="form-backdrop" class="backdrop">
+    <div id="form-modal" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="fm-title">
+      <div class="modal-head">
+        <h2 id="fm-title">登记领用配件</h2>
+        <button id="modal-close-btn" class="btn-close" type="button">关闭</button>
+      </div>
+      <label>关联工单
+        <select id="first-input">
+          <option value="W-260411">#W-260411 · 待领配件</option>
+        </select>
+      </label>
+      <label>领用数量
+        <input id="qty-input" type="number" value="1" min="1" max="4" />
+      </label>
+      <div class="modal-foot">
+        <button id="submit-btn" class="btn-primary" type="button">确认领用</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirm-backdrop" class="backdrop">
+    <div id="confirm-modal" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="cm-title">
+      <div class="modal-head">
+        <h2 id="cm-title">确认永久删除归档</h2>
+        <button id="confirm-close-btn" class="btn-close" type="button">关闭</button>
+      </div>
+      <p class="desc">删除后历史记录不可恢复，请确认是否继续。</p>
+      <div class="modal-foot">
+        <button id="confirm-del-btn" class="btn-primary" type="button">永久删除</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const q = location.search;
+    if (q.includes("clean")) {
+      document.getElementById("bad-ellipsis").style.display = "none";
+      document.getElementById("clean-alert").style.display = "block";
+    }
+    if (q.includes("modal-focus-bad")) {
+      document.getElementById("bad-ellipsis").style.display = "none";
+      document.getElementById("clean-alert").style.display = "block";
+      document.getElementById("form-backdrop").classList.add("is-open");
+      document.getElementById("modal-close-btn").focus();
+    } else if (q.includes("modal-focus-good")) {
+      document.getElementById("bad-ellipsis").style.display = "none";
+      document.getElementById("clean-alert").style.display = "block";
+      document.getElementById("form-backdrop").classList.add("is-open");
+      document.getElementById("first-input").focus();
+    } else if (q.includes("confirm-no-form")) {
+      document.getElementById("bad-ellipsis").style.display = "none";
+      document.getElementById("clean-alert").style.display = "block";
+      document.getElementById("confirm-backdrop").classList.add("is-open");
+      document.getElementById("confirm-close-btn").focus();
+    }
+  </script>
+</body>
+</html>

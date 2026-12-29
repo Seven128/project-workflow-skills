@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>邻里宠物医院 · 今日接诊与排班看板</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="patch-20260312.css">
+  <link rel="stylesheet" href="hotfix-20260402.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div>
+        <h1 class="brand-title">邻里宠物医院 · 今日接诊与排班看板</h1>
+        <span class="brand-date">2026年4月18日 周六 · 前台 1 号位 · 本视图仅作前台接诊排序参考，不代表最终计费口径</span>
+      </div>
+      <button class="action-btn" id="btn-new-walkin" type="button">+ 登记临时急诊</button>
+    </header>
+
+    <nav class="filter-bar" aria-label="业务视图切换">
+      <button class="filter-tab is-active" data-view="clinic" type="button">今日门诊 (6)</button>
+      <button class="filter-tab" data-view="urgent" type="button">待处理急诊 (2)</button>
+      <button class="filter-tab" data-view="ward" type="button">住院复查 (2)</button>
+      <button class="filter-tab" data-view="boarding" type="button">寄养看护 (3)</button>
+    </nav>
+
+    <section class="top-metrics" aria-label="今日总览指标">
+      <article class="metric-card" data-metric="urgent">
+        <p class="metric-label">急诊 / 候诊超时</p>
+        <p class="metric-val" id="urgent-count">2 只</p>
+        <p class="metric-note">橘猫「年糕」已超时 22 分钟未入诊室</p>
+      </article>
+      <article class="metric-card" data-metric="new-client">
+        <p class="metric-label">今日新建档案</p>
+        <p class="metric-val">3 份</p>
+        <p class="metric-note">含 1 份疫苗首针登记</p>
+      </article>
+      <article class="metric-card" data-metric="doctors">
+        <p class="metric-label">在岗注册医生</p>
+        <p class="metric-val">4 位</p>
+        <p class="metric-note">诊室 A/B 开放，手术室待命</p>
+      </article>
+      <article class="metric-card" data-metric="sync">
+        <p class="metric-label">系统同步间隔</p>
+        <p class="metric-val">5 min</p>
+        <p class="metric-note">上次同步 10:15 · 院内局域网正常</p>
+      </article>
+    </section>
+
+    <main class="workspace-grid">
+      <section class="panel" aria-label="接诊队列">
+        <div class="panel-head">
+          <h2 class="panel-title" id="list-heading">今日门诊队列（按预约时间升序）</h2>
+          <span class="brand-date" id="list-summary">共 6 条记录</span>
+        </div>
+        <ul class="appt-list" id="appt-list"></ul>
+      </section>
+
+      <aside class="panel ward-panel" aria-label="住院重点监护">
+        <div class="panel-head">
+          <h2 class="panel-title">住院监护重点观察</h2>
+          <span class="brand-date" style="color:#94a3b8;">病房 2 只</span>
+        </div>
+        <article class="ward-card">
+          <h3 class="ward-title">02号笼 · 边牧「核桃」（术后第 1 天）</h3>
+          <p class="ward-desc">10:30 需复测体温并更换输液袋，责任护士：小林</p>
+          <span class="ward-alert-pill">15 分钟后给药</span>
+        </article>
+        <article class="ward-card">
+          <h3 class="ward-title">05号笼 · 布偶「奶糖」（急性胰腺炎）</h3>
+          <p class="ward-desc">禁食观察中，今日饮水 45ml，呼吸平稳</p>
+          <span class="ward-alert-pill">每 2 小时巡房</span>
+        </article>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const RECORDS = {
+      clinic: [
+        { time: "09:30", pet: "橘猫「年糕」", owner: "林女士 · 138****4210", reason: "误食异物呕吐 · 超时 22 分", doctor: "陈医生", status: "urgent", statusText: "急诊超时" },
+        { time: "09:50", pet: "柯基「土豆」", owner: "周先生 · 139****8812", reason: "右后肢跛行复查", doctor: "陈医生", status: "urgent", statusText: "候诊中" },
+        { time: "10:15", pet: "英短「豆包」", owner: "沈女士 · 136****1905", reason: "年度联苗加强针", doctor: "王医生", status: "waiting", statusText: "已签到" },
+        { time: "10:40", pet: "柴犬「大福」", owner: "赵先生 · 135****7741", reason: "皮肤红疹常规检查", doctor: "王医生", status: "waiting", statusText: "未到店" },
+        { time: "11:00", pet: "泰迪「球球」", owner: "许女士 · 137****3309", reason: "洗牙术前血常规", doctor: "李医生", status: "done", statusText: "已进诊室" },
+        { time: "09:40", pet: "美短「灰灰」", owner: "钱先生 · 131****5520", reason: "临时改期至下周", doctor: "王医生", status: "cancelled", statusText: "已取消" }
+      ],
+      boarding: [
+        { time: "09:00", pet: "金毛「麦穗」", owner: "孙女士 · 寄养第 2 天", reason: "早间遛弯已完成，进食正常", doctor: "护理员小刘", status: "done", statusText: "状态稳定" },
+        { time: "10:00", pet: "加菲「团子」", owner: "吴先生 · 寄养第 1 天", reason: "略微应激，已安排安静单间", doctor: "护理员小刘", status: "waiting", statusText: "重点安抚" },
+        { time: "14:00", pet: "比熊「雪糕」", owner: "郑女士 · 今日离店", reason: "14:00 接宠前需梳理毛发", doctor: "护理员小张", status: "waiting", statusText: "待交接" }
+      ]
+    };
+
+    const listEl = document.getElementById("appt-list");
+    const headingEl = document.getElementById("list-heading");
+    const summaryEl = document.getElementById("list-summary");
+    let currentView = "clinic";
+
+    function render(view) {
+      currentView = view;
+      let rows = [];
+      if (view === "boarding") {
+        rows = [...RECORDS.boarding].sort((a, b) => a.time.localeCompare(b.time));
+        headingEl.textContent = "寄养看护交接清单（独立护理队列）";
+      } else {
+        const base = RECORDS.clinic.filter((r) => {
+          if (view === "urgent") return r.status === "urgent";
+          if (view === "ward") return r.status === "done" || r.status === "urgent";
+          return true;
+        });
+        const active = base.filter((r) => r.status !== "cancelled").sort((a, b) => a.time.localeCompare(b.time));
+        const cancelled = base.filter((r) => r.status === "cancelled").sort((a, b) => a.time.localeCompare(b.time));
+        rows = [...active, ...cancelled];
+        headingEl.textContent = view === "urgent" ? "待处理急诊队列" : "今日门诊队列（按预约时间升序）";
+      }
+      summaryEl.textContent = `共 ${rows.length} 条记录`;
+      listEl.innerHTML = rows.map((r, i) => `
+        <li class="appt-row" data-status="${r.status}" data-time="${r.time}">
+          <span class="appt-time">${r.time}</span>
+          <div>
+            <div class="appt-pet">${r.pet}</div>
+            <div class="appt-owner">${r.owner}</div>
+          </div>
+          <div>${r.reason}</div>
+          <span class="status-badge ${r.status}">${r.statusText}</span>
+          <button class="action-btn" data-idx="${i}" type="button">${r.status === "cancelled" ? "已归档" : "叫号"}</button>
+        </li>
+      `).join("");
+    }
+
+    document.querySelectorAll(".filter-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-tab").forEach((b) => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+        render(btn.dataset.view);
+      });
+    });
+
+    document.getElementById("btn-new-walkin").addEventListener("click", () => {
+      RECORDS.clinic.unshift({
+        time: "10:20",
+        pet: "布偶「团团」",
+        owner: "临时到店 · 138****9901",
+        reason: "突发呼吸急促（刚登记）",
+        doctor: "陈医生",
+        status: "urgent",
+        statusText: "急诊超时"
+      });
+      document.getElementById("urgent-count").textContent = "3 只";
+      render(currentView);
+    });
+
+    render("clinic");
+  </script>
+</body>
+</html>

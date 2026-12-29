@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>焙炉手记 · 季度豆单与冲煮笔记</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #F5F5F5;
+    color: #000000;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .container {
+    width: 1024px;
+    margin: 0 auto;
+    padding: 0 24px 40px;
+  }
+  .topbar {
+    background: #FFFFFF;
+    border-bottom: 2px solid #E2E8F0;
+    padding: 16px 24px;
+    margin: 0 -24px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { font-size: 20px; font-weight: 800; color: #000000; }
+  .nav { display: flex; gap: 24px; align-items: center; }
+  .nav a { text-decoration: none; color: #475569; font-weight: 600; }
+  .nav a.active { color: #2563EB; border-bottom: 2px solid #2563EB; padding-bottom: 4px; }
+  .btn-primary {
+    background: #2563EB;
+    color: #FFFFFF;
+    border: 0;
+    border-radius: 6px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .hero-banner {
+    background: #2563EB;
+    color: #FFFFFF;
+    border-radius: 10px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .hero-banner h1 { margin: 0 0 8px; font-size: 26px; font-weight: 800; color: #FFFFFF; }
+  .hero-banner p { margin: 0 0 12px; color: #CBD5E1; font-size: 14px; }
+  .flavor-row { display: flex; gap: 10px; }
+  .flavor-chip {
+    background: #60A5FA;
+    color: #FFFFFF;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .btn-banner-sec {
+    background: #FFFFFF;
+    color: #2563EB;
+    border: 2px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .sec-title { margin: 0 0 14px; font-size: 18px; font-weight: 800; color: #000000; }
+  .bean-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+  .bean-card {
+    background: #FFFFFF;
+    border: 2px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bean-top { display: flex; justify-content: space-between; align-items: center; }
+  .roast-tag {
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .st-ok { background: #22C55E; color: #FFFFFF; font-size: 12px; padding: 3px 9px; border-radius: 999px; font-weight: 700; }
+  .st-low { background: #FACC15; color: #FFFFFF; font-size: 12px; padding: 3px 9px; border-radius: 999px; font-weight: 700; }
+  .st-out { background: #94A3B8; color: #FFFFFF; font-size: 12px; padding: 3px 9px; border-radius: 999px; font-weight: 700; }
+  .bean-name { font-size: 17px; font-weight: 800; color: #000000; margin: 0; }
+  .bean-meta { font-size: 13px; color: #64748B; }
+  .bean-foot {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .price { font-size: 18px; font-weight: 800; color: #000000; }
+
+  .brew-strip {
+    background: #FFFFFF;
+    border: 2px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 18px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .brew-items { display: flex; gap: 36px; }
+  .brew-k { font-size: 12px; color: #64748B; }
+  .brew-v { font-size: 18px; font-weight: 800; color: #000000; }
+  .ship-note { font-size: 13px; color: #64748B; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="topbar">
+    <div class="brand">焙炉手记</div>
+    <nav class="nav" aria-label="主导航">
+      <a class="active" href="#beans">本季豆单</a>
+      <a href="#archive">冲煮档案</a>
+      <a href="#log">烘焙日志</a>
+      <button class="btn-primary" type="button">预约杯测</button>
+    </nav>
+  </header>
+
+  <section class="hero-banner" aria-label="当季主推豆">
+    <div>
+      <h1>埃塞俄比亚 · 耶加雪菲日晒 · 浅烘</h1>
+      <p>高海拔原生种慢速日晒批次，适合手冲体验花果香气与茶感余韵</p>
+      <div class="flavor-row">
+        <span class="flavor-chip">白桃</span>
+        <span class="flavor-chip">柑橘</span>
+        <span class="flavor-chip">红茶余韵</span>
+      </div>
+    </div>
+    <button class="btn-banner-sec" type="button">查看曲线</button>
+  </section>
+
+  <h2 class="sec-title">2026 春季单品豆单</h2>
+  <section class="bean-grid" aria-label="本季豆单">
+    <article class="bean-card">
+      <div class="bean-top">
+        <span class="roast-tag">浅烘</span>
+        <span class="st-ok">在售</span>
+      </div>
+      <h3 class="bean-name">耶加雪菲 · 沃卡合作社</h3>
+      <div class="bean-meta">埃塞俄比亚 · 日晒处理 · 海拔 2100m</div>
+      <div class="bean-foot">
+        <span class="price">¥98 / 200g</span>
+        <button class="btn-primary" type="button">加入豆袋</button>
+      </div>
+    </article>
+
+    <article class="bean-card">
+      <div class="bean-top">
+        <span class="roast-tag">中浅烘</span>
+        <span class="st-low">余量紧张</span>
+      </div>
+      <h3 class="bean-name">哥伦比亚 · 粉红波旁</h3>
+      <div class="bean-meta">慧兰产区 · 厌氧水洗 · 海拔 1850m</div>
+      <div class="bean-foot">
+        <span class="price">¥128 / 200g</span>
+        <button class="btn-primary" type="button">加入豆袋</button>
+      </div>
+    </article>
+
+    <article class="bean-card">
+      <div class="bean-top">
+        <span class="roast-tag">中深烘</span>
+        <span class="st-out">已售罄</span>
+      </div>
+      <h3 class="bean-name">危地马拉 · 薇薇特南果</h3>
+      <div class="bean-meta">拉米尼塔庄园 · 水洗处理 · 海拔 1680m</div>
+      <div class="bean-foot">
+        <span class="price">¥92 / 200g</span>
+        <button class="btn-primary" type="button">到货通知</button>
+      </div>
+    </article>
+  </section>
+
+  <section class="brew-strip" aria-label="推荐手冲参数">
+    <div>
+      <strong>推荐手冲参数</strong>
+      <div class="ship-note">适用本季浅烘 / 中浅烘单品</div>
+    </div>
+    <div class="brew-items">
+      <div><div class="brew-k">水温</div><div class="brew-v">92°C</div></div>
+      <div><div class="brew-k">粉水比</div><div class="brew-v">1:15</div></div>
+      <div><div class="brew-k">研磨度</div><div class="brew-v">中细</div></div>
+      <div><div class="brew-k">总时长</div><div class="brew-v">2'15"</div></div>
+    </div>
+  </section>
+  <div class="ship-note">配送提示：每周二、五新鲜烘焙后 24 小时内顺丰发出，建议养豆 5–7 天后冲煮。</div>
+</div>
+</body>
+</html>

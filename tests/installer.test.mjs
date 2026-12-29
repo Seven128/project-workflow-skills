@@ -593,6 +593,8 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.match(repoAgentsMd, /严禁为了腾出单文件字数余量而强行有损压缩信息/u);
   assert.match(repoAgentsMd, /脚本优先与前置结构化原则/u);
   assert.match(repoAgentsMd, /绝不硬搞脚本/u);
+  assert.match(repoAgentsMd, /迭代防过拟合与评测实事求是/u);
+  assert.match(repoAgentsMd, /熟题与生题分账/u);
 
   const archDoc = await readFile(path.join(REPO_ROOT, "docs", "design-resource-architecture.md"), "utf8");
   assert.equal(leakRe.exec(archDoc), null, "Project/framework-specific leak in docs/design-resource-architecture.md");
