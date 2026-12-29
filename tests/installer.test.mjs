@@ -559,6 +559,8 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   const tlHelp = spawnSync(process.execPath, [tokenLint, "--help"], { encoding: "utf8", windowsHide: true });
   assert.equal(tlHelp.status, 0, `token-lint.mjs --help failed: ${tlHelp.stderr}`);
   assert.match(tlHelp.stdout, /--fail-on-raw/u, "token-lint.mjs --help must document --fail-on-raw quick usage");
+  assert.match(tlHelp.stdout, /--surface/u, "token-lint.mjs --help must document --surface hygiene audit");
+  assert.match(tlHelp.stdout, /--fail-on-hygiene/u, "token-lint.mjs --help must document --fail-on-hygiene");
   const tlNoArgs = spawnSync(process.execPath, [tokenLint], { encoding: "utf8", windowsHide: true });
   assert.equal(tlNoArgs.status, 2, `token-lint.mjs without paths should exit 2, got ${tlNoArgs.status}`);
   const fixture = path.join(REPO_ROOT, "tests", "fixtures", "design-capture", "scenes.json");
@@ -589,6 +591,8 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.match(repoAgentsMd, /guard:/u);
   assert.match(repoAgentsMd, /并非限制整个知识库的内容总量/u);
   assert.match(repoAgentsMd, /严禁为了腾出单文件字数余量而强行有损压缩信息/u);
+  assert.match(repoAgentsMd, /脚本优先与前置结构化原则/u);
+  assert.match(repoAgentsMd, /绝不硬搞脚本/u);
 
   const archDoc = await readFile(path.join(REPO_ROOT, "docs", "design-resource-architecture.md"), "utf8");
   assert.equal(leakRe.exec(archDoc), null, "Project/framework-specific leak in docs/design-resource-architecture.md");
@@ -596,6 +600,7 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.match(archDoc, /（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
   assert.match(archDoc, /分层契约总表/u);
   assert.match(archDoc, /防劣化体系/u);
+  assert.match(archDoc, /设计资源生命周期与上下文卫生治理/u);
   assert.match(archDoc, /不限制内容总量|而不是卡死整个知识库的总容量/u);
   assert.match(archDoc, /绝不为了余量不够而强行有损压缩/u);
   assert.ok(
@@ -772,6 +777,73 @@ test("token-lint.mjs catches raw literals, undefined vars, JSON token sources, e
   assert.match(mdRes.stdout, /undefined vars 2/u);
   assert.match(mdRes.stdout, /\/\* undefined \*\//u);
   assert.match(mdRes.stdout, /## Override layers/u);
+
+  // 9. Surface hygiene audit (--surface / --fail-on-hygiene): clean pass, dirty catch (bloat, reverse deps, multi-token, !important hotspots, candidates), comment immunity, missing dir exit 2
+  const cleanSurf = await createTempDir("wf-surface-clean-");
+  const dirtySurf = await createTempDir("wf-surface-dirty-");
+  t.after(async () => cleanupTempDir(cleanSurf));
+  t.after(async () => cleanupTempDir(dirtySurf));
+
+  await mkdir(path.join(cleanSurf, "prototype"), { recursive: true });
+  await mkdir(path.join(cleanSurf, "candidates", "active-task"), { recursive: true });
+  await writeFile(path.join(cleanSurf, "ADOPTED.md"), "# Adopted\n\nCurrent snapshot.\n", "utf8");
+  await writeFile(path.join(cleanSurf, "prototype", "tokens.css"), ":root { --c: #111111; }\n", "utf8");
+  await writeFile(
+    path.join(cleanSurf, "prototype", "index.html"),
+    `<!doctype html><head><link rel="stylesheet" href="tokens.css"><!-- <link rel="stylesheet" href="tokens-old.css"> <link rel="stylesheet" href="../candidates/x/a.css"> --></head><body><script>// import "../candidates/old/x.mjs";</script></body>`,
+    "utf8",
+  );
+  await writeFile(path.join(cleanSurf, "candidates", "active-task", "SESSION.md"), "# Session\n", "utf8");
+  const cleanSurfRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--surface", cleanSurf, "--fail-on-hygiene", "--json"],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(cleanSurfRes.status, 0, `Clean surface must pass --fail-on-hygiene: ${cleanSurfRes.stdout}${cleanSurfRes.stderr}`);
+  const cleanSurfJson = JSON.parse(cleanSurfRes.stdout);
+  assert.equal(cleanSurfJson.surface.adoptedBloat, null);
+  assert.deepEqual(cleanSurfJson.surface.reverseDeps, []);
+  assert.deepEqual(cleanSurfJson.surface.multiTokenHtml, []);
+  assert.deepEqual(cleanSurfJson.surface.importantHotspots, []);
+  assert.equal(cleanSurfJson.surface.candidates.length, 1);
+  assert.equal(cleanSurfJson.surface.candidates[0].hasSessionMd, true);
+
+  await mkdir(path.join(dirtySurf, "prototype"), { recursive: true });
+  await mkdir(path.join(dirtySurf, "candidates", "old-a"), { recursive: true });
+  await mkdir(path.join(dirtySurf, "candidates", "wave-1"), { recursive: true });
+  await writeFile(path.join(dirtySurf, "ADOPTED.md"), Array.from({ length: 220 }, (_, i) => `- row ${i}`).join("\n"), "utf8");
+  await writeFile(path.join(dirtySurf, "prototype", "tokens.css"), ":root { --c: #111111; }\n", "utf8");
+  await writeFile(
+    path.join(dirtySurf, "prototype", "index.html"),
+    `<!doctype html><head><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="../tokens-v2.css"><link rel="stylesheet" href="../candidates/old-a/patch.css"></head><body></body>`,
+    "utf8",
+  );
+  await writeFile(path.join(dirtySurf, "prototype", "boot.mjs"), `import { x } from "../candidates/old-a/helper.mjs";\nconsole.log(x);\n`, "utf8");
+  await writeFile(
+    path.join(dirtySurf, "candidates", "wave-1", "heavy.css"),
+    Array.from({ length: 16 }, (_, i) => `.c${i} { color: var(--c) !important; }`).join("\n") + "\n",
+    "utf8",
+  );
+  const dirtySurfRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--surface", dirtySurf, "--fail-on-hygiene", "--json"],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(dirtySurfRes.status, 1, `Dirty surface must fail --fail-on-hygiene with exit 1: ${dirtySurfRes.stdout}`);
+  const dirtySurfJson = JSON.parse(dirtySurfRes.stdout);
+  assert.ok(dirtySurfJson.surface.adoptedBloat && dirtySurfJson.surface.adoptedBloat.lines === 220);
+  assert.equal(dirtySurfJson.surface.reverseDeps.length, 2, `Expected 2 reverse deps (html link + js import), got: ${JSON.stringify(dirtySurfJson.surface.reverseDeps)}`);
+  assert.equal(dirtySurfJson.surface.multiTokenHtml.length, 1, `Expected 1 multi-token HTML, got: ${JSON.stringify(dirtySurfJson.surface.multiTokenHtml)}`);
+  assert.equal(dirtySurfJson.surface.importantHotspots.length, 1, `Expected 1 !important hotspot in candidate CSS, got: ${JSON.stringify(dirtySurfJson.surface.importantHotspots)}`);
+  assert.equal(dirtySurfJson.surface.importantHotspots[0].count, 16);
+  assert.equal(dirtySurfJson.surface.candidates.length, 2);
+
+  const missingSurfRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--surface", path.join(dirtySurf, "nope")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(missingSurfRes.status, 2, `Missing --surface dir must exit 2, got ${missingSurfRes.status}`);
 });
 
 

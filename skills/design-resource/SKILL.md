@@ -5,7 +5,7 @@ description: 通用产品逻辑与 UI/UX 设计咨询、信息设计、方案比
 
 # 产品逻辑与 UI/UX 设计资源
 
-可从想法、截图、现稿或局部取舍切入。咨询/评审明判断、依据与代价；制作/修订交**基于原稿演进的完整新版稿（禁切片展板）**、导览与最小源，后续设计回合持续生效。工具：[`scripts/capture.mjs`](scripts/capture.mjs)（截图与检查）、[`scripts/token-lint.mjs`](scripts/token-lint.mjs)（字面量/覆盖层；参数跑 `--help` 禁读源码）、[`scripts/annotate.js`](scripts/annotate.js)（批注浮层）。
+可从想法、截图、现稿或局部取舍切入。咨询/评审明判断、依据与代价；制作/修订交**基于原稿演进的完整新版稿（禁切片展板）**、导览与最小源，后续设计回合持续生效。工具：[`scripts/capture.mjs`](scripts/capture.mjs)（截图与检查）、[`scripts/token-lint.mjs`](scripts/token-lint.mjs)（字面量/卫生体检；参数跑 `--help` 禁读源码）、[`scripts/annotate.js`](scripts/annotate.js)（批注浮层）。
 
 <!-- guard:mindset -->
 **设计思考观**：
@@ -32,7 +32,7 @@ description: 通用产品逻辑与 UI/UX 设计咨询、信息设计、方案比
 
 ### Step 1 · 现场基线、设计系统与原语盘点（Reuse-First）
 <!-- guard:session-card -->
-1. **读现场（同回合并行）**：读 `.agents/workflow/design-resource.md`（若有）、`DESIGN.md`（目标、设计程序与决定直接复用）、`ADOPTED.md`。续轮先读 `candidates/<task>/SESSION.md` 并用 `rg` 核实原语符号；卡有效且为 **Tier S** 局部微调（不改结构）跳过重读 `design-reasoning*.md`（缺卡或失配只退回全量 `rg` 与必要单抽屉，不误升档全灌）；改结构或 Tier M/L 退回全量重读，禁靠记忆跳过（[状态卡](references/adoption.md#3-共享组件连续性与候选隔离)）。
+1. **读现场（同回合并行）**：读 `.agents/workflow/design-resource.md`（若有）、`DESIGN.md`、`ADOPTED.md`，首轮有资源目录并行跑 `token-lint --surface` 主动曝遗留债。续轮先读 `candidates/<task>/SESSION.md` 并用 `rg` 核实原语符号；卡有效且为 **Tier S** 局部微调（不改结构）跳过重读 `design-reasoning*.md`（缺卡或失配只退回全量 `rg` 与必要单抽屉，不误升档全灌）；改结构或 Tier M/L 退回全量重读，禁靠记忆跳过（[状态卡](references/adoption.md#3-共享组件连续性与候选隔离)）。
 <!-- guard:design-system-first -->
 2. **设计系统先接通**：常态接通 token 源、增量复用不写字面量；0→1/换主题按三层建系并出 1 屏标本验货卡锁死（[唯一取值源](references/adoption.md#设计系统是唯一取值来源)）。
 <!-- guard:reuse-first-scan -->
@@ -65,7 +65,7 @@ description: 通用产品逻辑与 UI/UX 设计咨询、信息设计、方案比
 <!-- guard:perf-three-light -->
 2. **运行基座性能三灯**：登记上限时按「红灯否决 / 黄灯标前提与降级边界 / 绿灯放行」分流，禁先画超限稿再盲砍。
 <!-- guard:full-evolution -->
-3. **完整演进与原地精修**：已有现行稿时在候选区演进完整新版（只改涉及处，按子区拆增量，升正折回组件本体，[详见](references/adoption.md#3-共享组件连续性与候选隔离)）；修瑕原地精修，禁删层次/动效消错。
+3. **完整演进与原地精修**：候选区演进完整新版（小改挂增量、重改/重构拷副本直改直删禁叠旧皮，升正折回或整替，[详见](references/adoption.md#3-共享组件连续性与候选隔离)）；修瑕原地精修，禁删层次/动效消错。
 
 ### Step 5 · 双门禁质检（细则见 [verification.md](references/verification.md)）
 <!-- guard:gate1-capture -->
@@ -80,9 +80,9 @@ description: 通用产品逻辑与 UI/UX 设计咨询、信息设计、方案比
 交付完整新版稿（批注默认关、外围控件置画面外），按 [交付标准](references/adoption.md#4-交互稿交付标准完整新版原型批注浮层与审查清单) 上下分区：
 1. **上半区 · 导览与拍板**（大白话）：首行标阶段状态，列操作路径、核心改动、原样范围与待拍板项（盲审 `[B]` 原话、可选延伸）；
 <!-- guard:tiered-receipt -->
-2. **下半区 · 工程附录**：按档缩放明账（字段细则见 [采用](references/adoption.md#4-交互稿交付标准完整新版原型批注浮层与审查清单)）——Tier L 5 行 + 增量索引；Tier M 3 行 + 索引；Tier S 1 行；更新 `SESSION.md`；
+2. **下半区 · 工程附录**：按档缩放明账（字段细则同上）——Tier L 5 行 + 增量索引；Tier M 3 行 + 索引；Tier S 1 行；更新 `SESSION.md`；
 <!-- guard:adopt-closure -->
-3. **定案升正闭环**：探索稿须先过收尾双门禁；获准后增量折回组件本体（禁留日期覆盖层）、清废案，更新 `ADOPTED.md`/`DESIGN.md`（含决定断言）并留存终稿与标杆图（[详见](references/adoption.md#1-权限状态与分范围采用)）。
+3. **定案升正闭环**：探索稿须先过收尾双门禁；获准后折回或整替本体（禁留日期覆盖层）、清废案，覆写 `ADOPTED.md`/`DESIGN.md`（含决定断言）并留存终稿与保鲜标杆图（[详见](references/adoption.md#1-权限状态与分范围采用)）。
 
 ## 知识库精准路由（渐进加载：纯咨询/单模块 `1–3` 份硬封顶；Tier L 复合新建页按阶段分批加载，禁开局全灌或跳过）
 

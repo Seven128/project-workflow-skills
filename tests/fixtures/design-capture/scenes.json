@@ -194,6 +194,33 @@
       "steps": [
         { "eval": "(document.querySelector('.sr-only-skip').focus(), true)" }
       ]
+    },
+    {
+      // planted top-safe-area (floating button intruding into .sysbar) + uncaptured-scroll (#drawer-body never scrolled; #exempt-box exempt)
+      "name": "safe-scroll-defects",
+      "url": "safe-scroll-defects.html",
+      "fullPage": false
+    },
+    {
+      // planted top-safe-area without status bar (floating button clipped above y=0; normal <header> nav buttons stay 0 FP)
+      "name": "safe-scroll-no-sysbar",
+      "url": "safe-scroll-defects.html?no-sysbar",
+      "fullPage": false
+    },
+    {
+      // clean top clearance + tall drawer top view, paired with safe-scroll-paired-bottom -> MUST reconcile to 0 A and 0 uncaptured-scroll
+      "name": "safe-scroll-paired-top",
+      "url": "safe-scroll-defects.html?clean-paired",
+      "fullPage": false
+    },
+    {
+      // same URL scrolled to bottom of #drawer-body -> covers lower half and clears uncaptured-scroll on paired top scene
+      "name": "safe-scroll-paired-bottom",
+      "url": "safe-scroll-defects.html?clean-paired",
+      "fullPage": false,
+      "steps": [
+        { "scroll": ["#drawer-body", 600] }
+      ]
     }
   ]
 }

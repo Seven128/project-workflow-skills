@@ -19,6 +19,8 @@ const NEW_CRAFT_RULES = [
   "cjk-latin-font-stack",
   "type-weight-imbalance",
   "card-void-stretch",
+  "top-safe-area",
+  "uncaptured-scroll",
 ];
 
 test("capture.mjs detects every planted defect in the fixture without false positives", async () => {
@@ -69,6 +71,10 @@ test("capture.mjs detects every planted defect in the fixture without false posi
     "sr-only-cb-escape",
     "sr-only-scaled-visible",
     "sr-only-focus-visible",
+    "safe-scroll-defects",
+    "safe-scroll-no-sysbar",
+    "safe-scroll-paired-top",
+    "safe-scroll-paired-bottom",
   ]) {
     assert.ok(byName.has(name), `Missing scene "${name}" in report.json`);
     await access(path.join(OUT_DIR, `${name}.png`));
@@ -303,4 +309,49 @@ test("capture.mjs detects every planted defect in the fixture without false posi
     `sr-only-focus-visible must audit a skip link once :focus restores visibility: ${JSON.stringify(focusVisible)}`,
   );
   assert.equal(focusVisible[0].selector, "a.sr-only-skip");
+
+  // 7. Top safe-area / simulated status-bar intrusion ([A] top-safe-area) & internal tall scroll container coverage ([C] uncaptured-scroll)
+  const topStatusHits = findRule("safe-scroll-defects", "top-safe-area");
+  assert.equal(
+    topStatusHits.length,
+    1,
+    `safe-scroll-defects must catch floating control intruding into .sysbar: ${JSON.stringify(topStatusHits)}`,
+  );
+  assert.equal(topStatusHits[0].severity, "A");
+  assert.equal(topStatusHits[0].selector, "#floating-action");
+
+  const unscrolledHits = findRule("safe-scroll-defects", "uncaptured-scroll");
+  assert.equal(
+    unscrolledHits.length,
+    1,
+    `safe-scroll-defects must flag #drawer-body (and exempt #exempt-box): ${JSON.stringify(unscrolledHits)}`,
+  );
+  assert.equal(unscrolledHits[0].severity, "C");
+  assert.equal(unscrolledHits[0].selector, "#drawer-body");
+
+  const noSysbarHits = findRule("safe-scroll-no-sysbar", "top-safe-area");
+  assert.equal(
+    noSysbarHits.length,
+    1,
+    `safe-scroll-no-sysbar must catch clipped floating button while exempting normal <header> nav buttons: ${JSON.stringify(noSysbarHits)}`,
+  );
+  assert.equal(noSysbarHits[0].selector, "#floating-action");
+
+  for (const pairedScene of ["safe-scroll-paired-top", "safe-scroll-paired-bottom"]) {
+    assert.equal(
+      byName.get(pairedScene).counts.A,
+      0,
+      `${pairedScene} had false-positive [A] findings: ${JSON.stringify(byName.get(pairedScene).findings.filter((f) => f.severity === "A"))}`,
+    );
+    assert.equal(
+      findRule(pairedScene, "top-safe-area").length,
+      0,
+      `False positive top-safe-area on ${pairedScene}: ${JSON.stringify(findRule(pairedScene, "top-safe-area"))}`,
+    );
+    assert.equal(
+      findRule(pairedScene, "uncaptured-scroll").length,
+      0,
+      `Cross-scene scrolled bottom must clear uncaptured-scroll on ${pairedScene}: ${JSON.stringify(findRule(pairedScene, "uncaptured-scroll"))}`,
+    );
+  }
 });

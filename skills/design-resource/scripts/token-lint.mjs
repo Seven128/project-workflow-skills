@@ -9,6 +9,7 @@ const HELP = `Usage: node token-lint.mjs [options] <file|dir> [...]
 Quick examples:
   node token-lint.mjs --tokens prototype/tokens.css --fail-on-raw prototype/page.html prototype/app.css
   node token-lint.mjs --tokens prototype/tokens.css --json prototype/
+  node token-lint.mjs --surface docs/design-resources/web --fail-on-hygiene
 
 Scans .css, inline <style>, and non-SVG inline style="..." in .html/.htm. Reports, per file:
   raw colors      hex / rgb() / hsl() / hwb() / oklch() / lab() / color(...) literals outside --* declarations
@@ -20,20 +21,26 @@ and across files:
   override layers selectors declared in >= --layers files (default 3) — the same component patched
                   in several places; fold the winning rules back into the component's owner file
   patch-named     file names that look like dated/patch layers (e.g. *-20241231.css, *-fix.css, overhaul*)
+and with --surface <design-resource-dir>:
+  surface hygiene ADOPTED.md snapshot bloat (>200 lines or >24KB), prototype/ -> candidates/ reverse deps,
+                  multi-token HTML (single HTML loading >=2 *token*.css), !important hotspots (>=15/file),
+                  and active candidates/ inventory
 
 Exemptions: --* declarations, token source file itself, <svg> subtrees, url(...) & var(--opt, fallback) outer hooks.
 
 Options:
-  --tokens <file>   Token source (.css custom properties or .json); its own literals are exempt and vars are registered.
-  --layers <n>      Cross-file threshold for override layers (default 3, min 2).
-  --fail-on-raw     Exit 1 if any raw color / font size / radius or undefined var(--…) is found.
-  --json            Print JSON instead of Markdown.
-  --help, -h        Show this help (always use --help instead of reading source).
+  --tokens <file>     Token source (.css custom properties or .json); its own literals are exempt and vars are registered.
+  --layers <n>        Cross-file threshold for override layers (default 3, min 2).
+  --surface <dir>     Run design-resource surface hygiene audit on <dir> (scans <dir>/prototype if no paths given).
+  --fail-on-raw       Exit 1 if any raw color / font size / radius or undefined var(--…) is found.
+  --fail-on-hygiene   Exit 1 if --surface finds ADOPTED.md bloat, prototype->candidates reverse deps, or multi-token HTML.
+  --json              Print JSON instead of Markdown.
+  --help, -h          Show this help (always use --help instead of reading source).
 
-Exit codes: 0 ok | 1 --fail-on-raw and raw/undefined values found | 2 usage/input error.`;
+Exit codes: 0 ok | 1 fail flag triggered | 2 usage/input error.`;
 
 function parseArgs(argv) {
-  const a = { paths: [], layers: 3, failOnRaw: false, json: false };
+  const a = { paths: [], layers: 3, failOnRaw: false, failOnHygiene: false, json: false, surface: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const val = () => {
@@ -45,7 +52,9 @@ function parseArgs(argv) {
     else if (k === "--layers") {
       a.layers = Number.parseInt(val(), 10);
       if (!(a.layers >= 2)) throw new Error("--layers must be >= 2");
-    } else if (k === "--fail-on-raw") a.failOnRaw = true;
+    } else if (k === "--surface") a.surface = val();
+    else if (k === "--fail-on-raw") a.failOnRaw = true;
+    else if (k === "--fail-on-hygiene") a.failOnHygiene = true;
     else if (k === "--json") a.json = true;
     else if (k === "--help" || k === "-h") a.help = true;
     else if (k.startsWith("--")) throw new Error(`Unknown option: ${k}`);
@@ -533,6 +542,163 @@ function lintFile(file, isTokens) {
 const sel1 = (s) => s.split(",")[0].trim().slice(0, 50);
 const PATCH_NAME = /(?:^|[-_.])(?:19|20)\d{6}(?=[-_.]|$)|(?:^|[-_.])(?:fix|fixes|patch|hotfix|override|overrides|polish|overhaul|upgrade|v\d+)(?=[-_.]|$)/i;
 
+function walkByExt(dir, exts, out) {
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const ent of entries) {
+    if (SKIP_DIRS.has(ent.name) || ent.name.startsWith(".")) continue;
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) walkByExt(full, exts, out);
+    else if (exts.test(ent.name)) out.push(full);
+  }
+}
+
+function stripCodeComments(src, allowLineComments) {
+  let out = "";
+  let q = "";
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    const nx = src[i + 1];
+    if (q) {
+      out += ch;
+      if (ch === "\\" && i + 1 < src.length) out += src[++i];
+      else if (ch === q) q = "";
+    } else if (ch === '"' || ch === "'" || (allowLineComments && ch === "`")) {
+      q = ch;
+      out += ch;
+    } else if (ch === "/" && nx === "*") {
+      const end = src.indexOf("*/", i + 2);
+      i = end < 0 ? src.length : end + 1;
+      out += " ";
+    } else if (allowLineComments && ch === "/" && nx === "/") {
+      while (i < src.length && src[i] !== "\n") i++;
+      out += "\n";
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function auditSurface(surfaceDir, scanResults) {
+  const abs = path.resolve(surfaceDir);
+  let st;
+  try {
+    st = fs.statSync(abs);
+  } catch {
+    throw new Error(`Surface directory not found: ${surfaceDir}`);
+  }
+  if (!st.isDirectory()) throw new Error(`--surface must be a directory: ${surfaceDir}`);
+  const rel = (p) => path.relative(abs, p).replace(/\\/g, "/");
+
+  // 1. ADOPTED.md snapshot bloat check (>200 lines or >24KB)
+  let adoptedBloat = null;
+  const adoptedPath = path.join(abs, "ADOPTED.md");
+  if (fs.existsSync(adoptedPath)) {
+    const txt = fs.readFileSync(adoptedPath, "utf8");
+    const lines = txt.split(/\r?\n/).length;
+    const bytes = Buffer.byteLength(txt, "utf8");
+    if (lines > 200 || bytes > 24576) adoptedBloat = { file: "ADOPTED.md", lines, bytes };
+  }
+
+  // 2. prototype/ -> candidates/ reverse runtime dependency check
+  const reverseDeps = [];
+  const protoDir = path.join(abs, "prototype");
+  if (fs.existsSync(protoDir) && fs.statSync(protoDir).isDirectory()) {
+    const protoFiles = [];
+    walkByExt(protoDir, /\.(html?|css|mjs|js)$/i, protoFiles);
+    const CAND_REF = /(?:^|[\\/])candidates[\\/]/i;
+    for (const f of protoFiles) {
+      const ext = path.extname(f).toLowerCase();
+      const raw = fs.readFileSync(f, "utf8");
+      const seenTargets = new Set();
+      const record = (t) => {
+        const clean = t.trim();
+        if (!clean || /^(?:https?:|data:|mailto:|#)/i.test(clean) || !CAND_REF.test(clean) || seenTargets.has(clean)) return;
+        seenTargets.add(clean);
+        reverseDeps.push({ file: rel(f), target: clean });
+      };
+      if (ext === ".html" || ext === ".htm") {
+        const cleanHtml = raw.replace(/<!--[\s\S]*?-->/g, "");
+        for (const m of cleanHtml.matchAll(/<(?:link|script|img|source|iframe)\b[^>]*\b(?:href|src)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
+          record(m[1] ?? m[2] ?? "");
+        }
+        for (const m of cleanHtml.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^)"'\s]+))\s*\)/gi)) {
+          record(m[1] ?? m[2] ?? m[3] ?? "");
+        }
+      } else if (ext === ".css") {
+        const cleanCss = stripCodeComments(raw, false);
+        for (const m of cleanCss.matchAll(/@import\s+(?:url\(\s*)?(?:"([^"]+)"|'([^']+)')|url\(\s*(?:"([^"]+)"|'([^']+)'|([^)"'\s]+))\s*\)/gi)) {
+          record(m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5] ?? "");
+        }
+      } else {
+        const cleanJs = stripCodeComments(raw, true);
+        for (const m of cleanJs.matchAll(/\b(?:from|import)\s*(?:\(\s*)?(?:"([^"]+)"|'([^']+)')/gi)) {
+          record(m[1] ?? m[2] ?? "");
+        }
+      }
+    }
+  }
+
+  // 3. Multi-token HTML check (single HTML loading >=2 distinct *token*.css stylesheets)
+  const multiTokenHtml = [];
+  const htmlFiles = [];
+  if (fs.existsSync(protoDir) && fs.statSync(protoDir).isDirectory()) walkByExt(protoDir, /\.html?$/i, htmlFiles);
+  const candDir = path.join(abs, "candidates");
+  if (fs.existsSync(candDir) && fs.statSync(candDir).isDirectory()) walkByExt(candDir, /\.html?$/i, htmlFiles);
+  for (const f of htmlFiles) {
+    const cleanHtml = fs.readFileSync(f, "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    const sheets = new Set();
+    for (const m of cleanHtml.matchAll(/<link\b([^>]+)>/gi)) {
+      const attrs = m[1];
+      if (!/\brel\s*=\s*(?:"[^"]*\bstylesheet\b[^"]*"|'[^']*\bstylesheet\b[^']*'|stylesheet\b)/i.test(attrs)) continue;
+      const hm = /\bhref\s*=\s*(?:"([^"]+)"|'([^']+)')/i.exec(attrs);
+      const href = (hm?.[1] ?? hm?.[2] ?? "").split(/[?#]/)[0].trim();
+      if (!href || !/\.css$/i.test(href)) continue;
+      if (/token/i.test(path.basename(href))) sheets.add(href);
+    }
+    if (sheets.size >= 2) multiTokenHtml.push({ file: rel(f), stylesheets: [...sheets] });
+  }
+
+  // 4. !important hotspots (>=15 in any scanned file or active candidate CSS)
+  const impByFile = new Map();
+  for (const r of scanResults) {
+    if (r.important >= 15) impByFile.set(path.resolve(r.file), r.important);
+  }
+  if (fs.existsSync(candDir) && fs.statSync(candDir).isDirectory()) {
+    const candCss = [];
+    walkByExt(candDir, /\.(css|html?)$/i, candCss);
+    for (const f of candCss) {
+      const absF = path.resolve(f);
+      if (impByFile.has(absF)) continue;
+      const lr = lintFile(absF, /token/i.test(path.basename(absF)));
+      if (lr.important >= 15) impByFile.set(absF, lr.important);
+    }
+  }
+  const importantHotspots = [...impByFile]
+    .map(([f, count]) => ({ file: f.startsWith(abs + path.sep) ? rel(f) : path.basename(f), count }))
+    .sort((a, b) => b.count - a.count);
+
+  // 5. Active candidates/ inventory
+  const candidates = [];
+  if (fs.existsSync(candDir) && fs.statSync(candDir).isDirectory()) {
+    for (const ent of fs.readdirSync(candDir, { withFileTypes: true })) {
+      if (!ent.isDirectory() || ent.name.startsWith(".")) continue;
+      const sub = path.join(candDir, ent.name);
+      const all = [];
+      walkByExt(sub, /.*/, all);
+      candidates.push({ name: ent.name, hasSessionMd: fs.existsSync(path.join(sub, "SESSION.md")), files: all.length });
+    }
+    candidates.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  return { dir: abs, adoptedBloat, reverseDeps, multiTokenHtml, importantHotspots, candidates };
+}
+
 function main() {
   let a;
   try {
@@ -543,13 +709,19 @@ function main() {
     process.exit(2);
   }
   if (a.help) return console.log(HELP);
-  if (!a.paths.length) {
-    console.error("No files or directories given. Run with --help for usage.");
+  if (!a.paths.length && !a.surface) {
+    console.error("No files, directories, or --surface given. Run with --help for usage.");
     process.exit(2);
   }
   const files = [];
   try {
-    for (const p of a.paths) collect(p, files);
+    const scanPaths = a.paths.length
+      ? a.paths
+      : (() => {
+          const proto = path.join(path.resolve(a.surface), "prototype");
+          return fs.existsSync(proto) && fs.statSync(proto).isDirectory() ? [proto] : [];
+        })();
+    for (const p of scanPaths) collect(p, files);
     if (a.tokens && !fs.existsSync(a.tokens)) throw new Error(`Token file not found: ${a.tokens}`);
   } catch (e) {
     console.error(String(e.message));
@@ -597,21 +769,29 @@ function main() {
     { colors: 0, fontSizes: 0, radii: 0, undefinedVars: 0, important: 0 },
   );
   const rawTotal = total.colors + total.fontSizes + total.radii + total.undefinedVars;
+  let surface = null;
+  if (a.surface) {
+    try {
+      surface = auditSurface(a.surface, results);
+    } catch (e) {
+      console.error(String(e.message));
+      process.exit(2);
+    }
+  }
+  const hygieneFails = surface
+    ? (surface.adoptedBloat ? 1 : 0) + surface.reverseDeps.length + surface.multiTokenHtml.length
+    : 0;
 
   if (a.json) {
-    console.log(
-      JSON.stringify(
-        {
-          tool: "token-lint",
-          files: results.map(({ selectors, declaredVars: _dv, usedVars: _uv, isTokens: _it, ...r }) => ({ ...r, selectors: selectors.size })),
-          total,
-          overrideLayers: layers.map(([s, f]) => ({ selector: s, files: f })),
-          patchNamed,
-        },
-        null,
-        2,
-      ),
-    );
+    const payload = {
+      tool: "token-lint",
+      files: results.map(({ selectors, declaredVars: _dv, usedVars: _uv, isTokens: _it, ...r }) => ({ ...r, selectors: selectors.size })),
+      total,
+      overrideLayers: layers.map(([s, f]) => ({ selector: s, files: f })),
+      patchNamed,
+    };
+    if (surface) payload.surface = surface;
+    console.log(JSON.stringify(payload, null, 2));
   } else {
     const L = [
       `# Token lint`,
@@ -632,10 +812,31 @@ function main() {
     L.push(``, `## Override layers (selector declared in ≥${a.layers} files): ${layers.length}`);
     for (const [s, f] of layers.slice(0, 25)) L.push(`- \`${s.replace(/`/g, "'")}\` × ${f.length}: ${[...new Set(f)].join(", ")}`);
     if (patchNamed.length) L.push(``, `## Patch-named files: ${patchNamed.length}`, patchNamed.map((n) => `\`${n}\``).join(", "));
-    L.push(``, `Fix order: add the missing token → reference it (fix undefined var typos); fold override layers into the component's owner file; delete emptied patch files.`);
+    if (surface) {
+      L.push(``, `## Surface hygiene (${surface.dir})`);
+      if (surface.adoptedBloat) {
+        L.push(`- [FAIL] ADOPTED.md bloat: ${surface.adoptedBloat.lines} lines / ${(surface.adoptedBloat.bytes / 1024).toFixed(1)} KB (>200 lines or >24 KB) — trim to current-state snapshot, leave history to Git`);
+      }
+      if (surface.reverseDeps.length) {
+        L.push(`- [FAIL] prototype/ -> candidates/ reverse deps (${surface.reverseDeps.length}):`);
+        for (const d of surface.reverseDeps.slice(0, 20)) L.push(`  - \`${d.file}\` -> \`${d.target}\``);
+      }
+      if (surface.multiTokenHtml.length) {
+        L.push(`- [FAIL] multi-token HTML (${surface.multiTokenHtml.length}):`);
+        for (const m of surface.multiTokenHtml.slice(0, 20)) L.push(`  - \`${m.file}\`: ${m.stylesheets.map((s) => `\`${s}\``).join(", ")}`);
+      }
+      if (surface.importantHotspots.length) {
+        L.push(`- [WARN] !important hotspots (≥15/file, ${surface.importantHotspots.length}): ${surface.importantHotspots.slice(0, 15).map((h) => `\`${h.file}\` (${h.count})`).join(", ")}`);
+      }
+      if (surface.candidates.length) {
+        L.push(`- [INFO] candidates/ directories (${surface.candidates.length}): ${surface.candidates.map((c) => `\`${c.name}\`${c.hasSessionMd ? "" : " (no SESSION.md)"}`).join(", ")}`);
+      }
+      if (!hygieneFails && !surface.importantHotspots.length) L.push(`- Clean (0 hygiene failures, 0 !important hotspots).`);
+    }
+    L.push(``, `Fix order: add the missing token → reference it (fix undefined var typos); fold override layers or refactor in a clean baseline copy; remove prototype->candidates reverse deps, dual token links, stale candidates & bloated ADOPTED.md history.`);
     console.log(L.join("\n"));
   }
-  if (a.failOnRaw && rawTotal > 0) process.exit(1);
+  if ((a.failOnRaw && rawTotal > 0) || (a.failOnHygiene && hygieneFails > 0)) process.exit(1);
 }
 
 main();

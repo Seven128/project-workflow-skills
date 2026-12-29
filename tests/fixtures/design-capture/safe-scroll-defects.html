@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Top safe-area &amp; uncaptured internal scroll fixture</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.6 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: #1c2430;
+    background: #f4f7fc;
+    min-height: 844px;
+    overflow: hidden;
+  }
+  .sysbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 40px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1c2430;
+    background: rgba(244, 247, 252, 0.92);
+    z-index: 10;
+  }
+  body.no-sysbar .sysbar { display: none; }
+  .top-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 52px;
+    padding: 0 16px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    background: #ffffff;
+    border-bottom: 1px solid rgba(28, 36, 48, 0.08);
+    z-index: 10;
+  }
+  body.no-sysbar .top-header { display: flex; }
+  .nav-btn {
+    height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #1c2430;
+    font-size: 15px;
+  }
+  .canvas-area {
+    position: relative;
+    height: 844px;
+    padding: 56px 20px 20px;
+  }
+  .fab-wrap {
+    position: fixed;
+    right: 20px;
+    top: 184px;
+    z-index: 20;
+  }
+  /* Planted defect A: floating button shifted upward into the top status bar */
+  body.defect-status .fab-wrap {
+    transform: translate3d(0, -180px, 0);
+  }
+  /* Planted defect B: without status bar, floating button clipped past top viewport edge */
+  body.no-sysbar .fab-wrap {
+    top: 80px;
+    transform: translate3d(0, -88px, 0);
+  }
+  /* Clean mode: floating button sits safely below top status bar */
+  body.clean-paired .fab-wrap {
+    top: 56px;
+    transform: none;
+  }
+  .fab-btn {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 9999px;
+    background: #ffffff;
+    color: #1c2430;
+    box-shadow: 0 4px 12px rgba(28, 36, 48, 0.14);
+    font-size: 14px;
+  }
+  .bleed-ribbon {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: #265899;
+    z-index: 30;
+  }
+  .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 440px;
+    background: #ffffff;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -6px 24px rgba(28, 36, 48, 0.12);
+    display: flex;
+    flex-direction: column;
+    z-index: 40;
+  }
+  body.no-sysbar .sheet { display: none; }
+  .sheet-head {
+    padding: 16px 20px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .sheet-head h1 { font-size: 20px; margin: 0; }
+  .sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 20px 24px;
+  }
+  .section {
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(28, 36, 48, 0.08);
+  }
+  .section h2 { font-size: 16px; margin: 0 0 8px; }
+  .section p { margin: 0; color: #526275; }
+  .exempt-scroll {
+    height: 200px;
+    overflow-y: auto;
+    background: #eef3fa;
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 12px;
+  }
+  .exempt-spacer { height: 420px; }
+</style>
+</head>
+<body>
+<div class="bleed-ribbon" data-bleed></div>
+<div class="sysbar"><span>9:41</span><span>5G</span></div>
+<header class="top-header">
+  <button class="nav-btn" type="button">返回</button>
+  <span>筛选工作台</span>
+  <button class="nav-btn" type="button">重置</button>
+</header>
+<div class="canvas-area">
+  <div class="fab-wrap">
+    <button id="floating-action" class="fab-btn" type="button" aria-label="定位">定位</button>
+  </div>
+</div>
+
+<section class="sheet" id="filter-sheet" role="dialog" aria-modal="true" aria-label="筛选面板">
+  <div class="sheet-head">
+    <h1>条件筛选</h1>
+  </div>
+  <div id="drawer-body" class="sheet-body">
+    <div class="section"><h2>第一组：基础维度</h2><p>用于测试长滚动抽屉默认态下半截未拍到时的漏检提示。</p></div>
+    <div class="section"><h2>第二组：区间范围</h2><p>展示多段垂直排布的表单与选项内容。</p></div>
+    <div class="section"><h2>第三组：设施标签</h2><p>保持清晰行高与标准留白节奏。</p></div>
+    <div class="section"><h2>第四组：高级联动</h2><p>这一段位于折叠线下方的下半截区域，默认首帧不可见。</p></div>
+    <div class="section"><h2>第五组：底部选项</h2><p>只有向下滚动抽屉内部容器后，才能在截图中核验此处排版与字体。</p></div>
+    <div class="section"><h2>第六组：附加开关</h2><p>末端内容用于撑足内部滚动高度超过两屏。</p></div>
+    <div id="exempt-box" class="exempt-scroll" data-scroll-exempt>
+      <p>显式标记豁免的次级预览滚动区。</p>
+      <div class="exempt-spacer"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const q = location.search;
+  if (q.includes('no-sysbar')) {
+    document.body.classList.add('no-sysbar');
+    document.getElementById('filter-sheet').remove();
+  } else if (q.includes('clean-paired')) {
+    document.body.classList.add('clean-paired');
+  } else {
+    document.body.classList.add('defect-status');
+  }
+</script>
+</body>
+</html>

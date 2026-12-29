@@ -61,9 +61,9 @@ Step keywords (one action per step; optional "timeout" ms, default 5000):
 
 Checks:
   [A] Hard fail (must be 0): console/page error, request-failed, broken-image, placeholder-text, overflow-x,
-      viewport-meta, overlap-critical, overlap-control (modal-layer aware), edge-hug, rail-inset, step-failed, decision-assert.
+      viewport-meta, overlap-critical, overlap-control (modal-layer aware), edge-hug, top-safe-area, rail-inset, step-failed, decision-assert.
   [C] Craft lint (fix or justify): font-sizes, type-half-step, type-hero-jump, type-weight-imbalance, card-void-stretch,
-      cjk-measure, cjk-leading, cjk-italic, cjk-latin-font-stack, hairline-borders, nested-cards, concentric-radius,
+      uncaptured-scroll, cjk-measure, cjk-leading, cjk-italic, cjk-latin-font-stack, hairline-borders, nested-cards, concentric-radius,
       corner-mismatch, axis-near-miss, icon-fill, touch-target, contrast, gray-temperature, accent-budget,
       dark-pure-contrast, transition-all, text-clip, focus-outline-none, tabular-nums, off-token.
 
@@ -1352,6 +1352,100 @@ function pageAudit(opts) {
     }
   }
 
+  // ===== [A] top safe-area / simulated status-bar intrusion =====
+  if (!clip) {
+    const statusRaw = [];
+    for (const it of items) {
+      const { el, r } = it;
+      if (r.top < -2 || r.top > 8 || r.height < 18 || r.height > 56 || r.width < VW * 0.65) continue;
+      if (el.matches(INTERACTIVE) || el.querySelector(INTERACTIVE)) continue;
+      const clsId = `${typeof el.className === "string" ? el.className : ""} ${el.id || ""}`;
+      const explicit = el.hasAttribute("data-status-bar") || /\b(sysbar|status[-_]?bar)\b/i.test(clsId);
+      const txt = (el.textContent || "").trim();
+      const clockLike = txt.length > 0 && txt.length <= 32 && /^\d{1,2}:\d{2}\b/.test(txt);
+      if (explicit || clockLike) statusRaw.push(it);
+    }
+    const statusBars = statusRaw.filter((sb) => !statusRaw.some((o) => o !== sb && o.el.contains(sb.el)));
+    const inTopBar = (el) => {
+      for (let c = el.parentElement; c && c !== body && c !== de; c = c.parentElement) {
+        const tag = c.tagName;
+        const role = (c.getAttribute("role") || "").toLowerCase();
+        if (tag === "HEADER" || tag === "NAV" || role === "banner" || role === "navigation" || role === "tablist") return true;
+        const cr = c.getBoundingClientRect();
+        if (cr.width >= VW * 0.85 && cr.top <= 6 && cr.height <= 88) return true;
+      }
+      return false;
+    };
+    const isFloatingPositioned = (el) => {
+      let c = el;
+      for (let depth = 0; c && c !== body && c !== de && depth < 4; depth++, c = c.parentElement) {
+        const pos = cs(c).position;
+        if (pos === "fixed" || pos === "absolute") {
+          const cr = c.getBoundingClientRect();
+          if (cr.width < VW * 0.65 && cr.height < 96) return true;
+        }
+      }
+      return false;
+    };
+    const inScrolledY = (el) => {
+      for (let c = el.parentElement; c && c !== body && c !== de; c = c.parentElement) {
+        const oy = cs(c).overflowY;
+        if ((oy === "auto" || oy === "scroll") && c.scrollTop > 2) return true;
+      }
+      return false;
+    };
+    let topSafeN = 0;
+    for (const ctrl of ctrls) {
+      if (topSafeN >= 4) break;
+      const { el, r } = ctrl;
+      if (isBleed(el) || r.width >= VW * 0.85 || r.height < 6) continue;
+      let hitStatus = false;
+      for (const sb of statusBars) {
+        if (sb.el.contains(el) || el.contains(sb.el)) continue;
+        const mCtrl = modalLayerOf(el);
+        const mSb = modalLayerOf(sb.el);
+        if (mCtrl && mCtrl !== mSb) {
+          const probe = document.elementFromPoint(Math.min(W - 1, Math.max(0, sb.r.left + 12)), Math.min(H - 1, Math.max(0, sb.r.top + sb.r.height / 2)));
+          if (probe && mCtrl.contains(probe)) continue;
+        }
+        const ov = inter(r, sb.r);
+        if (ov && ov.h >= 4 && ov.w >= 4) {
+          topSafeN++;
+          hitStatus = true;
+          add(
+            "A",
+            "top-safe-area",
+            el,
+            `control (${round(r.width)}×${round(r.height)}px at y=${round(r.top)}px) intrudes into top status bar (${cssPath(sb.el)}, bottom ${round(sb.r.bottom)}px); offset it below the safe area or mark intentional overlap with data-bleed`,
+          );
+          break;
+        }
+      }
+      if (hitStatus) continue;
+      if (mobile && !fullPage) {
+        if (activeModals.length && !modalLayerOf(el)) continue;
+        if (inTopBar(el) || inScrolledY(el)) continue;
+        if (sy <= 1 && r.top < -2 && r.bottom > 6) {
+          topSafeN++;
+          add(
+            "A",
+            "top-safe-area",
+            el,
+            `control (${round(r.width)}×${round(r.height)}px) is clipped ${round(-r.top)}px past the top mobile viewport edge at scrollY=0; check fixed/transform vertical offset`,
+          );
+        } else if (isFloatingPositioned(el) && r.top >= -2 && r.top < 4 && r.bottom > 6) {
+          topSafeN++;
+          add(
+            "A",
+            "top-safe-area",
+            el,
+            `floating control (${round(r.width)}×${round(r.height)}px) sits ${round(Math.max(0, r.top))}px from the top mobile screen edge (< 4px safe clearance); offset below the top safe area or mark with data-bleed`,
+          );
+        }
+      }
+    }
+  }
+
   // ===== [A] horizontal rails: the leading item must rest on the page gutter =====
   let railN = 0;
   for (const it of items) {
@@ -1380,7 +1474,8 @@ function pageAudit(opts) {
     add("A", "rail-inset", el, msgs.join("; "));
   }
 
-  if (!lint) return out;
+  const scrollCovered = [];
+  if (!lint) return { findings: out, scrollCovered };
 
   // ===== [C] craft lint =====
   const textItems = [];
@@ -2358,6 +2453,43 @@ function pageAudit(opts) {
     });
   }
 
+  // uncaptured internal vertical scroll containers (e.g. tall filter drawers/modals whose lower half is never scrolled)
+  if (!clip) {
+    const SCROLL_SKIP_TAGS = new Set(["BODY", "HTML", "TEXTAREA", "SELECT", "PRE", "CODE"]);
+    const scrollHits = [];
+    for (const it of items) {
+      const { el, r } = it;
+      if (SCROLL_SKIP_TAGS.has(el.tagName) || isBleed(el) || el.hasAttribute("data-scroll-exempt")) continue;
+      const s = cs(el);
+      if (!(s.overflowY === "auto" || s.overflowY === "scroll")) continue;
+      if (el.clientHeight < 180 || r.width < 200) continue;
+      const totalOverflow = el.scrollHeight - el.clientHeight;
+      if (totalOverflow < 160 || el.scrollHeight < el.clientHeight * 1.35) continue;
+      const mEl = modalLayerOf(el);
+      if (activeModals.length > 0 && !mEl) continue;
+      const cx = Math.min(W - 1, Math.max(0, r.left + r.width / 2));
+      const cy = Math.min(H - 1, Math.max(0, r.top + r.height / 2));
+      const centerHit = document.elementFromPoint(cx, cy);
+      if (centerHit && !(el.contains(centerHit) || centerHit.contains(el)) && modalLayerOf(centerHit) !== mEl) continue;
+      const hiddenBelow = el.scrollHeight - el.clientHeight - el.scrollTop;
+      const sel = cssPath(el);
+      if (el.scrollTop >= 80 || hiddenBelow < 140) {
+        scrollCovered.push(sel);
+      } else {
+        scrollHits.push({ el, r, sel, hiddenBelow: round(hiddenBelow), scrollH: round(el.scrollHeight), clientH: round(el.clientHeight) });
+      }
+    }
+    const innermostScroll = scrollHits.filter((h) => !scrollHits.some((o) => o !== h && h.el.contains(o.el)));
+    innermostScroll.slice(0, 3).forEach((h) => {
+      add(
+        "C",
+        "uncaptured-scroll",
+        h.el,
+        `scrollable container (${round(h.r.width)}×${h.clientH}px) hides ${h.hiddenBelow}px below (scrollHeight ${h.scrollH}px, scrollTop 0px); add a scrolled scene via {"scroll": ["${h.sel}", ${h.hiddenBelow}]} or mark data-scroll-exempt`,
+      );
+    });
+  }
+
   // design-token compliance: rendered font sizes, colors and radii should come from the design system
   if (tokens !== false) {
     const want = tokens === true ? null : tokens === "auto" ? ["token"] : tokens.sheets;
@@ -2441,7 +2573,7 @@ function pageAudit(opts) {
       if (offRad.size) add("C", "off-token", null, `${offRad.size} corner radius value(s) outside the design tokens: ${fmt(offRad)}`, null);
     }
   }
-  return out;
+  return { findings: out, scrollCovered };
 }
 
 // ---------- scene runner ----------
@@ -2560,13 +2692,16 @@ async function shootScene(cdp, scene, outDir, lint) {
     fs.writeFileSync(path.join(outDir, png), Buffer.from(data, "base64"));
     // audit
     const opts = { critical: scene.critical, ignore: scene.ignore, bleed: scene.bleed, gutter: scene.gutter, tokens: scene.tokens, mobile: !!vp.mobile, fullPage: scene.fullPage, clip: scene.clip, lint, expectWidth: vp.width };
-    const res = await evalIn(cdp, sid, `(${pageAudit.toString()})(${JSON.stringify(opts)})`).catch((e) => {
+    const auditRes = await evalIn(cdp, sid, `(${pageAudit.toString()})(${JSON.stringify(opts)})`).catch((e) => {
       A("audit-error", `in-page audit failed: ${e.message.split("\n")[0]}`);
-      return [];
+      return { findings: [], scrollCovered: [] };
     });
-    for (const f of res) {
+    const resFindings = Array.isArray(auditRes) ? auditRes : auditRes.findings || [];
+    const scrollCovered = Array.isArray(auditRes?.scrollCovered) ? auditRes.scrollCovered : [];
+    for (const f of resFindings) {
       findings.push(f);
     }
+    if (scrollCovered.length) scene._scrollCovered = scrollCovered;
   } catch (e) {
     A("capture-error", String(e.message).split("\n")[0]);
   } finally {
@@ -2582,7 +2717,28 @@ async function shootScene(cdp, scene, outDir, lint) {
   for (const f of findings) if (f.count > 1) f.detail += ` (×${f.count})`, delete f.count;
   const counts = { A: 0, C: 0, info: 0 };
   for (const f of findings) counts[f.severity] = (counts[f.severity] || 0) + 1;
-  return { name: scene.name, url: scene.url, viewport: vp, colorScheme: scene.colorScheme, fullPage: scene.fullPage, clip: scene.clip, screenshot: png, shotAt: new Date(t0).toISOString(), durationMs: Date.now() - t0, counts, findings };
+  const outObj = { name: scene.name, url: scene.url, viewport: vp, colorScheme: scene.colorScheme, fullPage: scene.fullPage, clip: scene.clip, screenshot: png, shotAt: new Date(t0).toISOString(), durationMs: Date.now() - t0, counts, findings };
+  if (scene._scrollCovered && scene._scrollCovered.length) outObj.scrollCovered = scene._scrollCovered;
+  return outObj;
+}
+
+function reconcileUncapturedScroll(scenes) {
+  const covered = new Set();
+  for (const s of scenes) {
+    const base = String(s.url || "").split("#")[0];
+    for (const sel of s.scrollCovered || []) covered.add(`${base}|${sel}`);
+  }
+  if (!covered.size) return;
+  for (const s of scenes) {
+    const base = String(s.url || "").split("#")[0];
+    const before = s.findings.length;
+    s.findings = s.findings.filter((f) => !(f.rule === "uncaptured-scroll" && f.selector && covered.has(`${base}|${f.selector}`)));
+    if (s.findings.length !== before) {
+      const counts = { A: 0, C: 0, info: 0 };
+      for (const f of s.findings) counts[f.severity] = (counts[f.severity] || 0) + 1;
+      s.counts = counts;
+    }
+  }
 }
 
 // ---------- reports ----------
@@ -2710,6 +2866,7 @@ async function main() {
     const byName = new Map(prev.map((s) => [s.name, s]));
     for (const r of results) byName.set(r.name, r);
     const scenes = cfg.scenes.map((s) => byName.get(s.name)).filter(Boolean);
+    reconcileUncapturedScroll(scenes);
     const report = { tool: "design-capture", version: 1, generatedAt: new Date().toISOString(), config: cfg.file, browser: found.path, durationMs: Date.now() - t0, lint: args.lint, scenes, totals: totals(scenes) };
     fs.writeFileSync(reportFile, JSON.stringify(report, null, 2));
     const mdFile = path.join(outDir, "report.md");
