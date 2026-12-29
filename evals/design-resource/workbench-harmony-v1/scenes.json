@@ -1,0 +1,30 @@
+{
+  "baseUrl": "before.html",
+  "out": ".capture",
+  "viewport": { "width": 1280, "height": 860, "deviceScaleFactor": 1, "mobile": false },
+  "tokens": "auto",
+  "scenes": [
+    {
+      "name": "before-workbench",
+      "url": "before.html",
+      "fullPage": true
+    },
+    {
+      "name": "after-workbench",
+      "url": "after.html",
+      "fullPage": true
+    },
+    {
+      "name": "fintrack-before",
+      "url": "fintrack-before.html",
+      "viewport": { "width": 1080, "height": 820, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      "name": "fintrack-after",
+      "url": "fintrack-after.html",
+      "viewport": { "width": 1080, "height": 820, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    }
+  ]
+}

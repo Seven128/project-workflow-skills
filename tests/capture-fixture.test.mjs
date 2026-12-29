@@ -21,6 +21,7 @@ const NEW_CRAFT_RULES = [
   "card-void-stretch",
   "top-safe-area",
   "uncaptured-scroll",
+  "sibling-gap-mismatch",
 ];
 
 test("capture.mjs detects every planted defect in the fixture without false positives", async () => {
@@ -75,6 +76,8 @@ test("capture.mjs detects every planted defect in the fixture without false posi
     "safe-scroll-no-sysbar",
     "safe-scroll-paired-top",
     "safe-scroll-paired-bottom",
+    "sibling-gap-defects",
+    "sibling-gap-clean",
   ]) {
     assert.ok(byName.has(name), `Missing scene "${name}" in report.json`);
     await access(path.join(OUT_DIR, `${name}.png`));
@@ -354,4 +357,25 @@ test("capture.mjs detects every planted defect in the fixture without false posi
       `Cross-scene scrolled bottom must clear uncaptured-scroll on ${pairedScene}: ${JSON.stringify(findRule(pairedScene, "uncaptured-scroll"))}`,
     );
   }
+
+  // 8. Sibling gap consistency ([C] sibling-gap-mismatch): catches horizontal & vertical drift while allowing intentional section breaks & data-gap-exempt
+  const gapHits = findRule("sibling-gap-defects", "sibling-gap-mismatch");
+  assert.equal(
+    gapHits.length,
+    2,
+    `sibling-gap-defects expected 2 sibling-gap-mismatch findings (#row-drift + #stack-drift; #exempt-drift & #section-break exempt), got: ${JSON.stringify(gapHits)}`,
+  );
+  assert.ok(gapHits.some((f) => f.selector === "#row-drift"), `missed #row-drift: ${JSON.stringify(gapHits)}`);
+  assert.ok(gapHits.some((f) => f.selector === "#stack-drift"), `missed #stack-drift: ${JSON.stringify(gapHits)}`);
+
+  assert.equal(
+    byName.get("sibling-gap-clean").counts.A,
+    0,
+    `sibling-gap-clean had false-positive [A] findings: ${JSON.stringify(byName.get("sibling-gap-clean").findings.filter((f) => f.severity === "A"))}`,
+  );
+  assert.equal(
+    findRule("sibling-gap-clean", "sibling-gap-mismatch").length,
+    0,
+    `False positive sibling-gap-mismatch on sibling-gap-clean: ${JSON.stringify(findRule("sibling-gap-clean", "sibling-gap-mismatch"))}`,
+  );
 });

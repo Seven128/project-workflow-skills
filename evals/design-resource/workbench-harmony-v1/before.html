@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tessera — Before Refactor (Planted Harmony Anti-Patterns)</title>
+<style>
+  /* Intentionally reproduces the unrefined "Before" frame using identical data and layout defects:
+     1) Uneven peer spacing (22px vs 17px horizontal, 24px/10px/15px vertical);
+     2) Oppressive heavy dark blocks (+ New work item brick + pure-black right cover) unbalancing top quadrants;
+     3) All-grayscale wireframe feel lacking semantic micro-color anchors & avatars;
+     4) Noisy gray pills on plain sidebar counts + bare-indented submenu items + verbose text icon rail;
+     5) Duplicate dashboard chart (Work items by state donut repeats Workload strip) + baseline-less priority bars;
+     6) Trapped empty void at bottom-right + dense 5-item Workload strip with useless Cancelled 0. */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #1f2328;
+    background: #ffffff;
+  }
+  .app {
+    width: 1280px;
+    min-height: 860px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+  }
+  /* Top bar */
+  .topbar {
+    height: 48px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; }
+  .brand-mark {
+    width: 24px; height: 24px; border-radius: 6px;
+    background: #52525b; color: #fff;
+    display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  }
+  .search {
+    width: 340px; height: 30px; border-radius: 6px;
+    background: #f4f4f5; border: 1px solid #e4e4e7;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 10px; color: #71717a; font-size: 12px;
+  }
+  .kbd { background: #fff; border: 1px solid #e4e4e7; border-radius: 4px; padding: 1px 5px; font-size: 10px; }
+  .top-right { display: flex; align-items: center; gap: 12px; color: #52525b; font-size: 12px; }
+  .live-chip { border: 1px solid #e4e4e7; border-radius: 999px; padding: 3px 9px; font-size: 11px; color: #52525b; }
+  .avatar-gray {
+    width: 26px; height: 26px; border-radius: 999px;
+    background: #52525b; color: #fff; font-size: 11px; font-weight: 600;
+    display: inline-grid; place-items: center;
+  }
+  .avatar-light {
+    width: 24px; height: 24px; border-radius: 999px;
+    background: #e4e4e7; color: #52525b; font-size: 10px; font-weight: 600;
+    display: inline-grid; place-items: center;
+  }
+
+  /* Main 4-pane body */
+  .body { display: flex; flex: 1; }
+
+  /* Left 1: verbose text + icon rail */
+  .rail {
+    width: 62px;
+    border-right: 1px solid #e5e7eb;
+    padding: 12px 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    background: #fafafa;
+  }
+  .rail-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    color: #52525b; font-size: 10px;
+  }
+  .rail-icon { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+
+  /* Left 2: secondary sidebar (cramped 13px left padding) */
+  .sidebar {
+    width: 208px;
+    border-right: 1px solid #e5e7eb;
+    padding: 14px 12px 14px 13px;
+    display: flex; flex-direction: column;
+    background: #ffffff;
+  }
+  .side-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; margin-bottom: 10px; }
+  /* Oppressive heavy dark primary brick in sidebar */
+  .btn-heavy-brick {
+    width: 100%; height: 34px; border: 0; border-radius: 6px;
+    background: #52525b; color: #ffffff;
+    font-size: 12px; font-weight: 600; text-align: left; padding: 0 12px;
+    margin-bottom: 12px; cursor: pointer;
+  }
+  .nav-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 8px; border-radius: 6px; color: #3f3f46; font-size: 12px; margin-bottom: 2px;
+  }
+  .nav-item.active { background: #f4f4f5; font-weight: 600; color: #18181b; }
+  .nav-left { display: flex; align-items: center; gap: 8px; }
+  /* Noisy gray pills on plain counts */
+  .count-pill {
+    background: #e4e4e7; color: #52525b;
+    border-radius: 999px; padding: 1px 10px; font-size: 11px;
+  }
+  .nav-section {
+    font-size: 10px; letter-spacing: 0.06em; color: #71717a;
+    margin: 12px 0 6px 6px; font-weight: 600;
+  }
+  /* Bare indented sub-items with no tree connector */
+  .nav-sub {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 8px 5px 22px; color: #52525b; font-size: 12px;
+  }
+  .side-footer { margin-top: auto; padding-top: 12px; }
+  .trial-box {
+    margin-top: 10px; padding: 10px; border-radius: 8px;
+    background: #f4f4f5; border: 1px solid #e4e4e7;
+  }
+  .trial-bar { height: 4px; background: #d4d4d8; border-radius: 2px; margin: 6px 0; overflow: hidden; }
+  .trial-bar > span { display: block; width: 65%; height: 100%; background: #52525b; }
+  .btn-black-sm {
+    width: 100%; height: 28px; border: 0; border-radius: 5px;
+    background: #18181b; color: #fff; font-size: 11px; font-weight: 600; margin-top: 6px;
+  }
+
+  /* Center workspace */
+  .center {
+    flex: 1;
+    padding: 16px 22px 18px 30px;
+    border-right: 1px solid #e5e7eb;
+    background: #fcfcfd;
+  }
+  .center-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .center-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .meta-right { display: flex; align-items: center; gap: 8px; color: #71717a; font-size: 11px; }
+  .tabs { display: flex; gap: 20px; border-bottom: 1px solid #e5e7eb; margin-bottom: 24px; }
+  .tab { padding: 6px 0 8px; color: #71717a; font-size: 12px; border-bottom: 2px solid transparent; }
+  .tab.active { color: #18181b; font-weight: 600; border-bottom-color: #18181b; }
+
+  .sec-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .sec-head h2 { margin: 0; font-size: 13px; font-weight: 600; color: #18181b; }
+  .sec-sub { font-size: 11px; color: #71717a; }
+
+  /* Planted uneven peer row gaps: 22px vs 17px + left-heavy internal layout */
+  .kpi-row { display: flex; margin-bottom: 10px; }
+  .kpi-card {
+    flex: 1;
+    background: #ffffff;
+    border: 1px solid #e4e4e7;
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .kpi-card:nth-child(2) { margin-left: 22px; }
+  .kpi-card:nth-child(3) { margin-left: 17px; }
+  .kpi-ico {
+    width: 30px; height: 30px; border-radius: 12px; /* intentionally non-concentric */
+    background: #f4f4f5; color: #52525b;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .kpi-label { font-size: 11px; color: #71717a; }
+  .kpi-val { font-size: 22px; font-weight: 700; color: #18181b; margin: 2px 0 4px; }
+  .kpi-delta { font-size: 10px; color: #71717a; background: #f4f4f5; padding: 1px 6px; border-radius: 4px; display: inline-block; }
+
+  /* Cramped 5-card Workload strip with redundant Cancelled: 0 + uneven gaps */
+  .work-row { display: flex; margin-bottom: 15px; }
+  .work-card {
+    flex: 1; background: #fff; border: 1px solid #e4e4e7; border-radius: 8px; padding: 10px;
+  }
+  .work-card + .work-card { margin-left: 10px; }
+  .work-card:nth-child(3) { margin-left: 15px; }
+  .work-card:nth-child(4) { margin-left: 8px; }
+  .work-top { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #71717a; margin-bottom: 8px; }
+  .work-num { font-size: 16px; font-weight: 700; color: #18181b; }
+  .work-bar { height: 3px; background: #e4e4e7; border-radius: 2px; margin-top: 6px; }
+  .work-bar > i { display: block; height: 100%; background: #52525b; border-radius: 2px; }
+
+  /* Charts row: grayscale baseline-less bars + duplicate state donut */
+  .charts-row { display: flex; gap: 18px; margin-bottom: 16px; }
+  .chart-card {
+    flex: 1; background: #fff; border: 1px solid #e4e4e7; border-radius: 10px; padding: 14px;
+  }
+  .chart-title { font-size: 12px; font-weight: 600; color: #18181b; }
+  .chart-sub { font-size: 11px; color: #71717a; margin-bottom: 12px; }
+  .bars-wrap {
+    height: 168px; display: flex; align-items: flex-end; justify-content: space-around;
+    padding: 12px 8px 6px 24px;
+    border-bottom: 1px solid #e4e4e7;
+    position: relative;
+  }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 42px; }
+  .bar-val { font-size: 10px; color: #52525b; }
+  .bar-rect { width: 26px; border-radius: 4px 4px 0 0; }
+  .bar-lbl { font-size: 10px; color: #71717a; margin-top: 4px; }
+
+  .donut-wrap { display: flex; align-items: center; gap: 18px; padding-top: 12px; }
+  .donut {
+    width: 132px; height: 132px; border-radius: 50%; flex-shrink: 0;
+    background: conic-gradient(#18181b 0 17%, #d4d4d8 17% 42%, #71717a 42% 92%, #52525b 92% 100%);
+    display: grid; place-items: center;
+  }
+  .donut-hole {
+    width: 78px; height: 78px; border-radius: 50%; background: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .donut-hole strong { font-size: 18px; color: #18181b; }
+  .donut-hole span { font-size: 10px; color: #71717a; }
+  .legend { flex: 1; display: flex; flex-direction: column; gap: 7px; font-size: 11px; color: #52525b; }
+  .legend-row { display: flex; justify-content: space-between; align-items: center; }
+  .dot-g { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+  /* Recent activity */
+  .activity-list { display: flex; flex-direction: column; }
+  .act-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 10px; background: #fff; border: 1px solid #eceef2; border-radius: 8px;
+  }
+  .act-row + .act-row { margin-top: 8px; }
+  .act-row:nth-child(3) { margin-top: 14px; }
+  .act-left { display: flex; align-items: center; gap: 10px; }
+  .act-main { font-size: 12px; color: #18181b; }
+  .act-time { font-size: 10px; color: #71717a; }
+
+  /* Right profile pane: oppressive pure-black cover + trapped void at bottom */
+  .right { width: 266px; background: #ffffff; display: flex; flex-direction: column; }
+  .cover-black {
+    height: 112px;
+    background: #141416; /* heavy pure-black block dragging top-right quadrant down */
+    position: relative;
+  }
+  .cover-edit {
+    position: absolute; right: 12px; top: 12px;
+    width: 24px; height: 24px; border-radius: 6px;
+    background: #ffffff; color: #18181b; display: grid; place-items: center; font-size: 11px;
+  }
+  .profile-body { padding: 0 18px 18px; }
+  .profile-avatar {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: #d4d4d8; color: #3f3f46; border: 3px solid #fff;
+    display: grid; place-items: center; font-weight: 700; font-size: 16px;
+    margin-top: -28px; position: relative; z-index: 1;
+  }
+  .profile-name { font-size: 15px; font-weight: 700; margin-top: 10px; }
+  .profile-handle { font-size: 12px; color: #71717a; margin-bottom: 6px; }
+  .status-gray {
+    display: inline-block; font-size: 10px; color: #52525b;
+    background: #f4f4f5; padding: 2px 7px; border-radius: 4px; margin-bottom: 14px;
+  }
+  .meta-line { display: flex; gap: 10px; font-size: 11px; color: #71717a; padding: 6px 0; border-bottom: 1px solid #f4f4f5; }
+  .meta-line strong { color: #18181b; font-weight: 600; }
+  .proj-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; font-size: 12px; border-bottom: 1px solid #f4f4f5; }
+  .up-title { font-size: 12px; font-weight: 600; margin: 14px 0 8px; }
+  .up-item { display: flex; gap: 10px; align-items: center; padding: 7px 0; }
+  .up-ico { width: 24px; height: 24px; border-radius: 6px; background: #f4f4f5; color: #71717a; display: grid; place-items: center; font-size: 11px; }
+  .up-name { font-size: 12px; font-weight: 500; color: #18181b; }
+  .up-time { font-size: 10px; color: #71717a; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">⚡</div>
+      <span>Tessera</span>
+    </div>
+    <div class="search">
+      <span>Search tasks, docs, people</span>
+      <span class="kbd">⌘K</span>
+    </div>
+    <div class="top-right">
+      <span class="live-chip">• Live</span>
+      <span>🔔</span>
+      <span>?</span>
+      <span class="avatar-gray">AS</span>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav class="rail" aria-label="Primary modules">
+      <div class="rail-item"><span>📁</span><span>Projects</span></div>
+      <div class="rail-item"><span>📄</span><span>Wiki</span></div>
+      <div class="rail-item"><span>✦</span><span>AI</span></div>
+      <div class="rail-item"><span>⚙</span><span>Settings</span></div>
+    </nav>
+
+    <aside class="sidebar" aria-label="Workspace navigation">
+      <div class="side-head"><span>Projects</span><span style="color:#71717a;font-size:12px">⊞ ⋯</span></div>
+      <button class="btn-heavy-brick">+ New work item</button>
+
+      <div class="nav-item"><span class="nav-left"><span>⌂</span><span>Home</span></span></div>
+      <div class="nav-item"><span class="nav-left"><span>▤</span><span>Drafts</span></span><span class="count-pill">3</span></div>
+      <div class="nav-item active"><span class="nav-left"><span>◎</span><span>Your work</span></span><span class="count-pill">12</span></div>
+      <div class="nav-item"><span class="nav-left"><span>✎</span><span>Stickies</span></span></div>
+
+      <div class="nav-section">WORKSPACE</div>
+      <div class="nav-item"><span class="nav-left"><span>▢</span><span>Projects</span></span></div>
+      <div class="nav-item"><span class="nav-left"><span>⋯</span><span>More</span></span></div>
+
+      <div class="nav-section">PROJECTS</div>
+      <div class="nav-item"><span class="nav-left"><span>◉</span><strong>Tessera Core</strong></span></div>
+      <div class="nav-sub"><span>Overview</span></div>
+      <div class="nav-sub"><span>Work items</span><span>15</span></div>
+      <div class="nav-sub"><span>Cycles</span></div>
+      <div class="nav-sub"><span>Modules</span></div>
+      <div class="nav-sub"><span>Views</span></div>
+      <div class="nav-sub"><span>Pages</span></div>
+      <div class="nav-sub"><span>Intake</span></div>
+
+      <div class="side-footer">
+        <div class="nav-section">TRY</div>
+        <div class="nav-item"><span class="nav-left"><span>⊕</span><span>Connect GitHub</span></span></div>
+        <div class="nav-item"><span class="nav-left"><span>#</span><span>Connect Slack</span></span></div>
+        <div class="nav-item"><span class="nav-left"><span>✦</span><span>Try Tessera AI</span></span></div>
+        <div class="trial-box">
+          <div style="font-size:11px;font-weight:600">Trial ends in 7 days</div>
+          <div class="trial-bar"><span></span></div>
+          <div style="font-size:10px;color:#71717a">Upgrade to keep your workspace</div>
+          <button class="btn-black-sm">Upgrade</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="center">
+      <div class="center-top">
+        <div class="center-title"><span>◎</span><span>Your work</span></div>
+        <div class="meta-right">
+          <span>Updated just now</span>
+          <span class="avatar-gray" style="width:20px;height:20px;font-size:9px">AM</span>
+          <span class="avatar-gray" style="width:20px;height:20px;font-size:9px">JD</span>
+          <span class="avatar-gray" style="width:20px;height:20px;font-size:9px">SM</span>
+          <span>Live •</span>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active">Summary</div>
+        <div class="tab">Assigned</div>
+        <div class="tab">Created</div>
+        <div class="tab">Subscribed</div>
+        <div class="tab">Activity</div>
+      </div>
+
+      <div class="sec-head"><h2>Overview</h2><span class="sec-sub">Last 7 days</span></div>
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-ico">📄</div>
+          <div>
+            <div class="kpi-label">Work items created</div>
+            <div class="kpi-val">15</div>
+            <div class="kpi-delta">+3 this week</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-ico">◎</div>
+          <div>
+            <div class="kpi-label">Work items assigned</div>
+            <div class="kpi-val">12</div>
+            <div class="kpi-delta">2 due today</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-ico">👥</div>
+          <div>
+            <div class="kpi-label">Work items subscribed</div>
+            <div class="kpi-val">20</div>
+            <div class="kpi-delta">+5 new</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-head"><h2>Workload</h2><span class="sec-sub">12 open items</span></div>
+      <div class="work-row">
+        <div class="work-card">
+          <div class="work-top"><span>◌</span><span>Backlog</span></div>
+          <div class="work-num">2</div>
+          <div class="work-bar"><i style="width:18%"></i></div>
+        </div>
+        <div class="work-card">
+          <div class="work-top"><span>◔</span><span>Not started</span></div>
+          <div class="work-num">3</div>
+          <div class="work-bar"><i style="width:26%"></i></div>
+        </div>
+        <div class="work-card">
+          <div class="work-top"><span>⚡</span><span>Working on</span></div>
+          <div class="work-num">6</div>
+          <div class="work-bar"><i style="width:52%"></i></div>
+        </div>
+        <div class="work-card">
+          <div class="work-top"><span>✓</span><span>Completed</span></div>
+          <div class="work-num">1</div>
+          <div class="work-bar"><i style="width:10%"></i></div>
+        </div>
+        <div class="work-card">
+          <div class="work-top"><span>⊘</span><span>Cancelled</span></div>
+          <div class="work-num">0</div>
+          <div class="work-bar"><i style="width:0%"></i></div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">Work items by priority</div>
+          <div class="chart-sub">Count per priority level</div>
+          <div class="bars-wrap">
+            <div class="bar-col">
+              <span class="bar-val">1</span>
+              <div class="bar-rect" style="height:20px;background:#18181b"></div>
+              <span class="bar-lbl">Urgent</span>
+            </div>
+            <div class="bar-col">
+              <span class="bar-val">2</span>
+              <div class="bar-rect" style="height:40px;background:#3f3f46"></div>
+              <span class="bar-lbl">High</span>
+            </div>
+            <div class="bar-col">
+              <span class="bar-val">7</span>
+              <div class="bar-rect" style="height:126px;background:#71717a"></div>
+              <span class="bar-lbl">Medium</span>
+            </div>
+            <div class="bar-col">
+              <span class="bar-val">2</span>
+              <div class="bar-rect" style="height:40px;background:#a1a1aa"></div>
+              <span class="bar-lbl">Low</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title">Work items by state</div>
+          <div class="chart-sub">Share of all items</div>
+          <div class="donut-wrap">
+            <div class="donut">
+              <div class="donut-hole">
+                <strong>12</strong>
+                <span>total items</span>
+              </div>
+            </div>
+            <div class="legend">
+              <div class="legend-row"><span><i class="dot-g" style="background:#d4d4d8"></i>Backlog</span><span>2 · 17%</span></div>
+              <div class="legend-row"><span><i class="dot-g" style="background:#71717a"></i>Unstarted</span><span>3 · 25%</span></div>
+              <div class="legend-row"><span><i class="dot-g" style="background:#3f3f46"></i>Started</span><span>6 · 50%</span></div>
+              <div class="legend-row"><span><i class="dot-g" style="background:#52525b"></i>Completed</span><span>1 · 8%</span></div>
+              <div class="legend-row"><span><i class="dot-g" style="background:#a1a1aa"></i>Cancelled</span><span>0 · 0%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-head"><h2>Recent activity</h2><span class="sec-sub">View all</span></div>
+      <div class="activity-list">
+        <div class="act-row">
+          <div class="act-left">
+            <span class="avatar-light">AS</span>
+            <div>
+              <div class="act-main">You added alexsmith as assignee on TSR-39 Create loading state guidelines</div>
+              <div class="act-time">5 minutes ago</div>
+            </div>
+          </div>
+          <span style="color:#71717a">◎</span>
+        </div>
+        <div class="act-row">
+          <div class="act-left">
+            <span class="avatar-light">BK</span>
+            <div>
+              <div class="act-main">Ben K. completed TSR-27 Hiring pipeline review</div>
+              <div class="act-time">1 hour ago</div>
+            </div>
+          </div>
+          <span style="color:#71717a">✓</span>
+        </div>
+        <div class="act-row">
+          <div class="act-left">
+            <span class="avatar-light">SM</span>
+            <div>
+              <div class="act-main">Sara M. moved Retention objective to At risk</div>
+              <div class="act-time">Yesterday</div>
+            </div>
+          </div>
+          <span style="color:#71717a">⚡</span>
+        </div>
+      </div>
+    </main>
+
+    <aside class="right" aria-label="User summary">
+      <div class="cover-black">
+        <div class="cover-edit">✎</div>
+      </div>
+      <div class="profile-body">
+        <div class="profile-avatar">AS</div>
+        <div class="profile-name">Alex Smith</div>
+        <div class="profile-handle">@alexsmith</div>
+        <div class="status-gray">Online</div>
+
+        <div class="meta-line"><span>Joined</span><strong>Aug 20, 2026</strong></div>
+        <div class="meta-line"><span>Timezone</span><strong>07:20 UTC</strong></div>
+        <div class="proj-row"><span>◉ Tessera Core</span><span class="count-pill">5%</span></div>
+
+        <div class="up-title">Upcoming</div>
+        <div class="up-item">
+          <div class="up-ico">◷</div>
+          <div><div class="up-name">Sprint 14 review</div><div class="up-time">Today, 3:00 PM</div></div>
+        </div>
+        <div class="up-item">
+          <div class="up-ico">▤</div>
+          <div><div class="up-name">Client CRM demo</div><div class="up-time">Thu, Nov 12 · 10:30 AM</div></div>
+        </div>
+        <div class="up-item">
+          <div class="up-ico">◎</div>
+          <div><div class="up-name">Team standup</div><div class="up-time">Daily · 9:30 AM</div></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+</body>
+</html>

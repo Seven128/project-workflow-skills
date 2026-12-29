@@ -1,0 +1,69 @@
+:root {
+  /* Neutral cold-slate ladder (unified hue, low chroma) */
+  --c-bg: #f6f7f9;
+  --c-surface: #ffffff;
+  --c-surface-glass: rgba(255, 255, 255, 0.88);
+  --c-surface-subtle: #f1f3f7;
+  --c-surface-hover: #eaedf3;
+  --c-border-hair: rgba(15, 23, 42, 0.07);
+  --c-border-ctrl: rgba(15, 23, 42, 0.12);
+  --c-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+  /* Text contrast hierarchy */
+  --c-text: #14181f;
+  --c-text-secondary: #525b6a;
+  --c-text-muted: #5a6577;
+  --c-on-dark: #ffffff;
+
+  /* Brand & primary action */
+  --c-brand: #2563eb;
+  --c-brand-text: #1d4ed8;
+  --c-brand-soft: #e2ecff;
+  --c-ink-cta: #181c24;
+
+  /* Restrained semantic & micro-anchor hues (WCAG AA >= 4.5:1 with white text where used as fill) */
+  --c-green: #15803d;
+  --c-green-text: #166534;
+  --c-green-soft: #dcfce7;
+  --c-orange: #c2410c;
+  --c-orange-text: #9a3412;
+  --c-orange-soft: #fed7aa;
+  --c-red: #dc2626;
+  --c-red-text: #b91c1c;
+  --c-red-soft: #fee2e2;
+  --c-purple: #7c3aed;
+  --c-purple-soft: #ede9fe;
+  --c-teal: #0f766e;
+  --c-teal-soft: #ccfbf1;
+  --c-amber: #b45309;
+  --c-amber-soft: #fde68a;
+
+  /* Echoed soft ambient gradients (top-right cover <-> bottom-right recap) */
+  --g-cover-soft: linear-gradient(125deg, #f9d7cf 0%, #dcd4ff 48%, #c7e6ff 100%);
+  --g-recap-soft: linear-gradient(145deg, #f7f4ff 0%, #eef4ff 55%, #fceee9 100%);
+  --g-avatar-brand: linear-gradient(145deg, #1d4ed8, #2563eb);
+  --g-progress-accent: linear-gradient(90deg, #ec4899 0%, #8b5cf6 52%, #2563eb 100%);
+
+  /* Typography scale (strictly 4 tiers, ratios >= 1.14x) */
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-hero: 28px;
+
+  /* Concentric shape scale */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-pill: 999px;
+
+  /* Uniform spacing scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-gap: 19px;
+  --sp-section: 22px;
+  --sp-rail: 24px;
+}

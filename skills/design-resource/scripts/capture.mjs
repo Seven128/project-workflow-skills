@@ -64,7 +64,7 @@ Checks:
       viewport-meta, overlap-critical, overlap-control (modal-layer aware), edge-hug, top-safe-area, rail-inset, step-failed, decision-assert.
   [C] Craft lint (fix or justify): font-sizes, type-half-step, type-hero-jump, type-weight-imbalance, card-void-stretch,
       uncaptured-scroll, cjk-measure, cjk-leading, cjk-italic, cjk-latin-font-stack, hairline-borders, nested-cards, concentric-radius,
-      corner-mismatch, axis-near-miss, icon-fill, touch-target, contrast, gray-temperature, accent-budget,
+      corner-mismatch, axis-near-miss, sibling-gap-mismatch, icon-fill, touch-target, contrast, gray-temperature, accent-budget,
       dark-pure-contrast, transition-all, text-clip, focus-outline-none, tabular-nums, off-token.
 
 Exit codes: 0 no [A] in scenes shot this run | 1 at least one [A] | 2 usage/config error | 3 browser not found / launch failure.
@@ -1671,6 +1671,123 @@ function pageAudit(opts) {
     if (gap < 1 || gap > 6 || na + nb < 3) continue;
     nearMiss++;
     add("C", "axis-near-miss", starts.get(na >= nb ? b : a).el, `text blocks start at x=${a}px (×${na}) and x=${b}px (×${nb}): ${gap}px apart reads as misalignment; snap to one axis or separate by ≥12px`);
+  }
+
+  // sibling-gap-mismatch: peer cards/items in the same row or stack with inconsistent gaps (e.g. 22px vs 17px)
+  const checkGapRun = (run, axis, parentEl) => {
+    if (run.length < 3) return false;
+    const gaps = [];
+    for (let i = 1; i < run.length; i++) {
+      const prev = run[i - 1].r;
+      const cur = run[i].r;
+      const g = axis === "x" ? cur.left - prev.right : cur.top - prev.bottom;
+      if (g < 1) return false; // touching or overlapping items handled elsewhere
+      gaps.push(round(g));
+    }
+    if (gaps.length < 2) return false;
+    // Detect unintended near-equal gap drift while allowing intentional large section breaks (>=2.2x jump)
+    let badPair = null;
+    for (let i = 1; i < gaps.length; i++) {
+      const a = gaps[i - 1];
+      const b = gaps[i];
+      const lo = Math.min(a, b);
+      const hi = Math.max(a, b);
+      const diff = hi - lo;
+      if (diff >= 3 && diff <= 24 && hi < lo * 2.2) {
+        badPair = [a, b, i];
+        break;
+      }
+    }
+    if (!badPair) return false;
+    const [a, b, idx] = badPair;
+    add(
+      "C",
+      "sibling-gap-mismatch",
+      parentEl,
+      `${run.length} peer ${axis === "x" ? "row" : "column"} items under ${cssPath(parentEl)} have uneven gaps (${gaps.join("px, ")}px; adjacent ${a}px vs ${b}px around ${cssPath(run[idx].el)}); unify sibling spacing or mark intentional breaks with data-gap-exempt`,
+    );
+    return true;
+  };
+  let siblingGapN = 0;
+  const GAP_SKIP_PARENTS = new Set(["BODY", "HTML", "TABLE", "THEAD", "TBODY", "TFOOT", "TR", "SVG"]);
+  for (const it of items) {
+    if (siblingGapN >= 4) break;
+    const pel = it.el;
+    if (GAP_SKIP_PARENTS.has(pel.tagName) || pel.hasAttribute("data-gap-exempt") || pel.closest("[data-gap-exempt]")) continue;
+    const ps = cs(pel);
+    const flexJustify = /^flex|inline-flex/.test(ps.display) ? ps.justifyContent : "";
+    const children = [];
+    for (const ch of pel.children) {
+      if (ch.hasAttribute("data-gap-exempt")) continue;
+      const cr = visRect(ch);
+      if (!cr || cr.width < 48 || cr.height < 24) continue;
+      const chs = cs(ch);
+      if (["fixed", "absolute"].includes(chs.position)) continue;
+      const boxLike = paintsShape(ch, chs) || ch.tagName === "LI" || ch.tagName === "ARTICLE" || ch.tagName === "SECTION";
+      if (!boxLike) continue;
+      children.push({ el: ch, r: cr, s: chs, tag: ch.tagName, shaped: paintsShape(ch, chs) });
+    }
+    if (children.length < 3) continue;
+    // Partition into contiguous homogeneous peer runs (same tag & surface kind)
+    const runs = [];
+    let cur = [children[0]];
+    for (let i = 1; i < children.length; i++) {
+      const prev = cur[cur.length - 1];
+      const next = children[i];
+      const sameKind = next.tag === prev.tag && next.shaped === prev.shaped;
+      if (sameKind) cur.push(next);
+      else {
+        if (cur.length >= 3) runs.push(cur);
+        cur = [next];
+      }
+    }
+    if (cur.length >= 3) runs.push(cur);
+    for (const run of runs) {
+      if (siblingGapN >= 4) break;
+      // Split into horizontal rows first
+      const rows = [];
+      for (const node of run) {
+        const matchRow = rows.find((row) => {
+          const ref = row[0].r;
+          const ovY = Math.min(ref.bottom, node.r.bottom) - Math.max(ref.top, node.r.top);
+          return ovY >= 0.5 * Math.min(ref.height, node.r.height);
+        });
+        if (matchRow) matchRow.push(node);
+        else rows.push([node]);
+      }
+      let flagged = false;
+      if (!/space-/.test(flexJustify)) {
+        for (const row of rows) {
+          if (row.length < 3) continue;
+          const sorted = [...row].sort((a, b) => a.r.left - b.r.left);
+          const hs = sorted.map((x) => x.r.height);
+          const ws = sorted.map((x) => x.r.width);
+          const minH = Math.min(...hs);
+          const maxH = Math.max(...hs);
+          const minW = Math.min(...ws);
+          const maxW = Math.max(...ws);
+          const isControlChip = ["BUTTON", "A", "INPUT"].includes(sorted[0].tag) && (minW < 100 || maxW / minW > 1.35);
+          if (isControlChip || maxH / minH > 1.35) continue;
+          if (checkGapRun(sorted, "x", pel)) {
+            siblingGapN++;
+            flagged = true;
+            break;
+          }
+        }
+      }
+      // If single vertical stack (each row has 1 item), check vertical gaps among card/list peers
+      if (!flagged && rows.length >= 3 && rows.every((r) => r.length === 1)) {
+        const stack = [...run].sort((a, b) => a.r.top - b.r.top);
+        const ws = stack.map((x) => x.r.width);
+        const lefts = stack.map((x) => x.r.left);
+        const alignedX = Math.max(...lefts) - Math.min(...lefts) <= 8;
+        const uniformW = Math.max(...ws) / Math.min(...ws) <= 1.25;
+        const isPeerStack = stack[0].shaped || pel.tagName === "UL" || pel.tagName === "OL";
+        if (alignedX && uniformW && isPeerStack && checkGapRun(stack, "y", pel)) {
+          siblingGapN++;
+        }
+      }
+    }
   }
 
   // icon fill

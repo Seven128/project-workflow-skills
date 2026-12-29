@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sibling-gap-mismatch fixture</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: var(--fs-body)/1.6 system-ui, sans-serif;
+    color: var(--c-text);
+    background: var(--c-bg);
+  }
+  main { padding: var(--gutter); max-width: 960px; margin: 0 auto; }
+  h1 { font-size: var(--fs-title); margin: 0 0 20px; line-height: 1.25; }
+  .panel {
+    background: var(--c-surface);
+    border-radius: var(--r-card);
+    padding: 16px;
+  }
+  .row { display: flex; align-items: stretch; margin-bottom: 24px; }
+  .row > .panel { flex: 0 0 220px; min-height: 84px; }
+  /* Planted horizontal drift: 22px vs 17px */
+  #row-drift > .panel:nth-child(2) { margin-left: 22px; }
+  #row-drift > .panel:nth-child(3) { margin-left: 17px; }
+  /* Clean uniform horizontal row */
+  #row-clean { gap: 19px; }
+  /* Intentional exempt row */
+  #exempt-drift > .panel:nth-child(2) { margin-left: 22px; }
+  #exempt-drift > .panel:nth-child(3) { margin-left: 17px; }
+  /* Flex space-between bar (must not false-positive) */
+  #space-between-row { display: flex; justify-content: space-between; margin-bottom: 24px; }
+  #space-between-row > .panel { min-height: 56px; }
+  #space-between-row > .panel:nth-child(1) { width: 180px; }
+  #space-between-row > .panel:nth-child(2) { width: 260px; }
+  #space-between-row > .panel:nth-child(3) { width: 140px; }
+  /* Planted vertical stack drift: 12px / 20px / 12px */
+  .stack { display: flex; flex-direction: column; width: 320px; margin-bottom: 24px; }
+  .stack > .panel { min-height: 48px; }
+  #stack-drift > .panel:nth-child(2) { margin-top: 12px; }
+  #stack-drift > .panel:nth-child(3) { margin-top: 20px; }
+  #stack-drift > .panel:nth-child(4) { margin-top: 12px; }
+  /* Clean vertical stack */
+  #stack-clean { gap: 16px; }
+  /* Intentional large section break: 8px / 8px / 32px (4x jump -> exempt by heuristic) */
+  #section-break > .panel:nth-child(2) { margin-top: 8px; }
+  #section-break > .panel:nth-child(3) { margin-top: 8px; }
+  #section-break > .panel:nth-child(4) { margin-top: 32px; }
+  .is-hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>槽距守恒回归测试</h1>
+
+  <div id="defect-group">
+    <div id="row-drift" class="row">
+      <div class="panel">指标卡甲</div>
+      <div class="panel">指标卡乙</div>
+      <div class="panel">指标卡丙</div>
+    </div>
+
+    <div id="stack-drift" class="stack">
+      <div class="panel">列表项一</div>
+      <div class="panel">列表项二</div>
+      <div class="panel">列表项三</div>
+      <div class="panel">列表项四</div>
+    </div>
+
+    <div id="exempt-drift" class="row" data-gap-exempt>
+      <div class="panel">豁免卡甲</div>
+      <div class="panel">豁免卡乙</div>
+      <div class="panel">豁免卡丙</div>
+    </div>
+
+    <div id="section-break" class="stack">
+      <div class="panel">同组上段一</div>
+      <div class="panel">同组上段二</div>
+      <div class="panel">同组上段三</div>
+      <div class="panel">跨区大留白独立段</div>
+    </div>
+  </div>
+
+  <div id="clean-group" class="is-hidden">
+    <div id="row-clean" class="row">
+      <div class="panel">守恒卡甲</div>
+      <div class="panel">守恒卡乙</div>
+      <div class="panel">守恒卡丙</div>
+    </div>
+
+    <div id="space-between-row">
+      <div class="panel">分散项一</div>
+      <div class="panel">分散项二</div>
+      <div class="panel">分散项三</div>
+    </div>
+
+    <div id="stack-clean" class="stack">
+      <div class="panel">守恒列一</div>
+      <div class="panel">守恒列二</div>
+      <div class="panel">守恒列三</div>
+      <div class="panel">守恒列四</div>
+    </div>
+  </div>
+</main>
+<script>
+  if (location.search.includes("clean")) {
+    document.getElementById("defect-group").classList.add("is-hidden");
+    document.getElementById("clean-group").classList.remove("is-hidden");
+  }
+</script>
+</body>
+</html>

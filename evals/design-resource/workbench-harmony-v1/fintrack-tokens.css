@@ -1,0 +1,43 @@
+:root {
+  /* Unified cool-neutral surface ladder */
+  --ft-bg: #f7f8fa;
+  --ft-surface: #ffffff;
+  --ft-surface-subtle: #f1f3f6;
+  --ft-surface-hover: #e8ecf2;
+  --ft-border-hair: rgba(15, 23, 42, 0.07);
+  --ft-border-ctrl: rgba(15, 23, 42, 0.12);
+  --ft-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+  /* Text contrast hierarchy */
+  --ft-text: #15181e;
+  --ft-text-secondary: #4b5563;
+  --ft-text-muted: #5b6472;
+  --ft-on-dark: #ffffff;
+
+  /* Micro-anchor semantic & entity entity hues (WCAG AA >= 4.5:1) */
+  --ft-ink-dark: #181b22;
+  --ft-orange: #c2410c;
+  --ft-orange-dot: #ea580c;
+  --ft-orange-soft: #fed7aa;
+  --ft-blue: #1d4ed8;
+  --ft-blue-soft: #dbeafe;
+  --ft-green: #15803d;
+  --ft-green-text: #166534;
+  --ft-green-soft: #dcfce7;
+  --ft-red: #b91c1c;
+  --ft-red-dot: #dc2626;
+  --ft-red-soft: #fee2e2;
+  --ft-dot-muted: #d8dee6;
+
+  /* Strictly 4 typography tiers (ratios >= 1.14x) */
+  --ft-fs-xs: 12px;
+  --ft-fs-sm: 14px;
+  --ft-fs-lg: 20px;
+  --ft-fs-hero: 34px;
+
+  /* Concentric shape scale */
+  --ft-r-sm: 6px;
+  --ft-r-md: 10px;
+  --ft-r-lg: 16px;
+  --ft-r-pill: 999px;
+}

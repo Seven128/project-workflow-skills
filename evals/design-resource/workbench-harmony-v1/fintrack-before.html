@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinTrack — Before Refactor (Planted Harmony Anti-Patterns)</title>
+<style>
+  /* Faithfully reproduces the unrefined FinTrack "Before" frame (Video 1 Frame 1):
+     1) Loose, inconsistent vertical gaps (59/53/54/44px) & wide 64px center gutter pushing bottom cards off rhythm;
+     2) Generic black-$ square logo + all-sans typography + ALL-CAPS non-collapsible section headers;
+     3) Bare-indented submenu items (Income/Expenses/Pending) with no icons or tree connectors;
+     4) Noisy gray capsule pills on plain sidebar counts (48 / 5);
+     5) Flat monochrome icons failing to distinguish abstract tools vs owned account entities;
+     6) Triple "Overview" naming repetition (sidebar + breadcrumb + Financial Overview);
+     7) Overcrowded Balance card stacking 3 sub-metrics directly under hero balance with no visual trend;
+     8) Database raw IDs (TXN-041 / TXN-048) instead of human categories + non-concentric nested card corners. */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #1f2328;
+    background: #ffffff;
+  }
+  .shell {
+    width: 1080px;
+    min-height: 820px;
+    margin: 0 auto;
+    display: flex;
+    background: #ffffff;
+  }
+  /* Left sidebar: loose uneven spacing, noisy count pills, bare-indented submenu */
+  .sidebar {
+    width: 290px;
+    background: #fafafa;
+    border-right: 1px solid #e5e7eb;
+    padding: 24px 20px 24px 36px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 42px; /* bloated gap */
+  }
+  .brand-box {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: #111317; color: #fff;
+    display: grid; place-items: center; font-weight: 700; font-size: 15px;
+  }
+  .brand-name { font-size: 16px; font-weight: 700; color: #111317; }
+  .nav-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px; border-radius: 8px;
+    color: #52525b; font-size: 14px; margin-bottom: 6px;
+  }
+  .nav-item.active {
+    background: #ededf0; color: #111317; font-weight: 600;
+    margin-left: -6px; /* slight misalignment nudge */
+  }
+  .nav-left { display: flex; align-items: center; gap: 11px; }
+  .pill-count {
+    background: #e4e4e7; color: #3f3f46;
+    border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600;
+  }
+  .sec-cap {
+    font-size: 11px; letter-spacing: 0.08em; color: #8b949e;
+    font-weight: 600; margin: 36px 0 12px 12px;
+  }
+  .sec-cap.gap-b { margin-top: 38px; }
+  .sec-cap.gap-c { margin-top: 28px; }
+  /* Bare indented sub-items with no icon or tree line */
+  .sub-bare {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px 8px 36px;
+    color: #71717a; font-size: 13px;
+  }
+  .red-dot { width: 7px; height: 7px; border-radius: 50%; background: #dc2626; display: inline-block; }
+
+  /* Right main content: bloated 64px gutter gap from sidebar content */
+  .main {
+    flex: 1;
+    padding: 26px 40px 32px 44px;
+    background: #ffffff;
+  }
+  .crumb { font-size: 14px; color: #71717a; margin-bottom: 42px; }
+  .crumb strong { color: #111317; font-weight: 600; }
+  .page-h1 { margin: 0 0 6px; font-size: 24px; font-weight: 700; color: #111317; }
+  .page-sub { margin: 0 0 34px; font-size: 14px; color: #71717a; }
+
+  /* Balance card: overcrowded with 3 bottom sub-metrics, no trend chart */
+  .balance-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 36px;
+    max-width: 460px;
+  }
+  .bal-top { display: flex; justify-content: space-between; align-items: center; color: #52525b; font-size: 13px; margin-bottom: 14px; }
+  .bal-num { font-size: 32px; font-weight: 800; color: #111317; line-height: 1.1; }
+  .bal-sub { font-size: 12px; color: #8b949e; margin-top: 4px; }
+  .bal-delta { font-size: 13px; color: #16a34a; font-weight: 600; margin: 10px 0 18px; }
+  .bal-delta span { color: #8b949e; font-weight: 400; }
+  .bal-tri { display: flex; gap: 28px; }
+  .bal-m strong { display: block; font-size: 18px; font-weight: 700; color: #111317; }
+  .bal-m.saved strong { color: #16a34a; }
+  .bal-m span { font-size: 12px; color: #8b949e; }
+
+  /* Traditional bottom-line tabs with no section anchor */
+  .tabs {
+    display: flex; gap: 28px;
+    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 24px;
+  }
+  .tab { padding: 8px 0 10px; font-size: 15px; color: #71717a; border-bottom: 2px solid transparent; }
+  .tab.active { color: #111317; font-weight: 600; border-bottom-color: #111317; }
+
+  /* Board columns: nested card with non-concentric radii + raw DB IDs (TXN-041 / TXN-048) */
+  .board { display: flex; gap: 22px; }
+  .col {
+    flex: 1;
+    background: #fafafa;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .col-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .col-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  .bill-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px; /* intentionally larger than outer 10px -> non-concentric */
+    padding: 16px;
+  }
+  .bill-card + .bill-card { margin-top: 12px; }
+  .bill-card:nth-child(4) { margin-top: 19px; } /* uneven vertical gap */
+  .bill-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .txn-id { font-size: 12px; color: #8b949e; }
+  .status-pill {
+    font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  }
+  .st-over { background: #fee2e2; color: #dc2626; }
+  .st-clear { background: #dcfce7; color: #16a34a; }
+  .bill-name { font-size: 15px; font-weight: 600; color: #111317; margin-bottom: 6px; }
+  .bill-amt { font-size: 20px; font-weight: 700; color: #111317; margin-bottom: 14px; }
+  .bill-foot {
+    display: flex; justify-content: space-between; font-size: 12px; color: #8b949e;
+    padding-top: 10px; border-top: 1px solid #f1f5f9;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" aria-label="Primary navigation">
+    <div class="brand">
+      <div class="brand-box">$</div>
+      <div class="brand-name">FinTrack</div>
+    </div>
+
+    <div class="nav-item active"><span class="nav-left"><span>⊞</span><span>Overview</span></span></div>
+    <div class="nav-item"><span class="nav-left"><span>∿</span><span>Analytics</span></span></div>
+
+    <div class="sec-cap">TRANSACTIONS</div>
+    <div class="nav-item"><span class="nav-left"><span>$</span><span>All Transactions</span></span><span class="pill-count">48</span></div>
+    <div class="sub-bare"><span>Income</span></div>
+    <div class="sub-bare"><span>Expenses</span></div>
+    <div class="sub-bare"><span>Pending</span><span class="pill-count">5</span></div>
+    <div class="nav-item"><span class="nav-left"><span>▢</span><span>Recurring Bills</span></span></div>
+
+    <div class="sec-cap gap-b">ACCOUNTS</div>
+    <div class="nav-item"><span class="nav-left"><span>▭</span><span>Cards &amp; Bank</span></span><span class="red-dot"></span></div>
+    <div class="nav-item"><span class="nav-left"><span>⌂</span><span>Savings</span></span></div>
+    <div class="nav-item"><span class="nav-left"><span>⫯</span><span>Investments</span></span></div>
+
+    <div class="sec-cap gap-c">GOALS</div>
+    <div class="nav-item"><span class="nav-left"><span>⚑</span><span>Savings Goals</span></span></div>
+    <div class="nav-item"><span class="nav-left"><span>◷</span><span>Budget Limits</span></span></div>
+  </aside>
+
+  <main class="main">
+    <div class="crumb">Finance › <strong>Overview</strong></div>
+    <h1 class="page-h1">Financial Overview</h1>
+    <p class="page-sub">April 2026 — income, expenses, savings and goals</p>
+
+    <section class="balance-card" aria-label="Balance overview">
+      <div class="bal-top"><span>$ Balance overview</span><span>⋯</span></div>
+      <div class="bal-num">$24,580</div>
+      <div class="bal-sub">Total balance</div>
+      <div class="bal-delta">⌃ +8.2% <span>vs last month</span></div>
+      <div class="bal-tri">
+        <div class="bal-m"><strong>$6,450</strong><span>Income</span></div>
+        <div class="bal-m"><strong>$3,920</strong><span>Expenses</span></div>
+        <div class="bal-m saved"><strong>$2,530</strong><span>Saved</span></div>
+      </div>
+    </section>
+
+    <div class="tabs">
+      <div class="tab">Summary</div>
+      <div class="tab active">Budget Board</div>
+      <div class="tab">Transactions</div>
+    </div>
+
+    <div class="board">
+      <section class="col">
+        <div class="col-head">
+          <div class="col-title"><span>▭</span><span>Bills &amp; Fixed</span><span class="pill-count">6</span></div>
+          <span style="color:#8b949e">⋯</span>
+        </div>
+        <article class="bill-card">
+          <div class="bill-top"><span class="txn-id">TXN-041</span><span class="status-pill st-over">Overdue</span></div>
+          <div class="bill-name">Electric Bill</div>
+          <div class="bill-amt">-$128.00</div>
+          <div class="bill-foot"><span>Due Apr 2, '26</span><span>Apr 2</span></div>
+        </article>
+        <article class="bill-card">
+          <div class="bill-top"><span class="txn-id">TXN-042</span><span class="status-pill st-clear">Cleared</span></div>
+          <div class="bill-name">Rent of April</div>
+          <div class="bill-amt">-$1,250.00</div>
+          <div class="bill-foot"><span>Due Apr 1, '26</span><span>Paid Apr 1</span></div>
+        </article>
+        <article class="bill-card">
+          <div class="bill-top"><span class="txn-id">TXN-045</span><span class="status-pill st-clear">Cleared</span></div>
+          <div class="bill-name">Fiber Internet</div>
+          <div class="bill-amt">-$68.00</div>
+          <div class="bill-foot"><span>Due Apr 5, '26</span><span>Paid Apr 5</span></div>
+        </article>
+      </section>
+
+      <section class="col">
+        <div class="col-head">
+          <div class="col-title"><span>▤</span><span>Daily Spending</span><span class="pill-count">12</span></div>
+          <span style="color:#8b949e">⋯</span>
+        </div>
+        <article class="bill-card">
+          <div class="bill-top"><span class="txn-id">TXN-048</span><span class="status-pill st-clear">Cleared</span></div>
+          <div class="bill-name">Whole Foods Market</div>
+          <div class="bill-amt">-$94.30</div>
+          <div class="bill-foot"><span>Apr 12, '26</span><span>Apr 12</span></div>
+        </article>
+        <article class="bill-card">
+          <div class="bill-top"><span class="txn-id">TXN-049</span><span class="status-pill st-clear">Cleared</span></div>
+          <div class="bill-name">Transit Pass</div>
+          <div class="bill-amt">-$42.00</div>
+          <div class="bill-foot"><span>Apr 14, '26</span><span>Apr 14</span></div>
+        </article>
+        <article class="bill-card">
+          <div class="bill-top"><span class="txn-id">TXN-052</span><span class="status-pill st-clear">Cleared</span></div>
+          <div class="bill-name">Coffee &amp; Bakery</div>
+          <div class="bill-amt">-$18.50</div>
+          <div class="bill-foot"><span>Apr 15, '26</span><span>Apr 15</span></div>
+        </article>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

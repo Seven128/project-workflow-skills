@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fintrack — After Refactor (Harmony + Product Logic Reference)</title>
+<link rel="stylesheet" href="fintrack-tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: var(--ft-fs-sm);
+    line-height: 1.45;
+    color: var(--ft-text);
+    background: var(--ft-bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, a { font-family: inherit; }
+  button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--ft-blue);
+    outline-offset: 2px;
+  }
+  .tnum { font-variant-numeric: tabular-nums lining-nums; }
+  .ico { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  .shell {
+    width: 1080px;
+    min-height: 820px;
+    margin: 0 auto;
+    display: flex;
+    background: var(--ft-surface);
+  }
+
+  /* Left sidebar: tight consistent spacing, serif brand break, tree connectors,
+     pill-free aligned counts, tool (monochrome line) vs account entity (colored badge) hierarchy */
+  .sidebar {
+    width: 268px;
+    background: var(--ft-bg);
+    border-right: 1px solid var(--ft-border-hair);
+    padding: 20px 18px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .brand-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 22px;
+  }
+  .brand-left { display: flex; align-items: center; gap: 9px; }
+  .brand-star { width: 20px; height: 20px; color: var(--ft-text); }
+  /* Single-point typographic break: refined lowercase serif wordmark */
+  .brand-word {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: var(--ft-fs-lg);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ft-text);
+  }
+  .btn-collapse {
+    width: 26px; height: 26px; border-radius: var(--ft-r-sm);
+    border: 1px solid var(--ft-border-ctrl); background: var(--ft-surface);
+    color: var(--ft-text-muted); display: grid; place-items: center; cursor: pointer;
+  }
+  .btn-collapse svg { width: 12px; height: 12px; }
+
+  .nav-list { display: flex; flex-direction: column; gap: 4px; }
+  .nav-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: var(--ft-r-md);
+    color: var(--ft-text-secondary);
+    font-size: var(--ft-fs-sm);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .nav-row.active {
+    background: var(--ft-surface-hover);
+    color: var(--ft-text);
+    font-weight: 600;
+  }
+  .nav-left { display: flex; align-items: center; gap: 10px; }
+  .nav-count { font-size: var(--ft-fs-xs); color: var(--ft-text-muted); font-weight: 500; }
+
+  /* Sentence-case collapsible section headers */
+  .group-head {
+    display: flex; align-items: center; gap: 6px;
+    margin: 20px 0 8px 10px;
+    font-size: var(--ft-fs-xs);
+    font-weight: 600;
+    color: var(--ft-text-muted);
+  }
+  /* Hairline tree connector for nested transaction views */
+  .tree {
+    margin: 2px 0 4px 17px;
+    padding-left: 14px;
+    border-left: 1px solid var(--ft-border-ctrl);
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .tree-row {
+    position: relative;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: var(--ft-r-sm);
+    color: var(--ft-text-secondary);
+    font-size: var(--ft-fs-sm);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .tree-row::before {
+    content: "";
+    position: absolute; left: -14px; top: 50%;
+    width: 11px; height: 1px;
+    background: var(--ft-border-ctrl);
+  }
+
+  /* Owned account entities: compact solid/tinted badges contrasting with monochrome tool icons */
+  .ent-badge {
+    width: 22px; height: 22px; border-radius: var(--ft-r-sm);
+    display: grid; place-items: center; flex-shrink: 0;
+    color: var(--ft-on-dark);
+  }
+  .ent-badge svg { width: 11px; height: 11px; }
+  .alert-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ft-red-dot); }
+
+  /* Right workspace: clear hairline topbar split, balanced breathing, concentric nested corners */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--ft-surface);
+  }
+  .topbar {
+    height: 54px;
+    padding: 0 32px;
+    border-bottom: 1px solid var(--ft-border-hair);
+    display: flex; align-items: center; gap: 8px;
+    font-size: var(--ft-fs-sm);
+    color: var(--ft-text-muted);
+  }
+  .topbar strong { color: var(--ft-text); font-weight: 600; }
+
+  .content { padding: 24px 32px 32px; }
+  .page-h1 { margin: 0 0 4px; font-size: var(--ft-fs-lg); font-weight: 600; color: var(--ft-text); }
+  .page-sub { margin: 0 0 20px; font-size: var(--ft-fs-sm); color: var(--ft-text-muted); }
+
+  /* Balance card: visual craft (orange wallet <-> orange sparkline dots) + full decision data preserved */
+  .balance-card {
+    background: var(--ft-surface);
+    border: 1px solid var(--ft-border-ctrl);
+    border-radius: var(--ft-r-lg);
+    padding: 20px 22px;
+    max-width: 520px;
+    margin-bottom: 24px;
+    box-shadow: var(--ft-shadow-card);
+  }
+  .bal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+  }
+  .bal-title { display: flex; align-items: center; gap: 8px; font-size: var(--ft-fs-sm); font-weight: 500; color: var(--ft-text-secondary); }
+  .wallet-ico {
+    width: 22px; height: 22px; border-radius: var(--ft-r-sm);
+    background: var(--ft-orange); color: var(--ft-on-dark);
+    display: grid; place-items: center;
+  }
+  .wallet-ico svg { width: 11px; height: 11px; }
+  .trend-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: var(--ft-r-sm);
+    background: var(--ft-green-soft); color: var(--ft-green-text);
+    font-size: var(--ft-fs-xs); font-weight: 600;
+  }
+  .bal-hero { font-size: var(--ft-fs-hero); font-weight: 600; line-height: 1.1; color: var(--ft-text); letter-spacing: -0.02em; }
+  .bal-meta-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 6px 0 16px;
+    font-size: var(--ft-fs-xs);
+    color: var(--ft-text-muted);
+  }
+  .bal-breakdown { display: flex; gap: 14px; }
+  .bal-breakdown strong { color: var(--ft-text-secondary); font-weight: 600; }
+  .bal-breakdown .saved-num { color: var(--ft-green-text); }
+
+  /* Dot-matrix weekly trend sparkline with real axis labels (orange highlight rhymes with wallet icon) */
+  .spark-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .spark-grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 6px; align-items: end; height: 42px; }
+  .dot-col { display: flex; flex-direction: column-reverse; gap: 3px; align-items: center; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ft-dot-muted); }
+  .dot.hi { background: var(--ft-orange-dot); }
+  .spark-axis { display: flex; justify-content: space-between; font-size: var(--ft-fs-xs); color: var(--ft-text-muted); }
+
+  /* Contextualized section bar + modern pill tabs */
+  .fin-bar {
+    display: flex; align-items: center; gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--ft-border-hair);
+    margin-bottom: 20px;
+  }
+  .fin-title { font-size: var(--ft-fs-sm); font-weight: 600; color: var(--ft-text); }
+  .fin-sep { width: 1px; height: 16px; background: var(--ft-border-ctrl); }
+  .seg-nav { display: flex; gap: 6px; }
+  .seg-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: var(--ft-r-md);
+    font-size: var(--ft-fs-xs); font-weight: 500;
+    color: var(--ft-text-secondary); text-decoration: none;
+  }
+  .seg-btn.active { background: var(--ft-surface-subtle); color: var(--ft-text); font-weight: 600; }
+
+  /* Concentric Kanban board: outer 16px radius, 10px padding -> inner 6px radius (16 - 10 = 6px) */
+  .board { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .col {
+    background: var(--ft-bg);
+    border-radius: var(--ft-r-lg);
+    padding: 10px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .col-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 6px 2px;
+  }
+  .col-title { display: flex; align-items: center; gap: 8px; font-size: var(--ft-fs-sm); font-weight: 600; color: var(--ft-text); }
+  .col-count { font-size: var(--ft-fs-xs); color: var(--ft-text-muted); font-weight: 500; }
+
+  .bill-card {
+    background: var(--ft-surface);
+    border-radius: var(--ft-r-sm);
+    padding: 14px;
+    box-shadow: var(--ft-shadow-card);
+  }
+  .bill-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .bill-cat {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: var(--ft-fs-xs); font-weight: 600; color: var(--ft-text-muted); letter-spacing: 0.04em;
+  }
+  .st-badge {
+    padding: 2px 8px; border-radius: var(--ft-r-sm);
+    font-size: var(--ft-fs-xs); font-weight: 600;
+  }
+  .st-paid { background: var(--ft-green-soft); color: var(--ft-green-text); }
+  .st-over { background: var(--ft-red-soft); color: var(--ft-red); }
+  .bill-name { font-size: var(--ft-fs-sm); font-weight: 500; color: var(--ft-text); margin-bottom: 4px; }
+  .bill-amt { font-size: var(--ft-fs-lg); font-weight: 600; color: var(--ft-text); margin-bottom: 12px; }
+  .bill-foot {
+    display: flex; justify-content: space-between;
+    font-size: var(--ft-fs-xs); color: var(--ft-text-muted);
+    padding-top: 10px; border-top: 1px solid var(--ft-border-hair);
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" aria-label="Primary navigation" data-bleed>
+    <div class="brand-row">
+      <div class="brand-left">
+        <svg class="brand-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>
+        <span class="brand-word">fintrack</span>
+      </div>
+      <button class="btn-collapse" type="button" aria-label="Collapse sidebar">
+        <svg class="ico" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg>
+      </button>
+    </div>
+
+    <div class="nav-list">
+      <a class="nav-row active" href="#dashboard"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Dashboard</span></span></a>
+      <a class="nav-row" href="#analytics"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l3-5"/></svg><span>Analytics</span></span></a>
+    </div>
+
+    <div class="group-head"><span>Transactions</span><span>⌄</span></div>
+    <div class="nav-list">
+      <a class="nav-row" href="#all"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8"/></svg><span>All Transactions</span></span><span class="nav-count tnum">25</span></a>
+    </div>
+    <div class="tree">
+      <a class="tree-row" href="#income"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 12 5 3 5-3"/></svg><span>Income</span></span><span class="nav-count tnum">12</span></a>
+      <a class="tree-row" href="#expenses"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 15V9M9 12l3-3 3 3"/></svg><span>Expenses</span></span><span class="nav-count tnum">8</span></a>
+      <a class="tree-row" href="#pending"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Pending</span></span><span class="nav-count tnum">5</span></a>
+    </div>
+    <div class="nav-list">
+      <a class="nav-row" href="#recurring"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg><span>Recurring Bills</span></span></a>
+    </div>
+
+    <div class="group-head"><span>Accounts</span><span>⌄</span></div>
+    <div class="nav-list">
+      <a class="nav-row" href="#cards"><span class="nav-left"><span class="ent-badge" style="background:var(--ft-ink-dark)"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></span><span>Cards &amp; Bank</span></span><span class="alert-dot" aria-label="Needs attention"></span></a>
+      <a class="nav-row" href="#savings"><span class="nav-left"><span class="ent-badge" style="background:var(--ft-blue)"><svg class="ico" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg></span><span>Savings</span></span></a>
+      <a class="nav-row" href="#invest"><span class="nav-left"><span class="ent-badge" style="background:var(--ft-orange)"><svg class="ico" viewBox="0 0 24 24"><path d="m4 16 5-5 4 4 7-7"/></svg></span><span>Investments</span></span></a>
+      <a class="nav-row" href="#goals"><span class="nav-left"><span class="ent-badge" style="background:var(--ft-green)"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3v18M6 5h11l-2 4 2 4H6"/></svg></span><span>Goals</span></span></a>
+    </div>
+
+    <div class="group-head"><span>Plans</span><span>⌄</span></div>
+    <div class="nav-list">
+      <a class="nav-row" href="#saving-goals"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg><span>Savings Goals</span></span></a>
+      <a class="nav-row" href="#limits"><span class="nav-left"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Budget Limits</span></span></a>
+    </div>
+  </aside>
+
+  <main class="main" data-bleed>
+    <header class="topbar">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+      <span>Finance</span>
+      <span>›</span>
+      <strong>Overview</strong>
+    </header>
+
+    <div class="content">
+      <h1 class="page-h1">Financial overview</h1>
+      <p class="page-sub">April 2026 income, expenses, savings and goals</p>
+
+      <section class="balance-card" aria-label="Balance overview">
+        <div class="bal-head">
+          <div class="bal-title">
+            <span class="wallet-ico"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h3"/></svg></span>
+            <span>Balance overview</span>
+          </div>
+          <span class="trend-badge tnum">↑ 8.2%</span>
+        </div>
+        <div class="bal-hero tnum">$24,580</div>
+        <div class="bal-meta-row">
+          <span>Total balance</span>
+          <div class="bal-breakdown tnum">
+            <span>Income <strong>$6,450</strong></span>
+            <span>Expenses <strong>$3,920</strong></span>
+            <span>Saved <strong class="saved-num">$2,530</strong></span>
+          </div>
+        </div>
+        <div class="spark-wrap" aria-label="Weekly net balance trend">
+          <div class="spark-grid">
+            <div class="dot-col"><i class="dot"></i><i class="dot"></i></div>
+            <div class="dot-col"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+            <div class="dot-col"><i class="dot"></i><i class="dot"></i></div>
+            <div class="dot-col"><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+            <div class="dot-col"><i class="dot"></i><i class="dot"></i></div>
+            <div class="dot-col"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+            <div class="dot-col"><i class="dot hi"></i><i class="dot hi"></i><i class="dot hi"></i><i class="dot hi"></i></div>
+            <div class="dot-col"><i class="dot hi"></i><i class="dot hi"></i><i class="dot hi"></i><i class="dot hi"></i><i class="dot hi"></i></div>
+            <div class="dot-col"><i class="dot hi"></i><i class="dot hi"></i><i class="dot hi"></i></div>
+            <div class="dot-col"><i class="dot hi"></i><i class="dot hi"></i><i class="dot hi"></i><i class="dot hi"></i></div>
+            <div class="dot-col"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+            <div class="dot-col"><i class="dot"></i><i class="dot"></i></div>
+            <div class="dot-col"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+            <div class="dot-col"><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+            <div class="dot-col"><i class="dot"></i><i class="dot"></i></div>
+            <div class="dot-col"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+          </div>
+          <div class="spark-axis tnum">
+            <span>Apr 1</span>
+            <span>Peak week · Apr 12–18</span>
+            <span>Apr 30</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="fin-bar">
+        <span class="fin-title">My Finances</span>
+        <span class="fin-sep" aria-hidden="true"></span>
+        <nav class="seg-nav" aria-label="Finance views">
+          <a class="seg-btn" href="#summary"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h9l5 5v13H6z"/></svg><span>Summary</span></a>
+          <a class="seg-btn active" href="#board"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="10" rx="1"/></svg><span>Budget Board</span></a>
+          <a class="seg-btn" href="#txns"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Transactions</span></a>
+        </nav>
+      </div>
+
+      <div class="board">
+        <section class="col" aria-label="Bills and fixed">
+          <div class="col-head">
+            <div class="col-title">
+              <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+              <span>Bills &amp; Fixed</span>
+              <span class="col-count tnum">3</span>
+            </div>
+            <span class="col-count">⋯</span>
+          </div>
+          <article class="bill-card">
+            <div class="bill-top">
+              <span class="bill-cat"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg><span>UTILITIES</span></span>
+              <span class="st-badge st-over">Overdue</span>
+            </div>
+            <div class="bill-name">Electric Bill</div>
+            <div class="bill-amt tnum">-$128.00</div>
+            <div class="bill-foot tnum"><span>Due Apr 2, 2026</span><span>Action needed</span></div>
+          </article>
+          <article class="bill-card">
+            <div class="bill-top">
+              <span class="bill-cat"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20H3z"/></svg><span>HOUSING</span></span>
+              <span class="st-badge st-paid">Paid</span>
+            </div>
+            <div class="bill-name">Rent of April</div>
+            <div class="bill-amt tnum">-$1,250.00</div>
+            <div class="bill-foot tnum"><span>Due Apr 1, 2026</span><span>Paid Apr 1</span></div>
+          </article>
+        </section>
+
+        <section class="col" aria-label="Daily spending">
+          <div class="col-head">
+            <div class="col-title">
+              <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6"/></svg>
+              <span>Daily Spending</span>
+              <span class="col-count tnum">2</span>
+            </div>
+            <span class="col-count">⋯</span>
+          </div>
+          <article class="bill-card">
+            <div class="bill-top">
+              <span class="bill-cat"><svg class="ico" viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg><span>GROCERIES</span></span>
+              <span class="st-badge st-paid">Cleared</span>
+            </div>
+            <div class="bill-name">Whole Foods Market</div>
+            <div class="bill-amt tnum">-$94.30</div>
+            <div class="bill-foot tnum"><span>Apr 12, 2026</span><span>Card ••42</span></div>
+          </article>
+          <article class="bill-card">
+            <div class="bill-top">
+              <span class="bill-cat"><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="14" rx="2"/><path d="M8 20h8"/></svg><span>TRANSIT</span></span>
+              <span class="st-badge st-paid">Cleared</span>
+            </div>
+            <div class="bill-name">Monthly Transit Pass</div>
+            <div class="bill-amt tnum">-$42.00</div>
+            <div class="bill-foot tnum"><span>Apr 14, 2026</span><span>Auto-pay</span></div>
+          </article>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

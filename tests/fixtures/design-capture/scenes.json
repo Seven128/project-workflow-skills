@@ -221,6 +221,20 @@
       "steps": [
         { "scroll": ["#drawer-body", 600] }
       ]
+    },
+    {
+      // planted sibling-gap-mismatch: #row-drift (22px vs 17px) + #stack-drift (12/20/12px); #exempt-drift & #section-break (8/8/32px) stay silent
+      "name": "sibling-gap-defects",
+      "url": "sibling-gap.html",
+      "viewport": { "width": 1280, "height": 900, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // clean sibling-gap page: uniform row (19/19), space-between row, uniform stack (16/16/16) -> 0 A and 0 sibling-gap-mismatch
+      "name": "sibling-gap-clean",
+      "url": "sibling-gap.html?clean",
+      "viewport": { "width": 1280, "height": 900, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
     }
   ]
 }

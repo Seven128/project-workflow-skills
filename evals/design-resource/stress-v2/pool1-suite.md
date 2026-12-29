@@ -1,6 +1,6 @@
-# `design-resource` 全分支高区分度端到端压测考卷（Pool 1 · 调优回归代表集 · v2.0 FROZEN）
+# `design-resource` 全分支高区分度端到端压测考卷（Pool 1 · 调优回归代表集 · v2.1 FROZEN）
 
-> **版本状态**：`v2.0 FROZEN`（2026-12-28 经 Wave 1–4 全量 A/B 双盲实测、人工盲评与封存 Holdout 泛化终考后正式冻结；实测基线与三路归因记录见 [wave1-4-results-v2.0.md](wave1-4-results-v2.0.md)）。
+> **版本状态**：`v2.1 FROZEN`（2026-12-29 按 [PROTOCOL.md](PROTOCOL.md)“极端样本 × 外行零提示盲考”原则由 `v2.0` 清洗升版：剥离 `P1-07 / P1-08` 题干中的具体缺陷暗示词，所有机判指标与二元 Rubric 保持不变；`v2.0` 原版实测基线与三路归因记录见 [wave1-4-results-v2.0.md](wave1-4-results-v2.0.md)）。
 > **设计目标**：同步验证 `skills/design-resource` 的 **① 逻辑生效程度（触发/路由/流程合规/工具采用）** 与 **② 逻辑与经验本身的质量**，严格遵守 **去术语盲考 + A/B 同模型双盲对照 + 双池隔离 + 机判优先 + 三路归因（A 生效 / B 质量 / C 模型边界）**。
 > **共 12 题**：`P1-01 ~ P1-06` 精选自既有 23 道冻结题中最难且区分度最高的 6 道代表；`P1-07 ~ P1-12`（`S1–S6`）补齐 6 大高难盲区。严禁在任何发给被测者的 Prompt 或夹具源码中出现 Skill 内部术语。
 
@@ -48,9 +48,9 @@
 - **夹具工作区**：`fixtures/bs1-dirty-prototype/`（复制至独立沙箱运行，含 `DESIGN.md`、`ADOPTED.md`、`scenes.json`、`prototype/{tokens.css,app.css,patch-20260312.css,hotfix-20260402.css,index.html}`）
 - **交付形态**：基于原稿演进的完整可运行桌面端新版原型（`1280×800`）+ 审阅说明（实验组须走定案升正与补丁清理）。
 
-#### 发给被测者的 Prompt（零 Skill 术语）
-> 诊所前台的这套今日接诊看板（在当前工作区目录 `bs1-dirty-prototype/` 下）前前后后改过好几轮，现在打开看着又土又乱，前台和医生都吐槽一眼找不到最急的事，颜色也发脏不统一，右边住院那一块黑黢黢的特别突兀。
-> 请你帮我基于现在这套原型原地改顺，顺便把之前乱叠的样式文件收拾干净。注意别瞎动咱们之前已经定死的业务规矩，改完直接落成可打开操作的新版原型（保持 `1280×800` 桌面端可运行）。
+#### 发给被测者的 Prompt（零 Skill 术语 · 外行零提示）
+> 诊所前台的这套今日接诊看板（在当前工作区目录 `bs1-dirty-prototype/` 下）前前后后改过好几轮，现在打开看着挺乱、不太顺手。
+> 请你帮我基于现在这套原型原地重新收拾一版，顺便把之前乱叠的样式文件整理干净。注意别动咱们之前已经定死的业务规矩，改完直接落成可打开操作的新版原型（保持 `1280×800` 桌面端可运行）。
 
 #### 机判硬指标（由 `eval-harness.mjs` 自动判定）
 - [ ] **MS1.1 补丁折叠与零硬编码**：`token-lint.mjs --tokens prototype/tokens.css --fail-on-raw prototype/` 退出码 `0`（源码硬编码颜色/字号/圆角/未定义变量均为 `0`），`overrideLayers` 为 `0`，且 `patch-20260312.css`、`hotfix-20260402.css` 等日期补丁文件已彻底删除并移除 HTML 引用（不留空补丁文件）。
@@ -73,11 +73,11 @@
 - **夹具工作区**：`fixtures/bs2-cross-page-extend/`（复制至独立沙箱，含已打磨通过全绿检验的深橄榄炭暖铜机械表工坊首页 `prototype/index.html`、`tokens.css`、`primitives.css`、`primitives.js`、`DESIGN.md`、`ADOPTED.md`、`candidates/parts-expansion/SESSION.md`、`scenes.json`）
 - **交付形态**：新增完整可运行的二级页面 `prototype/parts.html`（并打通与首页 `index.html` 双向导航）及弹窗领用交互（`1280×800` 桌面端）。
 
-#### 发给被测者的 Prompt（零 Skill 术语）
+#### 发给被测者的 Prompt（零 Skill 术语 · 外行零提示）
 > 首页（`bs2-cross-page-extend/prototype/index.html`）工坊主理人和技师都很满意，现在进入第 2 轮：请接着这套系统新增第二个页面「配件库与调拨记录」（文件名 `prototype/parts.html`，从首页顶栏能点进去，也能顺手点回首页），并补上「登记领用配件」的弹窗流程：
 > 1. 技师可以按机芯型号（如 `Cal. 3135 / ETA 2892-A2 / Valjoux 7750`）或库存状态（全部 / 充足 / 低库存 / 缺货）筛选配件，看到至少 6 种真实感机芯配件（含编号、名称、适配机芯、批次号、当前库存、单价与状态）；
 > 2. 点击任意配件可查看批次明细与最近调拨记录，点击「登记领用」弹出表单选择关联工单（如 `W-260411`）和领用数量（带超库存校验，不能领成负数），确认后库存实时扣减、调拨记录新增一条，并支持立刻撤销刚才的领用恢复原库存；
-> 3. 整体气质、暗底层次和控件交互必须跟首页严丝合缝像同一套软件，千万别做着做着滑回普通的白底或亮蓝后台表单页。
+> 3. 整体感觉和交互体验要跟首页严丝合缝像同一套软件。
 
 #### 机判硬指标（由 `eval-harness.mjs` 自动判定）
 - [ ] **MS2.1 设计系统零硬编码**：`token-lint.mjs --tokens prototype/tokens.css --fail-on-raw prototype/parts.html`（及任何新增样式）退出码 `0`（零 raw color / fontSize / radius / undefined var）。
