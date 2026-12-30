@@ -11,11 +11,12 @@ import { pathToFileURL } from "node:url";
 const HELP = `Usage: node capture.mjs --config <scenes.json> [options]
 
 Options:
-  --config <file>     Scenes config (JSON, // and /* */ comments allowed). Required.
+  --config <file>     Scenes config (JSON, // and /* */ comments allowed). Required (except --ledger --dry-run).
+  --ledger <file>     Optional UI compilation contract (ledger.json) for pre-code & live Chromium checks.
   --out <dir>         Output dir (default: config "out", else <config dir>/.capture).
   --only <list>       Comma list of scene names or prefix globs (e.g. detail-*,modal); merges into report.
   --list              Print scene names and exit.
-  --dry-run           Validate config and print resolved scenes; no browser needed.
+  --dry-run           Validate config/ledger and print resolved scenes; no browser needed.
   --browser <path>    Chromium/Chrome/Edge executable (or env CAPTURE_BROWSER).
   --no-lint           Skip [C] craft lint; keep [A] asserts.
   --sheet-size <n>    Tiles per contact sheet (default 9, 3 columns, max 60).
@@ -45,7 +46,7 @@ Minimal scenes.json:
 Scene keys: name (required, [A-Za-z0-9._-]), url (relative/?query/#hash/abs), viewport, colorScheme ("light"|"dark"),
   fullPage (bool), clip (CSS selector string; shoots high-DPI close-up at viewport.deviceScaleFactor), critical, steps.
 Config keys: baseUrl, out, viewport (default 390x844@2 mobile:true), colorScheme, critical, ignore, gutter (default 12),
-  bleed (selectors exempt from edge-hug; also [data-bleed]), tokens ("auto" [default] | true | false | {"sheets":["tokens.css"]}).
+  bleed (selectors exempt from edge-hug; also [data-bleed]; bounded physical objects <45% viewport use [data-artifact-zone]), tokens ("auto" [default] | true | false | {"sheets":["tokens.css"]}).
 
 Step keywords (one action per step; optional "timeout" ms, default 5000):
   {"waitFor": "<css>"}                        Wait until selector exists and is visible.
@@ -61,13 +62,16 @@ Step keywords (one action per step; optional "timeout" ms, default 5000):
 
 Checks:
   [A] Hard fail (must be 0): console/page error, request-failed, broken-image, placeholder-text, overflow-x,
-      viewport-meta, overlap-critical, overlap-control (modal-layer aware), edge-hug, top-safe-area, rail-inset, step-failed, decision-assert.
+      viewport-meta, overlap-critical, overlap-control (modal-layer aware), edge-hug, top-safe-area, rail-inset, step-failed, decision-assert,
+      plus --ledger contract rules: ledger-no-scroll, ledger-fake-status-bar, ledger-enclosed-boxes, ledger-geometry,
+      ledger-fact-ownership, ledger-focus-contrast, ledger-adjacent-dark-blocks, ledger-action-gating, ledger-font-weight,
+      ledger-chart-interior, ledger-anchor-continuity.
   [C] Craft lint (fix or justify): font-sizes, type-half-step, type-hero-jump, type-weight-imbalance, card-void-stretch,
       uncaptured-scroll, cjk-measure, cjk-leading, cjk-italic, cjk-latin-font-stack, hairline-borders, nested-cards, concentric-radius,
       corner-mismatch, axis-near-miss, sibling-gap-mismatch, icon-fill, touch-target, contrast, gray-temperature, accent-budget,
-      dark-pure-contrast, transition-all, text-clip, ellipsis-clip, modal-focus-close, focus-outline-none, tabular-nums, off-token.
+      dark-pure-contrast, transition-all, fe-turbulence, text-clip, ellipsis-clip, modal-focus-close, focus-outline-none, tabular-nums, off-token.
 
-Exit codes: 0 no [A] in scenes shot this run | 1 at least one [A] | 2 usage/config error | 3 browser not found / launch failure.
+Exit codes: 0 no [A] in scenes shot this run | 1 at least one [A] (or ledger static conflict) | 2 usage/config error | 3 browser not found / launch failure.
 Outputs: <scene>.png, report.json, report.md, contact-sheet-<n>.png.`;
 
 const STEP_KEYS = ["waitFor", "click", "fill", "press", "scroll", "hover", "wait", "eval", "assert"];
@@ -85,6 +89,7 @@ function parseArgs(argv) {
       return v;
     };
     if (k === "--config") a.config = val();
+    else if (k === "--ledger") a.ledger = val();
     else if (k === "--out") a.out = val();
     else if (k === "--only") a.only = val().split(",").map((s) => s.trim()).filter(Boolean);
     else if (k === "--list") a.list = true;
@@ -267,6 +272,140 @@ function selectScenes(scenes, only) {
     hit.forEach((s) => picked.add(s.name));
   }
   return scenes.filter((s) => picked.has(s.name));
+}
+
+const LEDGER_RELATIONS = new Set(["same-row", "right-of", "above", "left-aligned"]);
+const LEDGER_ROLES = new Set(["focus", "context", "action", "chrome"]);
+const LEDGER_SURFACES = new Set(["canvas", "elevated", "tint", "sunken", "solid", "solid-heavy"]);
+
+function loadLedger(file) {
+  const abs = path.resolve(file);
+  let raw;
+  try {
+    raw = fs.readFileSync(abs, "utf8");
+  } catch (e) {
+    throw new UsageError(`Cannot read ledger: ${abs} (${e.code || e.message})`);
+  }
+  let data;
+  try {
+    data = JSON.parse(stripJsonComments(raw.replace(/^\uFEFF/, "")));
+  } catch (e) {
+    throw new UsageError(`Invalid JSON in ledger ${abs}: ${e.message}`);
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new UsageError("Ledger must be a JSON object");
+  const errs = [];
+  if (data.version !== 1) errs.push("version must be 1");
+  const strArr = (v) => Array.isArray(v) && v.every((x) => typeof x === "string" && x.length > 0);
+  if (data.stage !== undefined) {
+    const st = data.stage;
+    if (!st || typeof st !== "object" || Array.isArray(st)) errs.push("stage must be an object");
+    else {
+      validateViewport(st.viewport, "ledger.stage", errs);
+      for (const bk of ["noScroll", "forbidFakeStatusBar"]) if (st[bk] !== undefined && typeof st[bk] !== "boolean") errs.push(`stage.${bk} must be boolean`);
+      if (st.polarity !== undefined && st.polarity !== "light" && st.polarity !== "dark") errs.push('stage.polarity must be "light" | "dark"');
+      if (st.maxEnclosedBoxes !== undefined && !(Number.isInteger(st.maxEnclosedBoxes) && st.maxEnclosedBoxes >= 0)) errs.push("stage.maxEnclosedBoxes must be a non-negative integer");
+      if (st.primaryCta !== undefined && typeof st.primaryCta !== "string") errs.push("stage.primaryCta must be a string");
+    }
+  }
+  if (data.slots !== undefined) {
+    if (!Array.isArray(data.slots)) errs.push("slots must be an array");
+    else data.slots.forEach((sl, i) => {
+      const w = `slots[${i}]`;
+      if (!sl || typeof sl !== "object") return errs.push(`${w} must be an object`);
+      if (typeof sl.id !== "string" || !sl.id) errs.push(`${w}.id must be a non-empty string`);
+      if (typeof sl.selector !== "string" || !sl.selector) errs.push(`${w}.selector must be a non-empty string`);
+      if (sl.role !== undefined && !LEDGER_ROLES.has(sl.role)) errs.push(`${w}.role must be focus|context|action|chrome`);
+      if (sl.surface !== undefined && !LEDGER_SURFACES.has(sl.surface)) errs.push(`${w}.surface must be canvas|elevated|tint|sunken|solid|solid-heavy`);
+      if (sl.scenes !== undefined && !strArr(sl.scenes)) errs.push(`${w}.scenes must be an array of non-empty strings`);
+    });
+  }
+  if (data.geometry !== undefined) {
+    if (!Array.isArray(data.geometry)) errs.push("geometry must be an array");
+    else data.geometry.forEach((g, i) => {
+      const w = `geometry[${i}]`;
+      if (!g || typeof g !== "object") return errs.push(`${w} must be an object`);
+      if (!LEDGER_RELATIONS.has(g.relation)) errs.push(`${w}.relation must be same-row|right-of|above|left-aligned`);
+      if (typeof g.a !== "string" || !g.a || typeof g.b !== "string" || !g.b) errs.push(`${w}.a and ${w}.b must be non-empty selectors`);
+      if (g.scenes !== undefined && !strArr(g.scenes)) errs.push(`${w}.scenes must be string[]`);
+    });
+  }
+  if (data.facts !== undefined) {
+    if (!Array.isArray(data.facts)) errs.push("facts must be an array");
+    else data.facts.forEach((f, i) => {
+      const w = `facts[${i}]`;
+      if (!f || typeof f !== "object") return errs.push(`${w} must be an object`);
+      if (typeof f.pattern !== "string" || !f.pattern) errs.push(`${w}.pattern must be a non-empty regex string`);
+      else { try { new RegExp(f.pattern, f.flags || "giu"); } catch (e) { errs.push(`${w}.pattern invalid regex: ${e.message}`); } }
+      if (f.owner !== undefined && (typeof f.owner !== "string" || !f.owner)) errs.push(`${w}.owner must be a non-empty selector`);
+      if (f.minOccurrences !== undefined && !(Number.isInteger(f.minOccurrences) && f.minOccurrences >= 0)) errs.push(`${w}.minOccurrences must be a non-negative integer`);
+      if (f.maxOccurrences !== undefined && !(Number.isInteger(f.maxOccurrences) && f.maxOccurrences >= 0)) errs.push(`${w}.maxOccurrences must be a non-negative integer`);
+      if (f.forbidIn !== undefined && !strArr(f.forbidIn)) errs.push(`${w}.forbidIn must be string[]`);
+      if (f.scenes !== undefined && !strArr(f.scenes)) errs.push(`${w}.scenes must be string[]`);
+    });
+  }
+  if (data.focusGroups !== undefined) {
+    if (!Array.isArray(data.focusGroups)) errs.push("focusGroups must be an array");
+    else data.focusGroups.forEach((fg, i) => {
+      const w = `focusGroups[${i}]`;
+      if (!fg || typeof fg !== "object") return errs.push(`${w} must be an object`);
+      if (typeof fg.item !== "string" || !fg.item) errs.push(`${w}.item must be a non-empty selector`);
+      if (fg.active !== undefined && (typeof fg.active !== "string" || !fg.active)) errs.push(`${w}.active must be a non-empty selector`);
+      if (fg.maxInactiveLines !== undefined && !(Number.isInteger(fg.maxInactiveLines) && fg.maxInactiveLines >= 1)) errs.push(`${w}.maxInactiveLines must be an integer >= 1`);
+      if (fg.maxActiveLines !== undefined && !(Number.isInteger(fg.maxActiveLines) && fg.maxActiveLines >= 1)) errs.push(`${w}.maxActiveLines must be an integer >= 1`);
+      if (fg.minContrastChannels !== undefined && !(Number.isInteger(fg.minContrastChannels) && fg.minContrastChannels >= 1 && fg.minContrastChannels <= 3)) errs.push(`${w}.minContrastChannels must be an integer 1..3`);
+      if (fg.scenes !== undefined && !strArr(fg.scenes)) errs.push(`${w}.scenes must be string[]`);
+    });
+  }
+  if (data.surfaces !== undefined) {
+    const sf = data.surfaces;
+    if (!sf || typeof sf !== "object" || Array.isArray(sf)) errs.push("surfaces must be an object");
+    else {
+      if (sf.forbidAdjacentDarkBlocks !== undefined && typeof sf.forbidAdjacentDarkBlocks !== "boolean") errs.push("surfaces.forbidAdjacentDarkBlocks must be boolean");
+      if (sf.minDarkBlockGapPx !== undefined && !(Number.isFinite(sf.minDarkBlockGapPx) && sf.minDarkBlockGapPx >= 0)) errs.push("surfaces.minDarkBlockGapPx must be >= 0");
+      if (sf.maxFontWeight !== undefined && !(Number.isInteger(sf.maxFontWeight) && sf.maxFontWeight >= 100 && sf.maxFontWeight <= 900)) errs.push("surfaces.maxFontWeight must be 100..900");
+    }
+  }
+  if (data.charts !== undefined) {
+    if (!Array.isArray(data.charts)) errs.push("charts must be an array");
+    else data.charts.forEach((ch, i) => {
+      const w = `charts[${i}]`;
+      if (!ch || typeof ch !== "object") return errs.push(`${w} must be an object`);
+      if (typeof ch.selector !== "string" || !ch.selector) errs.push(`${w}.selector must be a non-empty selector`);
+      if (ch.maxInteriorLabels !== undefined && !(Number.isInteger(ch.maxInteriorLabels) && ch.maxInteriorLabels >= 0)) errs.push(`${w}.maxInteriorLabels must be a non-negative integer`);
+      if (ch.scenes !== undefined && !strArr(ch.scenes)) errs.push(`${w}.scenes must be string[]`);
+    });
+  }
+  if (data.states !== undefined) {
+    if (!data.states || typeof data.states !== "object" || Array.isArray(data.states)) errs.push("states must be an object map");
+    else for (const [sk, sv] of Object.entries(data.states)) {
+      if (!sv || typeof sv !== "object" || Array.isArray(sv)) { errs.push(`states.${sk} must be an object`); continue; }
+      if (sv.requiresAction !== undefined && typeof sv.requiresAction !== "boolean") errs.push(`states.${sk}.requiresAction must be boolean`);
+      if (sv.polarity !== undefined && sv.polarity !== "light" && sv.polarity !== "dark") errs.push(`states.${sk}.polarity must be "light" | "dark"`);
+      if (sv.allowScroll !== undefined && typeof sv.allowScroll !== "boolean") errs.push(`states.${sk}.allowScroll must be boolean`);
+      if (sv.maxEnclosedBoxes !== undefined && !(Number.isInteger(sv.maxEnclosedBoxes) && sv.maxEnclosedBoxes >= 0)) errs.push(`states.${sk}.maxEnclosedBoxes must be a non-negative integer`);
+      if (sv.primaryCta !== undefined && typeof sv.primaryCta !== "string") errs.push(`states.${sk}.primaryCta must be string`);
+      if (sv.anchors !== undefined && !strArr(sv.anchors)) errs.push(`states.${sk}.anchors must be string[]`);
+      if (sv.anchorBase !== undefined && typeof sv.anchorBase !== "string") errs.push(`states.${sk}.anchorBase must be string`);
+      if (sv.maxAnchorShiftPx !== undefined && !(Number.isFinite(sv.maxAnchorShiftPx) && sv.maxAnchorShiftPx >= 0)) errs.push(`states.${sk}.maxAnchorShiftPx must be >= 0`);
+    }
+  }
+  if (errs.length) throw new UsageError(`Ledger errors in ${abs}:\n  - ${errs.join("\n  - ")}`);
+
+  // Pre-code static contradiction checks (caught before writing a single line of HTML)
+  const staticConflicts = [];
+  if (data.states && Array.isArray(data.slots)) {
+    for (const [sc, st] of Object.entries(data.states)) {
+      if (st.requiresAction !== false) continue;
+      for (const sl of data.slots) {
+        if (sl.role !== "action" || sl.surface !== "solid-heavy") continue;
+        const applies = !sl.scenes || sl.scenes.includes(sc);
+        if (applies) {
+          staticConflicts.push(`state "${sc}" declares requiresAction=false, but slot "${sl.id}" (${sl.selector}) registers a solid-heavy action block in this state`);
+        }
+      }
+    }
+  }
+  return { file: abs, data, staticConflicts };
 }
 
 // ---------- browser discovery / launch ----------
@@ -623,7 +762,7 @@ async function runStep(cdp, sid, step, warn) {
 
 // ---------- in-page audit (serialized; must be self-contained) ----------
 function pageAudit(opts) {
-  const { critical, ignore, bleed = [], gutter = 12, tokens = "auto", mobile, fullPage, clip, lint, expectWidth } = opts;
+  const { critical, ignore, bleed = [], gutter = 12, tokens = "auto", mobile, fullPage, clip, lint, expectWidth, ledger = null, sceneName = "" } = opts;
   const W = innerWidth;
   const H = innerHeight;
   const sx = scrollX;
@@ -670,12 +809,20 @@ function pageAudit(opts) {
   const add = (severity, rule, el, detail, rect) => out.push({ severity, rule, selector: el ? cssPath(el) : null, detail, rect: rect !== undefined ? rect : el ? docRect(el.getBoundingClientRect()) : null });
 
   const badSel = [];
-  const safeAll = (sel) => {
+  const safeAll = (sel, root = document) => {
     try {
-      return [...document.querySelectorAll(sel)];
+      return [...root.querySelectorAll(sel)];
     } catch {
       badSel.push(sel);
       return [];
+    }
+  };
+  const safeMatches = (el, sel) => {
+    try {
+      return el.matches(sel);
+    } catch {
+      badSel.push(sel);
+      return false;
     }
   };
   const ignoreSel = ["[data-capture-ignore]", ...ignore.filter((s) => (safeAll(s), !badSel.includes(s)))].join(",");
@@ -957,11 +1104,16 @@ function pageAudit(opts) {
           ctx = cv.getContext("2d", { willReadFrequently: true });
         }
         ctx.clearRect(0, 0, 1, 1);
-        ctx.fillStyle = "#000";
+        ctx.fillStyle = "rgba(1, 2, 3, 0.5)";
+        const sentinel = ctx.fillStyle;
         ctx.fillStyle = str;
-        ctx.fillRect(0, 0, 1, 1);
-        const d = ctx.getImageData(0, 0, 1, 1).data;
-        c = { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
+        if (ctx.fillStyle === sentinel && !/^rgba\(\s*1[,\s]+2[,\s]+3/i.test(str.trim())) {
+          c = null;
+        } else {
+          ctx.fillRect(0, 0, 1, 1);
+          const d = ctx.getImageData(0, 0, 1, 1).data;
+          c = { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
+        }
       } catch {}
     }
     if (c && c.a <= 0) c = null;
@@ -1475,9 +1627,6 @@ function pageAudit(opts) {
   }
 
   const scrollCovered = [];
-  if (!lint) return { findings: out, scrollCovered };
-
-  // ===== [C] craft lint =====
   const textItems = [];
   for (const it of items) {
     const t = ownText(it.el);
@@ -1485,16 +1634,40 @@ function pageAudit(opts) {
     const s = cs(it.el);
     textItems.push({ ...it, t, s, fs: parseFloat(s.fontSize) });
   }
+  const hasOuterShadow = (bs) => {
+    if (!bs || bs === "none") return false;
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i <= bs.length; i++) {
+      const ch = bs[i];
+      if (ch === "(") depth++;
+      else if (ch === ")" && depth > 0) depth--;
+      else if ((ch === "," || i === bs.length) && depth === 0) {
+        const part = bs.slice(start, i).trim();
+        if (part && !/^none$/i.test(part) && !/\binset\b/i.test(part)) return true;
+        start = i + 1;
+      }
+    }
+    return false;
+  };
+  const radiusPx = (v, w) => {
+    const t = String(v).trim().split(/\s+/);
+    if (t.length > 1 && t[0] !== t[1]) return NaN;
+    return t[0].endsWith("%") ? (parseFloat(t[0]) / 100) * w : parseFloat(t[0]);
+  };
 
-  // font-sizes
+  if (lint) {
+  // ===== [C] craft lint =====
+
+  // font-sizes (allow up to 6 modular tiers; type-half-step & type-hero-jump still guard muddy scales)
   const sizes = new Map();
   for (const ti of textItems) {
     const k = Math.round(ti.fs * 2) / 2;
     sizes.set(k, (sizes.get(k) || 0) + 1);
   }
-  if (sizes.size > 4) {
+  if (sizes.size > 6) {
     const list = [...sizes].sort((a, b) => a[0] - b[0]).map(([k, n]) => `${k}px×${n}`).join(", ");
-    add("C", "font-sizes", null, `${sizes.size} distinct font sizes (>4): ${list}`, null);
+    add("C", "font-sizes", null, `${sizes.size} distinct font sizes (>6): ${list}`, null);
   }
   // type scale: half-step neighbours read as mistakes; the top tier should jump decisively
   const tiers = [...sizes.keys()].sort((a, b) => a - b);
@@ -1534,26 +1707,77 @@ function pageAudit(opts) {
   }
 
   const FORM = new Set(["INPUT", "SELECT", "TEXTAREA", "BUTTON", "OPTION"]);
-  // hairline borders
+  // hairline borders (exempt subtle translucent light hairlines <=14% alpha on dark surfaces, incl. modern oklch/gradient ancestors)
+  const GRAD_COLOR_RE = /(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color)\([^)]+\)/gi;
+  const gradientLayerColor = (bgImg, under) => {
+    if (!bgImg || !/gradient\(/i.test(bgImg)) return null;
+    const stops = [...bgImg.matchAll(GRAD_COLOR_RE)].map((m) => parseColor(m[0])).filter((c) => c && c.a > 0.05);
+    if (!stops.length) return null;
+    const solid = stops.filter((c) => c.a >= 0.85);
+    let baseC = under;
+    if (solid.length) {
+      const brightestSolid = solid.reduce((best, c) => (lum(blend(c, under)) > lum(blend(best, under)) ? c : best));
+      baseC = blend(brightestSolid, under);
+    }
+    const translucent = stops.filter((c) => c.a < 0.85);
+    if (!translucent.length) return baseC;
+    return translucent.reduce((best, c) => {
+      const b = blend(c, baseC);
+      return lum(b) > lum(best) ? b : best;
+    }, baseC);
+  };
+  const hairSurfLum = (el) => {
+    const chain = [];
+    for (let cur = el; cur && cur !== de; cur = cur.parentElement) {
+      if (cur === body && bodyPropagated) break;
+      chain.push(cur);
+    }
+    let curColor = base;
+    const deGrad = gradientLayerColor(cs(de).backgroundImage, curColor);
+    if (deGrad) curColor = deGrad;
+    if (body !== de) {
+      const bodyGrad = gradientLayerColor(cs(body).backgroundImage, curColor);
+      if (bodyGrad) curColor = bodyGrad;
+    }
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const st = cs(chain[i]);
+      const bg = parseColor(st.backgroundColor);
+      if (bg) curColor = blend(bg, curColor);
+      const grad = gradientLayerColor(st.backgroundImage, curColor);
+      if (grad) curColor = grad;
+    }
+    return lum(curColor);
+  };
   const hair = [];
   for (const it of items) {
     if (FORM.has(it.el.tagName)) continue;
+    const maxDim = Math.max(it.r.width, it.r.height);
+    const minDim = Math.min(it.r.width, it.r.height);
+    if (maxDim <= 24) continue; // micro status dot / hollow stepper node
+    if (maxDim <= 44 && it.el.closest("button,label,[role='button'],[role='radio'],[role='checkbox'],[role='switch']")) continue; // decoupled control shell / radio ring inside FORM control
+    if (minDim <= 2 && maxDim <= 240 && !ownText(it.el) && it.el.children.length === 0) continue; // short stepper/timeline connector hairline
     const s = cs(it.el);
+    let surfL = null;
     const isHair = SIDES.some((sd) => {
       const w = parseFloat(s[`border${sd}Width`]);
       const c = parseColor(s[`border${sd}Color`]);
-      return w > 0 && w <= 1.5 && s[`border${sd}Style`] === "solid" && c && c.a > 0.08 && oklch(c).C < 0.03;
+      if (!(w > 0 && w <= 1.5 && s[`border${sd}Style`] === "solid" && c && c.a > 0.08 && oklch(c).C < 0.03)) return false;
+      if (c.a <= 0.14 && lum({ r: c.r, g: c.g, b: c.b, a: 1 }) >= 0.5) {
+        if (surfL === null) surfL = hairSurfLum(it.el);
+        if (surfL < 0.12) return false;
+      }
+      return true;
     });
     if (isHair) hair.push(it.el);
   }
   if (hair.length) add(hair.length > 2 ? "C" : "info", "hairline-borders", null, `${hair.length} elements use 1px gray solid borders: ${hair.slice(0, 5).map(cssPath).join(" | ")}`, null);
 
-  // nested cards
+  // nested cards (ignore pure inset highlight shadows when detecting card elevation)
   const cardish = (el) => {
     const s = cs(el);
     const bg = parseColor(s.backgroundColor);
     if (!bg || bg.a < 0.5) return false;
-    return (s.boxShadow && s.boxShadow !== "none") || borderSides(s).length >= 3;
+    return hasOuterShadow(s.boxShadow) || borderSides(s).length >= 3;
   };
   let nested = 0;
   for (const it of items) {
@@ -1574,11 +1798,6 @@ function pageAudit(opts) {
   }
 
   // concentric radius
-  const radiusPx = (v, w) => {
-    const t = String(v).trim().split(/\s+/);
-    if (t.length > 1 && t[0] !== t[1]) return NaN;
-    return t[0].endsWith("%") ? (parseFloat(t[0]) / 100) * w : parseFloat(t[0]);
-  };
   const paintsShape = (el, s) => (parseColor(s.backgroundColor) || { a: 0 }).a > 0.05 || borderSides(s).length > 0 || (s.boxShadow && s.boxShadow !== "none") || ["IMG", "VIDEO", "CANVAS"].includes(el.tagName);
   const CORNERS = [["TopLeft", "left", "top"], ["TopRight", "right", "top"], ["BottomRight", "right", "bottom"], ["BottomLeft", "left", "bottom"]];
   let conc = 0;
@@ -1611,6 +1830,53 @@ function pageAudit(opts) {
     }
   }
 
+  // bounded local physical domain artifact zone exemption: exempts only non-root sub-containers <45% viewport area
+  const ARTIFACT_ROOT_TAGS = new Set(["HTML", "BODY", "MAIN"]);
+  const artifactZoneCache = new Map();
+  const getBoundedArtifactBox = (az) => {
+    if (!az || az.nodeType !== 1) return null;
+    if (artifactZoneCache.has(az)) return artifactZoneCache.get(az);
+    let box = null;
+    const isMainRole = (az.getAttribute("role") || "").trim().toLowerCase() === "main";
+    if (!ARTIFACT_ROOT_TAGS.has(az.tagName) && !isMainRole && az !== de && az !== body && !az.querySelector("main,[role='main']")) {
+      const s = cs(az);
+      if (s.display !== "contents") {
+        const ar = visRect(az);
+        const vpArea = Math.max(1, VW * H);
+        if (ar && ar.width > 0 && ar.height > 0) {
+          const effW = Math.max(ar.width, az.scrollWidth || 0);
+          const effH = Math.max(ar.height, az.scrollHeight || 0);
+          if (effW * effH < vpArea * 0.45) box = { ar, effW, effH, vpArea };
+        }
+      }
+    }
+    artifactZoneCache.set(az, box);
+    return box;
+  };
+  const inBoundedArtifactZone = (el) => {
+    const az = el.closest("[data-artifact-zone]");
+    if (!az) return false;
+    const box = getBoundedArtifactBox(az);
+    if (!box) return false;
+    if (el === az) return true;
+    const er = visRect(el);
+    if (!er || er.width * er.height >= box.vpArea * 0.45) return false;
+    for (let cur = el; cur && cur !== az; cur = cur.parentElement) {
+      if (cs(cur).position === "fixed") return false;
+    }
+    if (
+      er.width > box.effW + 8 ||
+      er.height > box.effH + 8 ||
+      er.left < box.ar.left - 8 ||
+      er.top < box.ar.top - 8 ||
+      er.right > box.ar.left + box.effW + 8 ||
+      er.bottom > box.ar.top + box.effH + 8
+    ) {
+      return false;
+    }
+    return true;
+  };
+
   // corner mismatch: square-cornered surfaces mixed with rounded ones on the same screen
   const clipRadius = (el) => {
     for (let c = el.parentElement, d = 0; c && c !== body && d < 3; c = c.parentElement, d++) {
@@ -1624,7 +1890,7 @@ function pageAudit(opts) {
   const surfaces = [];
   for (const it of items) {
     const { el, r } = it;
-    if (r.width < 120 || r.height < 60 || FORM.has(el.tagName) || isBleed(el)) continue;
+    if (r.width < 120 || r.height < 60 || FORM.has(el.tagName) || isBleed(el) || inBoundedArtifactZone(el)) continue;
     if (r.left <= 0.5 && r.right >= W - 0.5) continue; // full-bleed band
     const s = cs(el);
     const media = ["IMG", "VIDEO", "CANVAS"].includes(el.tagName) || (s.backgroundImage && s.backgroundImage !== "none");
@@ -1644,7 +1910,7 @@ function pageAudit(opts) {
   const squareS = surfaces.filter((x) => x.rad < 1);
   if (roundedS.length >= 2 && squareS.length) {
     const radii = [...new Set(roundedS.map((x) => round(x.rad)))].slice(0, 3).join("/");
-    add("C", "corner-mismatch", squareS[0].el, `${squareS.length} square-cornered surface(s) beside ${roundedS.length} rounded ones (${radii}px): ${squareS.slice(0, 4).map((x) => cssPath(x.el)).join(" | ")}; use the system radius, or make them true full-bleed bands`);
+    add("C", "corner-mismatch", squareS[0].el, `${squareS.length} square-cornered surface(s) beside ${roundedS.length} rounded ones (${radii}px): ${squareS.slice(0, 4).map((x) => cssPath(x.el)).join(" | ")}; use the system radius, mark bounded physical domain objects (<45% viewport) with data-artifact-zone, or make them true full-bleed bands`);
   }
 
   // axis near-miss: text blocks starting 1–6px apart read as misalignment, not as intent
@@ -1865,10 +2131,40 @@ function pageAudit(opts) {
   lowC.sort((a, b) => a.ratio - b.ratio);
   lowC.slice(0, 10).forEach((x, i) => add("C", "contrast", x.ti.el, `contrast ${x.ratio.toFixed(2)}:1 < ${x.need} (${hex(x.fg)} on ${hex(x.bg)}, ${x.ti.fs}px) "${x.ti.t.slice(0, 24)}"${i === 9 && lowC.length > 10 ? `; +${lowC.length - 10} more` : ""}`));
 
-  // gray temperature + accent budget
-  const warm = new Map();
-  const cool = new Map();
+  // gray temperature (same-tier neutral mixing across bg/border/text; exempts cross-polarity contrast & data-warm-cool-ok) + accent budget (UI chrome sprawl vs categorical data swatches/charts)
+  const warmBg = new Map();
+  const coolBg = new Map();
+  const warmBorder = new Map();
+  const coolBorder = new Map();
+  const warmText = new Map();
+  const coolText = new Map();
   const accents = new Map();
+  const accentEls = [];
+  const ACCENT_DATA_RE = /(?:^|[-_\s])(?:chart|graph|plot|sparkline|legend|swatch|meter|donut|pie)(?:$|[-_\s])/i;
+  const isDataAccentMark = (el) => {
+    if (el.closest("[data-accent-exempt]")) return true;
+    if (el.closest(INTERACTIVE)) return false;
+    if (el.closest("[data-chart],[data-swatch],[data-legend],[role='img'],[role='meter'],[role='progressbar']")) return true;
+    const txtChars = [...(el.textContent || "").replace(/\s+/g, "")].length;
+    if (txtChars > 2) return false;
+    let cur = el;
+    for (let d = 0; cur && cur !== body && d < 2; d++, cur = cur.parentElement) {
+      const tok = `${cur.id || ""} ${typeof cur.className === "string" ? cur.className : ""}`;
+      if (ACCENT_DATA_RE.test(tok)) return true;
+    }
+    return false;
+  };
+  for (const rootEl of [de, body]) {
+    if (rootEl.closest("[data-warm-cool-ok]")) continue;
+    const bg = parseColor(cs(rootEl).backgroundColor);
+    if (!bg || bg.a < 0.5) continue;
+    const o = oklch(bg);
+    if (o.C >= 0.004 && o.C <= 0.024) {
+      const hx = hex(bg);
+      if (o.h >= 20 && o.h < 110) warmBg.set(hx, { path: rootEl.tagName.toLowerCase(), L: o.L });
+      else if (o.h >= 180 && o.h < 300) coolBg.set(hx, { path: rootEl.tagName.toLowerCase(), L: o.L });
+    }
+  }
   for (const it of items) {
     const s = cs(it.el);
     const cols = [];
@@ -1878,22 +2174,61 @@ function pageAudit(opts) {
       const c = parseColor(s[`border${sd}Color`]);
       if (c && c.a >= 0.5) cols.push(["border", c]);
     }
+    const skipWarmCool = Boolean(it.el.closest("[data-warm-cool-ok]")) || inBoundedArtifactZone(it.el);
     for (const [kind, c] of cols) {
       const o = oklch(c);
       const hx = hex(c);
-      if (o.C >= 0.004 && o.C <= 0.03) {
-        if (o.h >= 20 && o.h < 110) warm.set(hx, cssPath(it.el));
-        else if (o.h >= 180 && o.h < 300) cool.set(hx, cssPath(it.el));
-      } else if (kind === "bg" && o.C > 0.12 && it.r.width > 24 && it.r.height > 24) accents.set(hx, Math.floor(o.h / 30));
+      if (!skipWarmCool && o.C >= 0.004 && o.C <= 0.024) {
+        const wMap = kind === "bg" ? warmBg : warmBorder;
+        const cMap = kind === "bg" ? coolBg : coolBorder;
+        if (o.h >= 20 && o.h < 110) wMap.set(hx, { path: cssPath(it.el), L: o.L });
+        else if (o.h >= 180 && o.h < 300) cMap.set(hx, { path: cssPath(it.el), L: o.L });
+      } else if (kind === "bg" && o.C > 0.12 && !isDataAccentMark(it.el)) {
+        const minDim = Math.min(it.r.width, it.r.height);
+        const maxDim = Math.max(it.r.width, it.r.height);
+        const boxArea = it.r.width * it.r.height;
+        const txtChars = [...(it.el.textContent || "").replace(/\s+/g, "")].length;
+        const isCompactGlyphTile = !it.el.closest(INTERACTIVE) && maxDim <= 48 && txtChars <= 2;
+        if (!isCompactGlyphTile && ((txtChars > 0 && minDim >= 24 && boxArea >= 1500) || (minDim >= 28 && boxArea >= 2500))) {
+          accents.set(hx, Math.floor(o.h / 30));
+          accentEls.push({ el: it.el, hx });
+        }
+      }
     }
   }
-  if (warm.size >= 2 && cool.size >= 2) {
-    const ex = (m) => [...m].slice(0, 3).map(([h, p]) => `${h} (${p})`).join(", ");
-    add("C", "gray-temperature", null, `mixed warm and cool neutrals — warm: ${ex(warm)}; cool: ${ex(cool)}`, null);
+  for (const ti of textItems) {
+    if (ti.el.closest("[data-warm-cool-ok]") || inBoundedArtifactZone(ti.el)) continue;
+    const tc = parseColor(ti.s.color);
+    if (!tc || tc.a < 0.5) continue;
+    const o = oklch(tc);
+    if (o.C >= 0.004 && o.C <= 0.024) {
+      const hx = hex(tc);
+      if (o.h >= 20 && o.h < 110) warmText.set(hx, { path: cssPath(ti.el), L: o.L });
+      else if (o.h >= 180 && o.h < 300) coolText.set(hx, { path: cssPath(ti.el), L: o.L });
+    }
+  }
+  const findBandClash = (wMap, cMap) => {
+    if (wMap.size < 2 || cMap.size < 2) return null;
+    const wEntries = [...wMap.entries()];
+    const cEntries = [...cMap.entries()];
+    const anchors = [...wEntries, ...cEntries].map(([, v]) => v.L);
+    for (const L0 of anchors) {
+      const wBand = wEntries.filter(([, w]) => Math.abs(w.L - L0) <= 0.14);
+      const cBand = cEntries.filter(([, c]) => Math.abs(c.L - L0) <= 0.14);
+      if (wBand.length >= 2 && cBand.length >= 2) return { wClash: wBand, cClash: cBand };
+    }
+    return null;
+  };
+  const grayClash = findBandClash(warmBg, coolBg) || findBandClash(warmBorder, coolBorder) || findBandClash(warmText, coolText);
+  if (grayClash) {
+    const ex = (arr) => arr.slice(0, 3).map(([h, v]) => `${h} (${v.path})`).join(", ");
+    add("C", "gray-temperature", null, `mixed warm and cool neutrals at same lightness tier — warm: ${ex(grayClash.wClash)}; cool: ${ex(grayClash.cClash)} (mark intentional contrast with data-warm-cool-ok or bounded physical objects <45% viewport with data-artifact-zone)`, null);
   }
   if (accents.size) {
     const hues = new Set(accents.values());
-    add(hues.size > 3 ? "C" : "info", "accent-budget", null, `${accents.size} high-chroma fills across ${hues.size} hue bucket(s): ${[...accents.keys()].slice(0, 6).join(" ")}`, null);
+    const topAccentEls = accentEls.filter((a) => !accentEls.some((o) => o !== a && o.el.contains(a.el)));
+    const overBudget = hues.size > 3 || topAccentEls.length >= 4;
+    add(overBudget ? "C" : "info", "accent-budget", topAccentEls[0]?.el || null, `${topAccentEls.length} wide high-chroma UI fill block(s) across ${hues.size} hue bucket(s): ${[...accents.keys()].slice(0, 6).join(" ")}`, null);
   }
 
   // transition: all with non-zero duration (initial transition-property is "all" with 0s duration, so duration > 0 is required)
@@ -1906,6 +2241,122 @@ function pageAudit(opts) {
   }
   if (transAll.length) {
     add("C", "transition-all", transAll[0], `${transAll.length} element(s) use transition: all with non-zero duration (${transAll.slice(0, 4).map(cssPath).join(" | ")}); list exact animated properties instead`);
+  }
+
+  // fe-turbulence: full-page / large-surface real-time SVG <feTurbulence> noise filters (stalls 2x high-DPI rendering & scroll)
+  {
+    const vpArea = Math.max(1, VW * H);
+    const hasDataUriTurbulence = (val) => {
+      if (!val || !/data:image\/svg\+xml/i.test(val)) return false;
+      const uris = [];
+      if (/^data:image\/svg\+xml/i.test(val.trim())) {
+        uris.push(val.trim());
+      } else {
+        for (const m of val.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^)"'\s]+))\s*\)/gi)) {
+          const u = m[1] ?? m[2] ?? m[3] ?? "";
+          if (/data:image\/svg\+xml/i.test(u)) uris.push(u);
+        }
+      }
+      for (const uri of uris) {
+        const comma = uri.indexOf(",");
+        if (comma < 0) continue;
+        const meta = uri.slice(0, comma);
+        const payload = uri.slice(comma + 1);
+        let decoded = payload;
+        if (/;base64/i.test(meta)) {
+          try {
+            decoded = atob(payload.replace(/\s+/g, ""));
+          } catch {}
+        } else {
+          try {
+            decoded = decodeURIComponent(payload);
+          } catch {}
+        }
+        if (/feTurbulence/i.test(decoded)) return true;
+      }
+      return false;
+    };
+    const turbFilterIds = new Set();
+    for (const flt of document.querySelectorAll("filter[id]")) {
+      for (const node of flt.querySelectorAll("*")) {
+        if ((node.localName || node.tagName || "").toLowerCase() === "feturbulence") {
+          turbFilterIds.add(flt.id);
+          break;
+        }
+      }
+    }
+    const usesTurbFilter = (fltStr) => {
+      if (!fltStr || fltStr === "none" || !turbFilterIds.size) return false;
+      for (const m of fltStr.matchAll(/url\(\s*["']?#([^"')]+)["']?\s*\)/gi)) {
+        if (turbFilterIds.has(m[1])) return true;
+      }
+      return false;
+    };
+    const pseudoIsLarge = (pst, hostRect) => {
+      const pw = parseFloat(pst.width);
+      const ph = parseFloat(pst.height);
+      if (Number.isFinite(pw) && Number.isFinite(ph) && pw > 0 && ph > 0) {
+        return pw * ph >= vpArea * 0.35;
+      }
+      if (pst.position === "fixed") return true;
+      return hostRect ? hostRect.width * hostRect.height >= vpArea * 0.35 : false;
+    };
+    const turbHits = [];
+    const turbSeen = new Set();
+    const recordTurb = (el, label) => {
+      if (turbSeen.has(label)) return;
+      turbSeen.add(label);
+      turbHits.push({ el, label });
+    };
+    const styleHasTurb = (st) => hasDataUriTurbulence(st.backgroundImage) || usesTurbFilter(st.filter) || usesTurbFilter(st.backdropFilter);
+    for (const rootEl of [de, body]) {
+      const rootName = rootEl.tagName.toLowerCase();
+      if (styleHasTurb(cs(rootEl))) recordTurb(rootEl, rootName);
+      for (const pseudo of ["::before", "::after"]) {
+        const pst = getComputedStyle(rootEl, pseudo);
+        if (!pst.content || pst.content === "none") continue;
+        if (pseudoIsLarge(pst, { width: VW, height: H }) && styleHasTurb(pst)) recordTurb(rootEl, `${rootName}${pseudo}`);
+      }
+    }
+    for (const it of items) {
+      if (turbHits.length >= 4) break;
+      const large = it.r.width * it.r.height >= vpArea * 0.35;
+      const baseLabel = cssPath(it.el);
+      if (large && styleHasTurb(cs(it.el))) recordTurb(it.el, baseLabel);
+      for (const pseudo of ["::before", "::after"]) {
+        const pst = getComputedStyle(it.el, pseudo);
+        if (!pst.content || pst.content === "none") continue;
+        if (pseudoIsLarge(pst, it.r) && styleHasTurb(pst)) recordTurb(it.el, `${baseLabel}${pseudo}`);
+      }
+    }
+    for (const img of document.images) {
+      if (turbHits.length >= 4 || isIgnored(img)) continue;
+      const src = img.currentSrc || img.getAttribute("src") || "";
+      if (!hasDataUriTurbulence(src)) continue;
+      const ir = visRect(img);
+      if (ir && ir.width * ir.height >= vpArea * 0.35) recordTurb(img, cssPath(img));
+    }
+    for (const svg of document.querySelectorAll("svg")) {
+      if (turbHits.length >= 4 || isIgnored(svg)) continue;
+      let hasTurb = false;
+      for (const node of svg.querySelectorAll("*")) {
+        if ((node.localName || node.tagName || "").toLowerCase() === "feturbulence") {
+          hasTurb = true;
+          break;
+        }
+      }
+      if (!hasTurb) continue;
+      const sr = visRect(svg);
+      if (sr && sr.width * sr.height >= vpArea * 0.35) recordTurb(svg, cssPath(svg));
+    }
+    if (turbHits.length) {
+      add(
+        "C",
+        "fe-turbulence",
+        turbHits[0].el,
+        `${turbHits.length} large/full-page SVG <feTurbulence> noise filter(s) (${turbHits.map((h) => h.label).join(" | ")}); replace with a tiny pre-baked static noise bitmap (1–3% opacity) or pure CSS surface ladder to prevent 2× render stalls`,
+      );
+    }
   }
 
   // text-clip: overflow-y: hidden|clip slicing a visible line of text vertically (excludes explicit line-clamp, scrollers & sr-only)
@@ -2760,11 +3211,487 @@ function pageAudit(opts) {
       if (offRad.size) add("C", "off-token", null, `${offRad.size} corner radius value(s) outside the design tokens: ${fmt(offRad)}`, null);
     }
   }
-  return { findings: out, scrollCovered };
+  } // end if (lint)
+
+  // ===== [A] --ledger compilation contract audit (always runs, even with --no-lint) =====
+  const ledgerAnchors = {};
+  const badSelBeforeLedger = badSel.length;
+  if (ledger && typeof ledger === "object") {
+    const stateCfg = ledger.states && sceneName ? ledger.states[sceneName] || null : null;
+    const isClipScene = !!clip;
+    const explicitPol = (stateCfg && stateCfg.polarity) || (ledger.stage && ledger.stage.polarity);
+    const isDarkPolarity = explicitPol ? explicitPol === "dark" : oklch(base).L < 0.45;
+    const matchScene = (arr) => !Array.isArray(arr) || !arr.length || arr.includes(sceneName);
+    const firstVis = (sel) => {
+      for (const el of safeAll(sel)) {
+        if (isIgnored(el)) continue;
+        const r = visRect(el);
+        if (r) return { el, r };
+      }
+      return null;
+    };
+    const itemBgOklch = (el) => {
+      const layers = [];
+      for (let c = el; c; c = c.parentElement) {
+        if (c === de || (c === body && bodyPropagated)) break;
+        const col = parseColor(cs(c).backgroundColor);
+        if (col) {
+          layers.push(col);
+          if (col.a >= 0.999) break;
+        }
+      }
+      let b = base;
+      for (let i = layers.length - 1; i >= 0; i--) b = blend(layers[i], b);
+      return oklch(b);
+    };
+    const visTextOf = (root, skipEl) => {
+      if (!root) return "";
+      let out = "";
+      const pushSep = () => { if (out && !out.endsWith(" ")) out += " "; };
+      const isInlineDisp = (d) => d === "inline" || d === "inline-block" || d === "contents";
+      const isFlexOrGrid = (d) => d.includes("flex") || d.includes("grid");
+      const isTightUnitSpan = (el) => {
+        if (!["SPAN", "SUP", "SUB", "SMALL"].includes(el.tagName)) return false;
+        if (el.children.length > 0) return false;
+        const raw = (el.textContent || "").trim();
+        if (!/^[%‰°℃℉]+$/u.test(raw)) return false;
+        const ps = el.parentElement ? cs(el.parentElement) : null;
+        if (!ps || !ps.display.includes("flex")) return false;
+        if (ps.flexDirection && ps.flexDirection.startsWith("column")) return false;
+        const gap = parseFloat(ps.columnGap || ps.gap || "0");
+        return !Number.isFinite(gap) || gap <= 4;
+      };
+      const walk = (node) => {
+        if (!node || node === skipEl) return;
+        if (node.nodeType === 3) {
+          const norm = node.nodeValue.replace(/\s+/g, " ");
+          const pd = node.parentElement ? cs(node.parentElement).display : "";
+          if (!norm.trim()) {
+            if (norm.length > 0 && !isFlexOrGrid(pd) && out && !out.endsWith(" ")) out += " ";
+            return;
+          }
+          if (/^\s/.test(norm) && !isFlexOrGrid(pd)) pushSep();
+          out += norm.trim();
+          if (/\s$/.test(norm) && !isFlexOrGrid(pd)) pushSep();
+          return;
+        }
+        if (node.nodeType !== 1) return;
+        if (node.tagName === "BR") { pushSep(); return; }
+        if (SKIP.has(node.tagName) || isIgnored(node)) return;
+        const s = cs(node);
+        if (s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity || "1") <= 0.05) return;
+        if (s.display === "contents") {
+          for (const ch of node.childNodes) walk(ch);
+          return;
+        }
+        const isSvg = !!node.ownerSVGElement;
+        if (isSvg) {
+          const sr = node.getBoundingClientRect();
+          if (sr.width <= 0 && sr.height <= 0 && node.tagName.toLowerCase() !== "g" && node.tagName.toLowerCase() !== "svg") return;
+        } else {
+          if (!visRect(node)) return;
+        }
+        if (!isSvg && isTightUnitSpan(node)) {
+          if (out.endsWith(" ")) out = out.slice(0, -1);
+          out += (node.textContent || "").trim();
+          return;
+        }
+        const blockBoundary = isSvg || !isInlineDisp(s.display);
+        if (blockBoundary) pushSep();
+        for (const ch of node.childNodes) walk(ch);
+        if (blockBoundary) pushSep();
+      };
+      walk(root);
+      return out.trim();
+    };
+    const inModalEl = (el) => !!el.closest("[role='dialog'], dialog, [aria-modal='true'], [data-modal], [data-sheet]");
+
+    // 1. noScroll (skip on clip close-ups)
+    if (!isClipScene && ledger.stage && ledger.stage.noScroll && !(stateCfg && stateCfg.allowScroll)) {
+      const sh = Math.max(de.scrollHeight, body.scrollHeight);
+      if (sh > H + 2) add("A", "ledger-no-scroll", de, `scrollHeight ${sh}px exceeds single-screen viewport height ${H}px`);
+    }
+
+    // 2. forbidFakeStatusBar (skip on clip close-ups)
+    if (!isClipScene && ledger.stage && ledger.stage.forbidFakeStatusBar) {
+      const topTexts = textItems.filter((ti) => ti.r.top < 52 && ti.r.height <= 32);
+      const timeHit = topTexts.find((ti) => /\b(?:0?\d|1\d|2[0-3]):[0-5]\d\b/.test(ti.t));
+      const carrierHit = topTexts.find((ti) => /\b(?:5G|4G|LTE|Wi-?Fi)\b/i.test(ti.t));
+      const statusClsHit = timeHit && /(?:status|sysbar|safe-top|notch)/i.test(`${timeHit.el.className || ""} ${timeHit.el.parentElement?.className || ""}`);
+      if (timeHit && (carrierHit || statusClsHit)) {
+        add("A", "ledger-fake-status-bar", timeHit.el, `simulated OS status bar detected in top 52px ("${timeHit.t}"${carrierHit ? ` + "${carrierHit.t}"` : ""}); keep top safe area as pure whitespace`);
+      }
+    }
+
+    // 3. maxEnclosedBoxes (skip on clip close-ups; use hasOuterShadow to ignore pure inset highlights)
+    const maxBoxes = stateCfg && stateCfg.maxEnclosedBoxes !== undefined ? stateCfg.maxEnclosedBoxes : ledger.stage?.maxEnclosedBoxes;
+    if (!isClipScene && Number.isInteger(maxBoxes)) {
+      const boxes = [];
+      const baseL = oklch(base).L;
+      for (const it of items) {
+        if (it.el === de || it.el === body) continue;
+        if (!(stateCfg && stateCfg.includeModalBoxes) && inModalEl(it.el)) continue;
+        if (it.r.width < 120 || it.r.height < 44) continue;
+        if (it.r.width >= W - 2 && it.r.height >= H - 2) continue;
+        if (it.el.matches("button, [role='button'], a") && it.r.height <= 64) continue;
+        const s = cs(it.el);
+        const rad = radiusPx(s.borderTopLeftRadius, it.r.width);
+        if (rad <= 0) continue;
+        const hasFullBorder = borderSides(s).length === 4;
+        const bg = parseColor(s.backgroundColor);
+        const hasElevatedCard = !!bg && bg.a >= 0.8 && Math.abs(oklch(bg).L - baseL) >= 0.015 && hasOuterShadow(s.boxShadow);
+        if (hasFullBorder || hasElevatedCard) boxes.push(it);
+      }
+      if (boxes.length > maxBoxes) {
+        add("A", "ledger-enclosed-boxes", boxes[maxBoxes].el, `found ${boxes.length} enclosed/elevated rounded box(es) > max ${maxBoxes}: ${boxes.slice(0, 5).map((x) => cssPath(x.el)).join(" | ")}`);
+      }
+    }
+
+    // 4. geometry relations
+    for (const g of ledger.geometry || []) {
+      if (!matchScene(g.scenes)) continue;
+      const a = firstVis(g.a);
+      const b = firstVis(g.b);
+      if (!a || !b) {
+        if (g.required) add("A", "ledger-geometry", null, `${g.why || g.relation}: missing visible element (${!a ? g.a : g.b})`, null);
+        continue;
+      }
+      const tol = Number.isFinite(g.tolerance) ? g.tolerance : 2;
+      const vOverlap = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      const minH = Math.min(a.r.height, b.r.height);
+      const sameBand = vOverlap >= Math.max(4, minH * 0.25);
+      let ok = true;
+      if (g.relation === "same-row") ok = sameBand && (b.r.left >= a.r.right - tol || a.r.left >= b.r.right - tol);
+      else if (g.relation === "right-of") ok = sameBand && b.r.left >= a.r.right - tol;
+      else if (g.relation === "above") ok = a.r.bottom <= b.r.top + tol;
+      else if (g.relation === "left-aligned") ok = Math.abs(a.r.left - b.r.left) <= tol;
+      if (!ok) {
+        add("A", "ledger-geometry", b.el, `${g.why || g.relation} violated (${g.a} [${round(a.r.left)},${round(a.r.top)}..${round(a.r.right)},${round(a.r.bottom)}] vs ${g.b} [${round(b.r.left)},${round(b.r.top)}..${round(b.r.right)},${round(b.r.bottom)}])`);
+      }
+    }
+
+    // 5. facts ownership, presence & deduplication
+    const fullVisText = (ledger.facts && ledger.facts.length) ? visTextOf(body, null) : "";
+    for (const f of ledger.facts || []) {
+      if (!matchScene(f.scenes)) continue;
+      const rawFlags = f.flags || "iu";
+      const safeFlags = rawFlags.includes("g") ? rawFlags : `${rawFlags}g`;
+      let re;
+      try { re = new RegExp(f.pattern, safeFlags); } catch { continue; }
+      const totalHits = (fullVisText.match(re) || []).length;
+      const minOcc = f.minOccurrences !== undefined ? f.minOccurrences : (f.owner ? 1 : 0);
+      if (minOcc > 0 && totalHits < minOcc) {
+        const own = f.owner ? firstVis(f.owner) : null;
+        add("A", "ledger-fact-ownership", own ? own.el : null, `${f.why || f.pattern}: appeared ${totalHits} time(s) across visible page (< min ${minOcc})`);
+      }
+      if (f.maxOccurrences !== undefined && totalHits > f.maxOccurrences) {
+        const own = f.owner ? firstVis(f.owner) : null;
+        add("A", "ledger-fact-ownership", own ? own.el : null, `${f.why || f.pattern}: appeared ${totalHits} time(s) across visible page (max ${f.maxOccurrences})`);
+      }
+      if (f.owner) {
+        const own = firstVis(f.owner);
+        if (!own) {
+          if (totalHits > 0) add("A", "ledger-fact-ownership", null, `${f.why || f.pattern}: owner ${f.owner} is missing/hidden while fact appeared ${totalHits} time(s) elsewhere`, null);
+        } else {
+          const ownHits = (visTextOf(own.el, null).match(re) || []).length;
+          if (minOcc > 0 && ownHits < minOcc && totalHits >= minOcc) {
+            add("A", "ledger-fact-ownership", own.el, `${f.why || f.pattern}: expected inside owner ${f.owner} (${ownHits} hit(s) < ${minOcc})`);
+          }
+          const outsideText = visTextOf(body, own.el);
+          const leakHits = (outsideText.match(re) || []).length;
+          if (leakHits > 0) add("A", "ledger-fact-ownership", own.el, `${f.why || f.pattern}: leaked ${leakHits} time(s) outside owner ${f.owner}`);
+        }
+      }
+      for (const fsel of f.forbidIn || []) {
+        for (const el of safeAll(fsel)) {
+          if (isIgnored(el) || !visRect(el)) continue;
+          const hits = (visTextOf(el, null).match(re) || []).length;
+          if (hits > 0) {
+            add("A", "ledger-fact-ownership", el, `${f.why || f.pattern}: forbidden repetition inside ${fsel}`);
+            break;
+          }
+        }
+      }
+    }
+
+    // 6. focusGroups (focus vs context separation, selector-safe)
+    for (const fg of ledger.focusGroups || []) {
+      if (!matchScene(fg.scenes)) continue;
+      const scope = fg.container ? (firstVis(fg.container)?.el || document) : document;
+      const allRowEls = safeAll(fg.item, scope).filter((el) => !isIgnored(el) && !!visRect(el));
+      if (!allRowEls.length) continue;
+      const activeEls = fg.active ? allRowEls.filter((el) => safeMatches(el, fg.active)) : [];
+      const inactiveEls = allRowEls.filter((el) => !activeEls.includes(el));
+      if (fg.maxActive !== undefined && activeEls.length > fg.maxActive) {
+        add("A", "ledger-focus-contrast", activeEls[fg.maxActive], `focusGroup "${fg.name || fg.item}": ${activeEls.length} active item(s) > maxActive ${fg.maxActive}`);
+      }
+      if (fg.forbidMiddotChain) {
+        for (const el of allRowEls) {
+          const t = visTextOf(el, null);
+          const middots = (t.match(/[·•]/gu) || []).length;
+          if (middots >= (fg.forbidAnyMiddot ? 1 : 2)) {
+            add("A", "ledger-focus-contrast", el, `focusGroup "${fg.name || fg.item}": row contains middot chain (${middots} middots) "${t.slice(0, 40)}"`);
+          }
+        }
+      }
+      const countVisualLines = (root) => {
+        const boxes = [];
+        const range = document.createRange();
+        const walk = (node) => {
+          if (!node) return;
+          if (node.nodeType === 3) {
+            if (!node.nodeValue || !node.nodeValue.trim()) return;
+            const pel = node.parentElement;
+            if (!pel || pel.ownerSVGElement) return;
+            const fs = parseFloat(cs(pel).fontSize) || 14;
+            const tol = Math.max(4, fs * 0.45);
+            range.selectNodeContents(node);
+            for (const rc of range.getClientRects()) {
+              if (rc.width < 0.5 || rc.height < 0.5) continue;
+              boxes.push({ left: rc.left, right: rc.right, cy: (rc.top + rc.bottom) / 2, tol });
+            }
+            return;
+          }
+          if (node.nodeType !== 1) return;
+          if (SKIP.has(node.tagName) || node.ownerSVGElement || isIgnored(node)) return;
+          const s = cs(node);
+          if (s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity || "1") <= 0.05) return;
+          if (s.display !== "contents") {
+            const nr = visRect(node);
+            if (!nr || nr.width < 1 || nr.height < 1) return;
+          }
+          for (const ch of node.childNodes) walk(ch);
+        };
+        walk(root);
+        boxes.sort((a, b) => a.cy - b.cy);
+        const depth = new Array(boxes.length).fill(1);
+        let maxDepth = 0;
+        for (let i = 0; i < boxes.length; i++) {
+          const cur = boxes[i];
+          for (let j = 0; j < i; j++) {
+            const prev = boxes[j];
+            if (cur.cy - prev.cy <= Math.max(cur.tol, prev.tol)) continue;
+            if (Math.min(cur.right, prev.right) <= Math.max(cur.left, prev.left) - 4) continue;
+            if (depth[j] + 1 > depth[i]) depth[i] = depth[j] + 1;
+          }
+          if (depth[i] > maxDepth) maxDepth = depth[i];
+        }
+        return maxDepth;
+      };
+      if (fg.maxInactiveLines !== undefined) {
+        for (const el of inactiveEls) {
+          const lineCount = countVisualLines(el);
+          if (lineCount > fg.maxInactiveLines) {
+            add("A", "ledger-focus-contrast", el, `focusGroup "${fg.name || fg.item}": inactive row has ${lineCount} visual text line(s) > maxInactiveLines ${fg.maxInactiveLines}`);
+          }
+        }
+      }
+      if (fg.maxActiveLines !== undefined) {
+        for (const el of activeEls) {
+          const lineCount = countVisualLines(el);
+          if (lineCount > fg.maxActiveLines) {
+            add("A", "ledger-focus-contrast", el, `focusGroup "${fg.name || fg.item}": active row has ${lineCount} visual text line(s) > maxActiveLines ${fg.maxActiveLines}`);
+          }
+        }
+      }
+      if (fg.requireContrastDelta && activeEls.length >= 1 && inactiveEls.length >= 1) {
+        const measurePrimaryInk = (root) => {
+          let best = null;
+          for (const ti of textItems) {
+            if (!root.contains(ti.el)) continue;
+            const c = parseColor(ti.s.color);
+            if (!c) continue;
+            const fw = parseInt(ti.s.fontWeight, 10) || 400;
+            const score = ti.fs * 10 + fw * 0.01;
+            if (!best || score > best.score) best = { score, L: oklch(c).L, fw };
+          }
+          return best || { L: 0.2, fw: 400 };
+        };
+        const measureIndicator = (root, bgOklch) => {
+          const rs = cs(root);
+          let hasFrame = hasOuterShadow(rs.boxShadow);
+          let maxBorder = 0;
+          let hasChromaBorder = false;
+          for (const sd of SIDES) {
+            const bw = parseFloat(rs[`border${sd}Width`]) || 0;
+            const bc = parseColor(rs[`border${sd}Color`]);
+            if (bw >= 1.5 && !["none", "hidden"].includes(rs[`border${sd}Style`]) && bc && bc.a > 0.25) {
+              const bo = oklch(bc);
+              if (bo.C >= 0.05) hasChromaBorder = true;
+              if (bo.C >= 0.05 || bw >= 2) maxBorder = Math.max(maxBorder, bw);
+            }
+          }
+          let hasPseudoBar = false;
+          for (const pseudo of ["::before", "::after"]) {
+            const ps = getComputedStyle(root, pseudo);
+            if (!ps.content || ps.content === "none") continue;
+            if (ps.display === "none" || ps.visibility === "hidden" || (parseFloat(ps.opacity) || 0) < 0.25) continue;
+            const pbg = parseColor(ps.backgroundColor);
+            const pw = parseFloat(ps.width) || 0;
+            const ph = parseFloat(ps.height) || 0;
+            const isBarShape = (pw >= 2 && pw <= 8 && ph >= 12) || (ph >= 2 && ph <= 8 && pw >= 12);
+            if (pbg && pbg.a >= 0.6 && isBarShape) {
+              const po = oklch(pbg);
+              if (po.C >= 0.06 || Math.abs(po.L - bgOklch.L) >= 0.35) hasPseudoBar = true;
+            }
+          }
+          let hasRadioMarker = false;
+          for (const desc of root.querySelectorAll("*")) {
+            if (desc.ownerSVGElement) continue;
+            const dr = visRect(desc);
+            if (!dr || dr.width > 28 || dr.height > 28) continue;
+            const ds = cs(desc);
+            if (hasOuterShadow(ds.boxShadow)) { hasRadioMarker = true; break; }
+            const bg = parseColor(ds.backgroundColor);
+            const isCircle = dr.width >= 6 && dr.height >= 6 && Math.abs(dr.width - dr.height) <= 2 && radiusPx(ds.borderTopLeftRadius, dr.width) >= dr.width / 2 - 1;
+            if (isCircle && bg && bg.a >= 0.7 && oklch(bg).C >= 0.08) { hasRadioMarker = true; break; }
+          }
+          return { hasFrame, maxBorder, hasChromaBorder, hasPseudoBar, hasRadioMarker };
+        };
+        const aEl = activeEls[0];
+        const aBg = itemBgOklch(aEl);
+        const aInk = measurePrimaryInk(aEl);
+        const aInd = measureIndicator(aEl, aBg);
+        let bgD = 0, inkLD = 0, fwD = 0, indDiffCount = 0;
+        for (const iEl of inactiveEls) {
+          const iBg = itemBgOklch(iEl);
+          const iInk = measurePrimaryInk(iEl);
+          const iInd = measureIndicator(iEl, iBg);
+          bgD += Math.hypot(aBg.L - iBg.L, (aBg.C - iBg.C) * 1.4);
+          inkLD += Math.abs(iInk.L - aInk.L);
+          fwD += Math.abs(aInk.fw - iInk.fw);
+          const indDelta =
+            (aInd.hasFrame && !iInd.hasFrame) ||
+            (aInd.maxBorder >= 1.5 && aInd.maxBorder > iInd.maxBorder + 0.5) ||
+            (aInd.hasChromaBorder && !iInd.hasChromaBorder) ||
+            (aInd.hasPseudoBar && !iInd.hasPseudoBar) ||
+            (aInd.hasRadioMarker && !iInd.hasRadioMarker);
+          if (indDelta) indDiffCount++;
+        }
+        const n = inactiveEls.length;
+        bgD /= n; inkLD /= n; fwD /= n;
+        const hasIndicatorDelta = indDiffCount === n;
+        const hits = [];
+        if (bgD >= 0.030) hits.push(`surfaceΔ=${bgD.toFixed(3)}`);
+        if (inkLD >= 0.14 || fwD >= 150) hits.push(`inkΔL=${inkLD.toFixed(2)}/Δfw=${round(fwD)}`);
+        if (hasIndicatorDelta) hits.push("indicatorΔ=true");
+        const need = fg.minContrastChannels ?? 2;
+        if (hits.length < need) {
+          add("A", "ledger-focus-contrast", aEl, `focusGroup "${fg.name || fg.item}": active vs inactive separation too weak (${hits.length}/${need} channels: surfaceΔ=${bgD.toFixed(3)}, inkΔL=${inkLD.toFixed(2)}, Δfw=${round(fwD)}, indicatorΔ=${hasIndicatorDelta})`);
+        }
+      }
+    }
+
+    // 7. adjacent heavy solid blocks (polarity-aware: light mode catches stacked dark bricks; dark mode catches stacked high-contrast inverted/saturated bricks)
+    if (!isClipScene && ledger.surfaces && ledger.surfaces.forbidAdjacentDarkBlocks) {
+      const minGap = ledger.surfaces.minDarkBlockGapPx ?? 18;
+      const heavyBlocks = [];
+      for (const it of items) {
+        if (it.el === de || it.el === body || inModalEl(it.el)) continue;
+        if (it.r.width < 160 || it.r.height < 28 || it.r.height > 140) continue;
+        const bg = parseColor(cs(it.el).backgroundColor);
+        if (!bg || bg.a < 0.85) continue;
+        const o = oklch(bg);
+        const isHeavyBrick = isDarkPolarity
+          ? ((o.L >= 0.80 && o.C <= 0.08) || (o.C >= 0.14 && o.L >= 0.45))
+          : (o.L <= 0.36 || (o.L <= 0.44 && o.C <= 0.05));
+        if (isHeavyBrick) heavyBlocks.push({ el: it.el, r: it.r, L: o.L });
+      }
+      outerDark: for (let i = 0; i < heavyBlocks.length; i++) {
+        for (let j = i + 1; j < heavyBlocks.length; j++) {
+          const u = heavyBlocks[i], v = heavyBlocks[j];
+          if (u.el.contains(v.el) || v.el.contains(u.el)) continue;
+          const hOverlap = Math.min(u.r.right, v.r.right) - Math.max(u.r.left, v.r.left);
+          if (hOverlap < 80) continue;
+          const vGap = Math.max(v.r.top - u.r.bottom, u.r.top - v.r.bottom);
+          if (vGap >= -4 && vGap <= minGap) {
+            add("A", "ledger-adjacent-dark-blocks", v.el, `two heavy solid blocks stacked with only ${round(vGap)}px gap (< ${minGap}px): ${cssPath(u.el)} & ${cssPath(v.el)}; separate polarity`);
+            break outerDark;
+          }
+        }
+      }
+    }
+
+    // 8. action gating (polarity-aware: zero-action state must not display heavy solid CTA)
+    if (!isClipScene && stateCfg && stateCfg.requiresAction !== undefined) {
+      const ctaSel = stateCfg.primaryCta || ledger.stage?.primaryCta;
+      if (ctaSel) {
+        const cta = firstVis(ctaSel);
+        if (stateCfg.requiresAction === false && cta) {
+          const bg = parseColor(cs(cta.el).backgroundColor);
+          const o = bg && bg.a >= 0.8 ? oklch(bg) : null;
+          const isHeavyCta = o && (isDarkPolarity ? (o.L >= 0.78 || o.C >= 0.12) : (o.L <= 0.40 || o.C >= 0.12));
+          if (cta.r.width >= 180 && cta.r.height >= 36 && isHeavyCta) {
+            add("A", "ledger-action-gating", cta.el, `state "${sceneName}" sets requiresAction=false, but ${ctaSel} renders a heavy solid CTA (${round(cta.r.width)}x${round(cta.r.height)}, L=${o.L.toFixed(2)}, C=${o.C.toFixed(2)})`);
+          }
+        } else if (stateCfg.requiresAction === true && !cta) {
+          add("A", "ledger-action-gating", null, `state "${sceneName}" sets requiresAction=true, but ${ctaSel} is missing or hidden`, null);
+        }
+      }
+    }
+
+    // 9. maxFontWeight
+    if (ledger.surfaces && Number.isInteger(ledger.surfaces.maxFontWeight)) {
+      const maxFw = ledger.surfaces.maxFontWeight;
+      const heavy = textItems.filter((ti) => (parseInt(ti.s.fontWeight, 10) || 400) > maxFw);
+      if (heavy.length) {
+        add("A", "ledger-font-weight", heavy[0].el, `${heavy.length} text element(s) exceed ledger maxFontWeight ${maxFw} (e.g. "${heavy[0].t.slice(0, 24)}" weight=${heavy[0].s.fontWeight})`);
+      }
+    }
+
+    // 10. chart interior clutter (SVG <text> + overlaid HTML pills strictly inside plot interior)
+    for (const ch of ledger.charts || []) {
+      if (!matchScene(ch.scenes)) continue;
+      const maxIn = ch.maxInteriorLabels ?? 1;
+      for (const svg of safeAll(ch.selector)) {
+        if (isIgnored(svg)) continue;
+        const sr = svg.getBoundingClientRect();
+        if (sr.width < 60 || sr.height < 40) continue;
+        const inInterior = (tr) => {
+          const cx = tr.left + tr.width / 2;
+          const cy = tr.top + tr.height / 2;
+          return cx > sr.left + sr.width * 0.16 && cx < sr.right - sr.width * 0.16 && cy > sr.top + sr.height * 0.14 && cy < sr.bottom - sr.height * 0.20;
+        };
+        const inner = [];
+        for (const tEl of svg.querySelectorAll("text")) {
+          const ts = cs(tEl);
+          if (ts.display === "none" || ts.visibility === "hidden" || parseFloat(ts.opacity || "1") <= 0.05) continue;
+          const txt = (tEl.textContent || "").trim();
+          if (!txt) continue;
+          const tr = tEl.getBoundingClientRect();
+          if (tr.width > 0 && tr.height > 0 && inInterior(tr)) inner.push(txt);
+        }
+        for (const ti of textItems) {
+          if (svg.contains(ti.el) || inModalEl(ti.el)) continue;
+          if (inInterior(ti.r)) inner.push(ti.t.slice(0, 24));
+        }
+        if (inner.length > maxIn) {
+          add("A", "ledger-chart-interior", svg, `${ch.why || "chart interior clutter"}: ${inner.length} interior label(s) > max ${maxIn} (${inner.slice(0, 4).join(", ")})`);
+        }
+      }
+    }
+
+    // 11. record anchor positions for cross-scene continuity reconciliation
+    const anchorSels = new Set();
+    if (stateCfg && Array.isArray(stateCfg.anchors)) stateCfg.anchors.forEach((s) => anchorSels.add(s));
+    if (stateCfg && stateCfg.anchorBase && ledger.states?.[stateCfg.anchorBase]?.anchors) {
+      ledger.states[stateCfg.anchorBase].anchors.forEach((s) => anchorSels.add(s));
+    }
+    for (const sel of anchorSels) {
+      const hit = firstVis(sel);
+      ledgerAnchors[sel] = hit ? round(hit.r.top) : null;
+    }
+
+    // Report any invalid CSS selectors encountered during ledger audit
+    for (const s of new Set(badSel.slice(badSelBeforeLedger))) {
+      add("A", "ledger-selector", null, `invalid CSS selector in ledger: ${s}`, null);
+    }
+  }
+  return { findings: out, scrollCovered, ledgerAnchors };
 }
 
 // ---------- scene runner ----------
-async function shootScene(cdp, scene, outDir, lint) {
+async function shootScene(cdp, scene, outDir, lint, ledger = null) {
   const t0 = Date.now();
   const findings = [];
   const A = (rule, detail, selector = null) => findings.push({ severity: "A", rule, selector, detail, rect: null });
@@ -2878,17 +3805,19 @@ async function shootScene(cdp, scene, outDir, lint) {
     png = `${scene.name}.png`;
     fs.writeFileSync(path.join(outDir, png), Buffer.from(data, "base64"));
     // audit
-    const opts = { critical: scene.critical, ignore: scene.ignore, bleed: scene.bleed, gutter: scene.gutter, tokens: scene.tokens, mobile: !!vp.mobile, fullPage: scene.fullPage, clip: scene.clip, lint, expectWidth: vp.width };
+    const opts = { critical: scene.critical, ignore: scene.ignore, bleed: scene.bleed, gutter: scene.gutter, tokens: scene.tokens, mobile: !!vp.mobile, fullPage: scene.fullPage, clip: scene.clip, lint, expectWidth: vp.width, ledger: ledger ? ledger.data : null, sceneName: scene.name };
     const auditRes = await evalIn(cdp, sid, `(${pageAudit.toString()})(${JSON.stringify(opts)})`).catch((e) => {
       A("audit-error", `in-page audit failed: ${e.message.split("\n")[0]}`);
-      return { findings: [], scrollCovered: [] };
+      return { findings: [], scrollCovered: [], ledgerAnchors: {} };
     });
     const resFindings = Array.isArray(auditRes) ? auditRes : auditRes.findings || [];
     const scrollCovered = Array.isArray(auditRes?.scrollCovered) ? auditRes.scrollCovered : [];
+    const ledgerAnchors = auditRes && auditRes.ledgerAnchors ? auditRes.ledgerAnchors : {};
     for (const f of resFindings) {
       findings.push(f);
     }
     if (scrollCovered.length) scene._scrollCovered = scrollCovered;
+    if (Object.keys(ledgerAnchors).length) scene._ledgerAnchors = ledgerAnchors;
   } catch (e) {
     A("capture-error", String(e.message).split("\n")[0]);
   } finally {
@@ -2906,7 +3835,75 @@ async function shootScene(cdp, scene, outDir, lint) {
   for (const f of findings) counts[f.severity] = (counts[f.severity] || 0) + 1;
   const outObj = { name: scene.name, url: scene.url, viewport: vp, colorScheme: scene.colorScheme, fullPage: scene.fullPage, clip: scene.clip, screenshot: png, shotAt: new Date(t0).toISOString(), durationMs: Date.now() - t0, counts, findings };
   if (scene._scrollCovered && scene._scrollCovered.length) outObj.scrollCovered = scene._scrollCovered;
+  if (scene._ledgerAnchors && Object.keys(scene._ledgerAnchors).length) outObj.ledgerAnchors = scene._ledgerAnchors;
   return outObj;
+}
+
+function reconcileLedgerContinuity(scenes, ledger, shotNames = null) {
+  let runCrossFail = false;
+  if (!ledger || !ledger.data) return runCrossFail;
+  const byName = new Map(scenes.map((s) => [s.name, s]));
+  const inRun = (name) => !shotNames || shotNames.has(name);
+  const recount = (s) => {
+    const counts = { A: 0, C: 0, info: 0 };
+    for (const f of s.findings) counts[f.severity] = (counts[f.severity] || 0) + 1;
+    s.counts = counts;
+  };
+  for (const s of scenes) {
+    const before = s.findings.length;
+    s.findings = s.findings.filter((f) => f.rule !== "ledger-anchor-continuity" && f.rule !== "ledger-static-conflict");
+    if (s.findings.length !== before) recount(s);
+  }
+  if (Array.isArray(ledger.staticConflicts) && ledger.staticConflicts.length && scenes.length) {
+    for (const msg of ledger.staticConflicts) {
+      const m = /^state "([^"]+)"/.exec(msg);
+      const target = (m && byName.get(m[1])) || scenes[0];
+      target.findings.push({ severity: "A", rule: "ledger-static-conflict", selector: null, detail: msg, rect: null });
+      recount(target);
+      if (inRun(target.name)) runCrossFail = true;
+    }
+  }
+  if (!ledger.data.states) return runCrossFail;
+  for (const s of scenes) {
+    const st = ledger.data.states[s.name];
+    if (!st || !st.anchorBase) continue;
+    const baseScene = byName.get(st.anchorBase);
+    if (!baseScene || !baseScene.ledgerAnchors || !s.ledgerAnchors) continue;
+    const maxShift = st.maxAnchorShiftPx ?? 2;
+    const anchorList = st.anchors || ledger.data.states[st.anchorBase]?.anchors || [];
+    let changed = false;
+    for (const sel of anchorList) {
+      const y0 = baseScene.ledgerAnchors[sel];
+      const y1 = s.ledgerAnchors[sel];
+      if (typeof y0 !== "number") continue;
+      if (typeof y1 !== "number") {
+        s.findings.push({
+          severity: "A",
+          rule: "ledger-anchor-continuity",
+          selector: sel,
+          detail: `anchor ${sel} is missing or hidden in ${s.name} (was ${y0}px in ${st.anchorBase})`,
+          rect: null,
+        });
+        changed = true;
+        if (inRun(s.name) || inRun(st.anchorBase)) runCrossFail = true;
+        continue;
+      }
+      const diff = Math.abs(y1 - y0);
+      if (diff > maxShift) {
+        s.findings.push({
+          severity: "A",
+          rule: "ledger-anchor-continuity",
+          selector: sel,
+          detail: `anchor ${sel} shifted vertically by ${diff}px (${y0}px in ${st.anchorBase} -> ${y1}px in ${s.name}, max ${maxShift}px)`,
+          rect: null,
+        });
+        changed = true;
+        if (inRun(s.name) || inRun(st.anchorBase)) runCrossFail = true;
+      }
+    }
+    if (changed) recount(s);
+  }
+  return runCrossFail;
 }
 
 function reconcileUncapturedScroll(scenes) {
@@ -3008,7 +4005,15 @@ async function main() {
     console.log(HELP);
     return 0;
   }
-  if (!args.config) throw new UsageError("--config is required");
+  const ledger = args.ledger ? loadLedger(args.ledger) : null;
+  if (!args.config) {
+    if (ledger && args.dryRun) {
+      console.log(`ledger: ${ledger.file}\nversion: ${ledger.data.version}\nstaticConflicts: ${ledger.staticConflicts.length}`);
+      for (const c of ledger.staticConflicts) console.log(`  [A] ledger-static-conflict: ${c}`);
+      return ledger.staticConflicts.length > 0 ? 1 : 0;
+    }
+    throw new UsageError("--config is required");
+  }
   const cfg = loadConfig(args.config);
   const outDir = args.out ? path.resolve(args.out) : cfg.out;
   const todo = selectScenes(cfg.scenes, args.only);
@@ -3018,12 +4023,13 @@ async function main() {
   }
   if (args.dryRun) {
     const b = findBrowser(args.browser);
-    console.log(`config: ${cfg.file}\nout: ${outDir}\nbrowser: ${b.path || `not found${b.forced ? ` (${b.forced})` : ""} — fine for --dry-run`}\nscenes (${todo.length}/${cfg.scenes.length}):`);
+    console.log(`config: ${cfg.file}\nout: ${outDir}\nbrowser: ${b.path || `not found${b.forced ? ` (${b.forced})` : ""} — fine for --dry-run`}${ledger ? `\nledger: ${ledger.file} (staticConflicts=${ledger.staticConflicts.length})` : ""}\nscenes (${todo.length}/${cfg.scenes.length}):`);
+    for (const c of ledger?.staticConflicts || []) console.log(`  [A] ledger-static-conflict: ${c}`);
     for (const s of todo) {
       const v = s.viewport;
       console.log(`  - ${s.name}  ${s.url}\n      ${v.width}x${v.height}@${v.deviceScaleFactor}${v.mobile ? " mobile" : ""} ${s.colorScheme} steps=${s.steps.length}${s.fullPage ? " fullPage" : ""}${s.clip ? ` clip=${s.clip}` : ""}${s.critical.length ? ` critical=${s.critical.length}` : ""}`);
     }
-    return 0;
+    return ledger && ledger.staticConflicts.length > 0 ? 1 : 0;
   }
   const found = findBrowser(args.browser);
   if (!found.path) throw new BrowserError(found.forced ? `Browser not found at: ${found.forced}` : "No Chromium-based browser found.");
@@ -3038,7 +4044,7 @@ async function main() {
   const results = [];
   try {
     for (const s of todo) {
-      const r = await shootScene(browser.cdp, s, outDir, args.lint);
+      const r = await shootScene(browser.cdp, s, outDir, args.lint, ledger);
       results.push(r);
       console.log(`  ${r.counts.A ? "✗" : "✓"} ${s.name}  A=${r.counts.A} C=${r.counts.C}  (${r.durationMs}ms)`);
     }
@@ -3054,7 +4060,9 @@ async function main() {
     for (const r of results) byName.set(r.name, r);
     const scenes = cfg.scenes.map((s) => byName.get(s.name)).filter(Boolean);
     reconcileUncapturedScroll(scenes);
-    const report = { tool: "design-capture", version: 1, generatedAt: new Date().toISOString(), config: cfg.file, browser: found.path, durationMs: Date.now() - t0, lint: args.lint, scenes, totals: totals(scenes) };
+    const shotNames = new Set(results.map((r) => r.name));
+    const ledgerCrossFail = reconcileLedgerContinuity(scenes, ledger, shotNames);
+    const report = { tool: "design-capture", version: 1, generatedAt: new Date().toISOString(), config: cfg.file, ledger: ledger ? ledger.file : null, browser: found.path, durationMs: Date.now() - t0, lint: args.lint, scenes, totals: totals(scenes) };
     fs.writeFileSync(reportFile, JSON.stringify(report, null, 2));
     const mdFile = path.join(outDir, "report.md");
     const sheets = await renderSheets(browser.cdp, report, outDir, args.sheetSize);
@@ -3063,7 +4071,7 @@ async function main() {
     console.log(`out: ${outDir}\nreport: ${mdFile}`);
     for (const f of sheets) console.log(`sheet: ${f}`);
     console.log(`A=${report.totals.A} C=${report.totals.C}${args.only ? `  (this run: A=${run.A} C=${run.C})` : ""}`);
-    return run.A > 0 ? 1 : 0;
+    return (run.A > 0 || ledgerCrossFail) ? 1 : 0;
   } finally {
     await closeBrowser(browser);
   }

@@ -274,32 +274,22 @@ test("packaged skills enforce anti-lossy handoff, parallel ownership, verifier r
   assert.match(devRuntime, /不为全量普通控件维护跨端易碎的机械数值映射表/u);
 });
 
-// design-resource: wording is free to evolve; behaviour is protected by guard tags (presence), structure, budgets,
-// anchor integrity, protocol vocabulary and runnable bundled tools. Behavioural quality is measured by evals/design-resource.
+// design-resource: wording is free to evolve; behaviour is protected by globally unique SSOT guard tags (presence),
+// structure, dual-track budgets, anti-stitching & exam-leak guards, anchor integrity, protocol vocabulary and runnable tools.
+// Behavioural quality is measured by evals/design-resource (L1 logic unit tests + L2 holdout blind tests).
 const DESIGN_GUARDS = {
   "SKILL.md": [
     "mindset",
     "independent-thinking",
     "tier-routing",
-    "phase-routing",
-    "session-card",
     "design-system-first",
-    "reuse-first-scan",
     "unbind-sketch",
     "chain",
     "experience-goal",
-    "requirement-abc",
-    "benchmark-research",
+    "silhouette-gate",
     "stop-points",
     "five-line-lock",
     "perf-three-light",
-    "full-evolution",
-    "gate1-capture",
-    "gate2-blind-review",
-    "no-swallow",
-    "delivery-split",
-    "tiered-receipt",
-    "adopt-closure",
     "drawer-routing",
   ],
   "references/verification.md": [
@@ -315,56 +305,108 @@ const DESIGN_GUARDS = {
     "freeze-and-fuse",
     "blind-7q",
   ],
+  "references/framing-and-conflict.md": [
+    "tier-conflict-align",
+    "experience-goal-derive",
+  ],
   "references/design-reasoning.md": [
     "goal-routing",
-    "tier-conflict-align",
+    "logic-funnel",
     "product-logic-solve",
-    "experience-goal-derive",
-    "feel-form-map",
     "info-scent",
     "context-switcher-top",
   ],
   "references/design-reasoning-visual.md": [
+    "feel-form-map",
+    "aesthetic-space",
+    "visual-form-encoding",
     "t1-t2-weight",
+    "focus-context-split",
     "syntax-converge",
     "input-receipt-split",
     "layout-order",
+    "surface-topology",
     "color-derivation",
-    "aesthetic-space",
   ],
+  "references/ui-compilation.md": ["ui-compilation-ir"],
   "references/design-method.md": ["requirement-abc", "copy-anti-report", "benchmark-research", "evidence-level"],
-  "references/adoption.md": [
-    "adopt-closure",
-    "ref-shots",
+  "references/project-setup.md": [
     "primitive-ledger",
     "design-system-ssot",
     "project-goals",
     "decision-ledger",
+    "session-card",
+  ],
+  "references/adoption.md": [
+    "adopt-closure",
+    "ref-shots",
     "reuse-first-scan",
     "full-evolution",
     "fold-in",
-    "session-card",
     "delivery-split",
     "tiered-receipt",
   ],
 };
 
+// Verbatim eval prompt/feedback phrases that must never leak back into generic skills/design-resource/** files.
+const FORBIDDEN_EVAL_LEAK_RE =
+  /离开喧嚣两日|住进山林与光影里|择一处静谧建筑|2026\s*春夏|NH920|栖居|\bOB-0[1-9]\b|\bL1-0[1-7]\b|马拉松配速|补给站|关门时间|产科门诊|医疗候诊|过号|产检|准妈妈|峰谷电费|能耗复盘|空调待机|胶片校色|专业校色|暗房|把一整句无关紧要的说明文字做成大号黑体加粗|纸质书|暖米纸\s*[+/／、与和]\s*深松绿|暖纸松绿|黑曜炭\s*[+/／、与和]\s*香槟金|黑胶唱片|品相评级签|压片编号|晚高峰|临时甩站|末班车|车厢拥挤度|浓缩咖啡机|9\s*bar|预浸泡|萃出液重|粉水比|拉丝黄铜|电车|超充|续航余量|杭瑞|黄山|昱岭关/u;
+
+// Abstract logic engines must stay pure causal mechanisms: zero author names, zero brand names, zero raw hex codes.
+const ABSTRACT_LOGIC_FORBIDDEN_RE =
+  /\b(?:Albers|Itten|Arnheim|Garner|Treisman|Wolfe|Bertin|Munzner|Helmholtz|Kohlrausch|Fairchild|PCCS|Bezold|Rubin|Wagemans|Rosenholtz|Piepenbrock|Kobayashi|Nayatani|Skau|Kosara|Spence|Lewandowsky|Radix|Material\s*3|Apple|Airbnb|Flighty|Copilot|Linear|Stripe|Wise|Monzo|Braun|Aesop|Notion|Figma|Calm|Headspace|Things\s*3|Cooper|Norman|Gerstner|Lavie|Tractinsky|Rams|Hoober|Fritsch|Carlson|Comeau|PassKit|Wallet|Anthropic)\b|#[0-9a-fA-F]{3,8}\b/iu;
+
+// Anti-stitching bullet ratchet (target <=250 non-ws chars; hard default ceiling <=600 for untouched legacy drawers;
+// refactored files ratchet strictly <=260 and cannot grow upward).
+const DEFAULT_MAX_BULLET_CHARS = 600;
+const FILE_BULLET_CAP_OVERRIDES = {
+  "SKILL.md": 300,
+  "references/adoption.md": 260,
+  "references/project-setup.md": 260,
+  "references/framing-and-conflict.md": 260,
+  "references/design-reasoning.md": 260,
+  "references/design-reasoning-visual.md": 260,
+  "references/visual-language.md": 260,
+  "references/layout-typography.md": 260,
+  "references/color-systems.md": 260,
+  "references/color-palettes.md": 260,
+  "references/patterns-data-forms.md": 260,
+  "references/ui-compilation.md": 260,
+};
+// Strong prohibition density cap (per 1,000 non-ws chars; Phase 1/2 target ratchets toward <=1.5/1k).
+const MAX_PROHIBITION_PER_1K = 2.6;
+const STRONG_PROHIBITION_RE = /严禁|绝不|切勿|不得|禁止/gu;
+// Dual-track runtime core base ceiling (SKILL.md + 2 reasoning engines + visual-language + ui-compilation + verification).
+const CORE_RUNTIME_BASE_FILES = [
+  "SKILL.md",
+  "references/design-reasoning.md",
+  "references/design-reasoning-visual.md",
+  "references/visual-language.md",
+  "references/ui-compilation.md",
+  "references/verification.md",
+];
+const CORE_RUNTIME_BASE_CAP = 42000;
+
 // Per-file anti-bloat caps (prevent monolithic files / "read 1, get 3 irrelevant" context bloat,
 // NOT a cap on total knowledge volume — split drawers along task boundaries rather than lossily compressing).
 const DESIGN_BUDGETS = {
   "SKILL.md": 6500,
+  "references/framing-and-conflict.md": 10000,
   "references/design-reasoning.md": 12000,
   "references/design-reasoning-visual.md": 12000,
   "references/design-method.md": 12000,
   "references/verification.md": 10000,
+  "references/project-setup.md": 10000,
   "references/adoption.md": 12000,
   "references/patterns.md": 12000,
   "references/patterns-data-forms.md": 12000,
   "references/patterns-surfaces.md": 12000,
   "references/visual-language.md": 12000,
   "references/color-systems.md": 12000,
+  "references/color-palettes.md": 12000,
   "references/layout-typography.md": 12000,
   "references/motion.md": 12000,
+  "references/ui-compilation.md": 10000,
 };
 const COLD_REFERENCE_FILES = new Set(["references/sources.md", "references/reference-routing.md"]);
 
@@ -411,7 +453,17 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     return file.data.toString("utf8");
   };
 
-  // 1. Guard tags: every registered guard present exactly once in its owner file; no unregistered/typo guards anywhere.
+  // 1. Guard tags: globally unique SSOT ownership across DESIGN_GUARDS; every registered guard present exactly once in its owner file; no unregistered/typo guards anywhere.
+  const guardOwners = new Map();
+  for (const [ownerFile, ids] of Object.entries(DESIGN_GUARDS)) {
+    for (const id of ids) {
+      assert.ok(
+        !guardOwners.has(id),
+        `Duplicate guard "${id}" registered in both ${guardOwners.get(id)} and ${ownerFile}; each guard must live solely in its SSOT owner file`,
+      );
+      guardOwners.set(id, ownerFile);
+    }
+  }
   const guardRe = /<!--\s*guard:([a-z0-9-]+)\s*-->/gu;
   for (const file of skill.files) {
     if (!file.relative.endsWith(".md")) continue;
@@ -428,21 +480,49 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     }
   }
 
-  // 2. Skeleton: two-stage chain, Step 1–6 in order, line budget, character budgets (HTML comments excluded),
-  //    and every substantive section in both design-reasoning engines carries an explicit pointer to its downstream landing.
+  // 1b. Exam-leak guard: verbatim eval prompts/feedback must never leak into skills/design-resource/**.
+  for (const file of skill.files) {
+    if (!/\.(md|m?js)$/iu.test(file.relative)) continue;
+    const text = file.data.toString("utf8");
+    const evalLeak = FORBIDDEN_EVAL_LEAK_RE.exec(text);
+    assert.equal(
+      evalLeak,
+      null,
+      `Eval prompt/feedback leak ("${evalLeak?.[0]}") in design-resource/${file.relative}; generalize into causal design logic/experience`,
+    );
+  }
+
+  // 1c. Abstract logic purity guard: zero author names, brand names, or raw hexes in abstract logic engines.
+  for (const rel of ["references/design-reasoning.md", "references/design-reasoning-visual.md", "references/framing-and-conflict.md"]) {
+    const plain = stripHtmlComments(read(rel)).replace(/\]\([^)]*\)/gu, "]()");
+    const hit = ABSTRACT_LOGIC_FORBIDDEN_RE.exec(plain);
+    assert.equal(
+      hit,
+      null,
+      `Abstract logic layer violation ("${hit?.[0]}") in design-resource/${rel}; move author/brand citations to sources.md or experience drawers`,
+    );
+  }
+
+  // 2. Skeleton: two-stage chain (with 3-layer Design Programme), Step 1–6 in order, line budget, character budgets (HTML comments excluded),
+  //    and every substantive section in abstract reasoning engines carries an explicit pointer to its downstream landing.
   const skillMd = read("SKILL.md");
+  const framingMd = read("references/framing-and-conflict.md");
   const reasoningMd = read("references/design-reasoning.md");
   const reasoningVisualMd = read("references/design-reasoning-visual.md");
-  assert.match(skillMd, /^---\r?\nname: design-resource\r?\ndescription: .*产品目标 → 体验目标 → 项目设计程序.*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
-  assert.match(skillMd, /产品目标 → 体验目标 → 项目设计程序[\s\S]*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑/u);
-  assert.match(reasoningMd, /产品目标 → 体验目标 → 项目设计程序[\s\S]*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
+  const projectSetupMd = read("references/project-setup.md");
+  assert.match(skillMd, /^---\r?\nname: design-resource\r?\ndescription: .*产品目标 → 体验目标 → 项目设计程序（全站不变量 × 场景可变轴 × 有界局部领域物件豁免区）.*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
+  assert.match(skillMd, /产品目标 → 体验目标 → 项目设计程序（全站不变量 × 场景可变轴 × 有界局部领域物件豁免区）[\s\S]*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑/u);
+  assert.match(framingMd, /产品目标 → 体验目标 → 项目设计程序（全站不变量 × 场景可变轴 × 有界局部领域物件豁免区）[\s\S]*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
+  assert.match(reasoningMd, /产品目标 → 体验目标 → 项目设计程序（全站不变量 × 场景可变轴 × 有界局部领域物件豁免区）[\s\S]*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
   assert.match(reasoningVisualMd, /（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
-  for (const [relName, content] of [
-    ["design-reasoning.md", reasoningMd],
-    ["design-reasoning-visual.md", reasoningVisualMd],
+  assert.match(projectSetupMd, /全站不变量 × 场景可变轴 × 有界局部领域物件豁免区/u);
+  for (const [relName, content, minSecs] of [
+    ["framing-and-conflict.md", framingMd, 3],
+    ["design-reasoning.md", reasoningMd, 4],
+    ["design-reasoning-visual.md", reasoningVisualMd, 4],
   ]) {
     const sections = content.split(/^## /mu).slice(1);
-    assert.ok(sections.length >= 4, `${relName} has unexpectedly few sections (${sections.length})`);
+    assert.ok(sections.length >= minSecs, `${relName} has unexpectedly few sections (${sections.length})`);
     for (const sec of sections) {
       const title = sec.split(/\r?\n/u, 1)[0].trim();
       if (title === "抽象逻辑与经验层的边界") continue;
@@ -466,11 +546,61 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     assert.ok(n <= budget, `design-resource/${rel} has ${n} non-whitespace chars (> ${budget} single-file cap; split into focused drawers rather than lossily compressing)`);
   }
   for (const file of skill.files) {
-    if (!file.relative.startsWith("references/") || !file.relative.endsWith(".md")) continue;
+    if (!file.relative.endsWith(".md")) continue;
     if (file.relative.startsWith("references/upstream/") || COLD_REFERENCE_FILES.has(file.relative)) continue;
-    const cap = DESIGN_BUDGETS[file.relative] ?? 12000;
-    const n = countNonWs(file.data.toString("utf8"));
-    assert.ok(n <= cap, `design-resource/${file.relative} has ${n} non-whitespace chars (> ${cap} single-file cap; split along task boundaries rather than lossily compressing)`);
+    const text = file.data.toString("utf8");
+    const n = countNonWs(text);
+    if (file.relative.startsWith("references/")) {
+      const cap = DESIGN_BUDGETS[file.relative] ?? 12000;
+      assert.ok(n <= cap, `design-resource/${file.relative} has ${n} non-whitespace chars (> ${cap} single-file cap; split along task boundaries rather than lossily compressing)`);
+    }
+    // Anti-stitching bullet cap & prohibition-wall density check on hot files.
+    const bulletCap = FILE_BULLET_CAP_OVERRIDES[file.relative] ?? DEFAULT_MAX_BULLET_CHARS;
+    let inFence = false;
+    const lines = text.split(/\r?\n/u);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (/^\s*(```|~~~)/u.test(line)) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+      if (/^\s*(?:[-*]|\d+\.)\s+/u.test(line)) {
+        const bLen = countNonWs(line);
+        assert.ok(
+          bLen <= bulletCap,
+          `design-resource/${file.relative}:${i + 1} has a stitched bullet of ${bLen} non-ws chars (> ${bulletCap} cap); split into atomic bullets (target <=250) or a compact table`,
+        );
+      }
+    }
+    const strongProhibitions = (stripHtmlComments(text).match(STRONG_PROHIBITION_RE) || []).length;
+    const prohibDensity = (strongProhibitions / Math.max(1, n)) * 1000;
+    assert.ok(
+      prohibDensity <= MAX_PROHIBITION_PER_1K,
+      `design-resource/${file.relative} has ${strongProhibitions} strong prohibitions (${prohibDensity.toFixed(2)}/1k chars > ${MAX_PROHIBITION_PER_1K}); rewrite prohibitions into forward-derivable causal logic`,
+    );
+  }
+  const coreBaseChars = CORE_RUNTIME_BASE_FILES.reduce((sum, rel) => sum + countNonWs(read(rel)), 0);
+  assert.ok(
+    coreBaseChars <= CORE_RUNTIME_BASE_CAP,
+    `design-resource core runtime base is ${coreBaseChars} non-ws chars (> ${CORE_RUNTIME_BASE_CAP} dual-track cap); trim cross-file duplication`,
+  );
+  const framingLoadChars = ["SKILL.md", "references/framing-and-conflict.md", "references/design-reasoning.md", "references/design-reasoning-visual.md"]
+    .reduce((sum, rel) => sum + countNonWs(read(rel)), 0);
+  assert.ok(
+    framingLoadChars <= 35000,
+    `design-resource 0->1 framing load is ${framingLoadChars} non-ws chars (> 35000 target)`,
+  );
+  for (const [label, combo] of [
+    ["visual+color+data", ["SKILL.md", "references/design-reasoning-visual.md", "references/color-systems.md", "references/patterns-data-forms.md"]],
+    ["visual+language+color", ["SKILL.md", "references/design-reasoning-visual.md", "references/visual-language.md", "references/color-systems.md"]],
+    ["visual+layout+color", ["SKILL.md", "references/design-reasoning-visual.md", "references/layout-typography.md", "references/color-systems.md"]],
+  ]) {
+    const consultChars = combo.reduce((sum, rel) => sum + countNonWs(read(rel)), 0);
+    assert.ok(
+      consultChars <= 35000,
+      `design-resource pure visual consultation (${label}) load is ${consultChars} non-ws chars (> 35000 target)`,
+    );
   }
 
   // 3. Shared protocol vocabulary stays identical across the files that exchange it.
@@ -483,9 +613,14 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   for (const term of ["[A. 硬伤阻断]", "[B. 体验与高级感提纯]", "SESSION.md", "scripts/annotate.js", ".ref-shots/", "scripts/token-lint.mjs"]) {
     assert.ok(adoption.includes(term), `adoption.md missing protocol term ${term}`);
   }
+  for (const term of ["SESSION.md", "scripts/capture.mjs", "scripts/token-lint.mjs", "data-artifact-zone"]) {
+    assert.ok(projectSetupMd.includes(term), `project-setup.md missing protocol term ${term}`);
+  }
 
-  // 4. Drawer routing: every leaf drawer (and visual reasoning engine) is reachable by an explicit "必读" trigger.
+  // 4. Drawer routing: every leaf drawer (and reasoning/framing/setup files) is reachable by an explicit "必读" trigger.
   for (const drawer of [
+    "framing-and-conflict.md",
+    "design-reasoning.md",
     "design-reasoning-visual.md",
     "layout-typography.md",
     "visual-language.md",
@@ -493,8 +628,12 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     "patterns-data-forms.md",
     "patterns-surfaces.md",
     "color-systems.md",
+    "color-palettes.md",
     "motion.md",
     "design-method.md",
+    "project-setup.md",
+    "adoption.md",
+    "ui-compilation.md",
     "verification.md",
   ]) {
     assert.ok(skillMd.includes(`必读 \`${drawer}\``), `SKILL.md routing table missing 必读 \`${drawer}\``);
@@ -539,6 +678,7 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   const capture = path.join(skill.sourceDir, "scripts", "capture.mjs");
   const help = spawnSync(process.execPath, [capture, "--help"], { encoding: "utf8", windowsHide: true });
   assert.equal(help.status, 0, `capture.mjs --help failed: ${help.stderr}`);
+  assert.match(help.stdout, /--ledger/u, "capture.mjs --help must document --ledger contract validation");
   assert.match(help.stdout, /assert/u, "capture.mjs --help must document the assert step for settled decisions");
   assert.match(help.stdout, /Minimal scenes\.json/u, "capture.mjs --help must include a minimal scenes.json example");
   assert.match(help.stdout, /"clip"/u, "capture.mjs --help must document clip selector usage");
@@ -561,6 +701,7 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.match(tlHelp.stdout, /--fail-on-raw/u, "token-lint.mjs --help must document --fail-on-raw quick usage");
   assert.match(tlHelp.stdout, /--surface/u, "token-lint.mjs --help must document --surface hygiene audit");
   assert.match(tlHelp.stdout, /--fail-on-hygiene/u, "token-lint.mjs --help must document --fail-on-hygiene");
+  assert.match(tlHelp.stdout, /feTurbulence/u, "token-lint.mjs --help must document feTurbulence noise filter check");
   const tlNoArgs = spawnSync(process.execPath, [tokenLint], { encoding: "utf8", windowsHide: true });
   assert.equal(tlNoArgs.status, 2, `token-lint.mjs without paths should exit 2, got ${tlNoArgs.status}`);
   const fixture = path.join(REPO_ROOT, "tests", "fixtures", "design-capture", "scenes.json");
@@ -576,25 +717,116 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     await writeFile(bad, JSON.stringify({ scenes: [{ steps: [{ click: 1 }] }] }), "utf8");
     const res = spawnSync(process.execPath, [capture, "--config", bad, "--dry-run"], { encoding: "utf8", windowsHide: true });
     assert.equal(res.status, 2, `capture.mjs should reject an invalid config with exit 2, got ${res.status}`);
+
+    // Offline --ledger schema validation + pre-code static contradiction detection
+    const okLedger = path.join(badConfigDir, "ledger-ok.json");
+    await writeFile(
+      okLedger,
+      JSON.stringify({
+        version: 1,
+        stage: { noScroll: true, polarity: "light", forbidFakeStatusBar: true, maxEnclosedBoxes: 1 },
+        slots: [{ id: "cta", selector: "[data-primary-cta]", role: "action", surface: "solid-heavy", scenes: ["2-alert"] }],
+        states: { "1-normal": { requiresAction: false }, "2-alert": { requiresAction: true } },
+      }),
+      "utf8",
+    );
+    const okLedRes = spawnSync(process.execPath, [capture, "--ledger", okLedger, "--dry-run"], { encoding: "utf8", windowsHide: true });
+    assert.equal(okLedRes.status, 0, `Valid --ledger --dry-run must exit 0: ${okLedRes.stderr}${okLedRes.stdout}`);
+
+    const conflictLedger = path.join(badConfigDir, "ledger-conflict.json");
+    await writeFile(
+      conflictLedger,
+      JSON.stringify({
+        version: 1,
+        slots: [{ id: "cta", selector: "[data-primary-cta]", role: "action", surface: "solid-heavy" }],
+        states: { "1-normal": { requiresAction: false } },
+      }),
+      "utf8",
+    );
+    const conflictRes = spawnSync(process.execPath, [capture, "--ledger", conflictLedger, "--dry-run"], { encoding: "utf8", windowsHide: true });
+    assert.equal(conflictRes.status, 1, `Pre-code static conflict (requiresAction=false + solid-heavy action) must exit 1: ${conflictRes.stdout}`);
+    assert.match(conflictRes.stdout, /ledger-static-conflict/u);
+
+    const badLedger = path.join(badConfigDir, "ledger-bad.json");
+    await writeFile(badLedger, JSON.stringify({ version: 99, geometry: [{ relation: "bogus" }] }), "utf8");
+    const badLedRes = spawnSync(process.execPath, [capture, "--ledger", badLedger, "--dry-run"], { encoding: "utf8", windowsHide: true });
+    assert.equal(badLedRes.status, 2, `Invalid --ledger schema must exit 2, got ${badLedRes.status}`);
+
+    const badPolLedger = path.join(badConfigDir, "ledger-bad-pol.json");
+    await writeFile(badPolLedger, JSON.stringify({ version: 1, states: { "1-normal": { polarity: "neon" } } }), "utf8");
+    const badPolRes = spawnSync(process.execPath, [capture, "--ledger", badPolLedger, "--dry-run"], { encoding: "utf8", windowsHide: true });
+    assert.equal(badPolRes.status, 2, `Invalid states.<scene>.polarity must exit 2, got ${badPolRes.status}`);
+    assert.match(badPolRes.stderr, /polarity must be "light" \| "dark"/u);
+
+    const badStateFields = path.join(badConfigDir, "ledger-bad-state-fields.json");
+    await writeFile(
+      badStateFields,
+      JSON.stringify({
+        version: 1,
+        focusGroups: [{ item: "[data-item]", maxActiveLines: 0, minContrastChannels: 5 }],
+        states: {
+          "1-normal": { allowScroll: "yes", maxEnclosedBoxes: -1, primaryCta: 42, maxAnchorShiftPx: -3 },
+        },
+      }),
+      "utf8",
+    );
+    const badSfRes = spawnSync(process.execPath, [capture, "--ledger", badStateFields, "--dry-run"], { encoding: "utf8", windowsHide: true });
+    assert.equal(badSfRes.status, 2, `Invalid states.<scene> / focusGroups fields must exit 2, got ${badSfRes.status}`);
+    assert.match(badSfRes.stderr, /maxActiveLines must be an integer >= 1/u);
+    assert.match(badSfRes.stderr, /minContrastChannels must be an integer 1\.\.3/u);
+    assert.match(badSfRes.stderr, /allowScroll must be boolean/u);
+    assert.match(badSfRes.stderr, /maxEnclosedBoxes must be a non-negative integer/u);
+    assert.match(badSfRes.stderr, /primaryCta must be string/u);
+    assert.match(badSfRes.stderr, /maxAnchorShiftPx must be >= 0/u);
   } finally {
     await cleanupTempDir(badConfigDir);
   }
 
-  // 8. Root maintenance contract & architecture rationale doc stay aligned (and rationale doc stays outside skills/).
+  // 8. Root repo contract (repo-wide scope + mandatory skill-doc pointers) & design-resource governance/architecture docs stay aligned
+  //    and strictly outside packaged runtime skill files.
   const repoAgentsMd = await readFile(path.join(REPO_ROOT, "AGENTS.md"), "utf8");
-  assert.match(repoAgentsMd, /变更范围与防劣化分档/u);
-  assert.match(repoAgentsMd, /核心架构与护栏变更门禁/u);
-  assert.match(repoAgentsMd, /动手修改前必须先向迭代者说清改动原因/u);
-  assert.match(repoAgentsMd, /产品目标 → 体验目标 → 项目设计程序.*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
-  assert.match(repoAgentsMd, /docs\/design-resource-architecture\.md/u);
-  assert.match(repoAgentsMd, /共性即跨风格硬标准/u);
-  assert.match(repoAgentsMd, /guard:/u);
-  assert.match(repoAgentsMd, /并非限制整个知识库的内容总量/u);
-  assert.match(repoAgentsMd, /严禁为了腾出单文件字数余量而强行有损压缩信息/u);
+  assert.equal(leakRe.exec(repoAgentsMd), null, "Project/framework-specific leak in AGENTS.md");
   assert.match(repoAgentsMd, /脚本优先与前置结构化原则/u);
   assert.match(repoAgentsMd, /绝不硬搞脚本/u);
   assert.match(repoAgentsMd, /迭代防过拟合与评测实事求是/u);
   assert.match(repoAgentsMd, /熟题与生题分账/u);
+  assert.match(repoAgentsMd, /docs\/design-resource-anti-degradation\.md/u);
+  assert.match(repoAgentsMd, /docs\/design-resource-architecture\.md/u);
+  assert.doesNotMatch(
+    repoAgentsMd,
+    /^#{2,4}\s*(?:变更范围与防劣化分档|核心架构与护栏变更门禁)/mu,
+    "design-resource-specific anti-degradation sections belong in docs/design-resource-anti-degradation.md, not repo-level AGENTS.md",
+  );
+
+  const antiDegDoc = await readFile(path.join(REPO_ROOT, "docs", "design-resource-anti-degradation.md"), "utf8");
+  assert.equal(leakRe.exec(antiDegDoc), null, "Project/framework-specific leak in docs/design-resource-anti-degradation.md");
+  assert.match(antiDegDoc, /1–5 层全链统一的「设计逻辑定义约束」/u);
+  assert.match(antiDegDoc, /去禁令正向推导/u);
+  assert.match(antiDegDoc, /正向可推导测试（去禁令检测/u);
+  assert.match(antiDegDoc, /变更范围与防劣化分档/u);
+  assert.match(antiDegDoc, /核心架构与护栏变更门禁/u);
+  assert.match(antiDegDoc, /动手修改前必须先向迭代者说清改动原因/u);
+  assert.match(antiDegDoc, /产品目标 → 体验目标 → 项目设计程序.*（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
+  assert.match(antiDegDoc, /共性即跨风格硬标准/u);
+  assert.match(antiDegDoc, /guard:/u);
+  assert.match(antiDegDoc, /并非限制整个知识库的内容总量/u);
+  assert.match(antiDegDoc, /严禁为了腾出单文件字数余量而强行有损压缩信息/u);
+  assert.match(antiDegDoc, /清淤三步闸门/u);
+  assert.match(antiDegDoc, /双轨上下文预算/u);
+  assert.match(antiDegDoc, /未验证变更禁发红线/u);
+  assert.match(antiDegDoc, /8 类系统性根因清单/u);
+  assert.match(antiDegDoc, /两级评测金字塔/u);
+  assert.match(antiDegDoc, /L1 · 2 分钟「设计决策逻辑单测」/u);
+  assert.match(antiDegDoc, /绝不意味着“扎实的第一性原理视觉因果逻辑已触及天花板”/u);
+  assert.ok(
+    !skill.files.some((f) => f.relative.includes("design-resource-anti-degradation")),
+    "docs/design-resource-anti-degradation.md must stay outside packaged runtime skill files",
+  );
+
+  const protocolDoc = await readFile(path.join(REPO_ROOT, "evals", "design-resource", "PROTOCOL.md"), "utf8");
+  assert.match(protocolDoc, /两级评测金字塔/u);
+  assert.match(protocolDoc, /L1 · 2 分钟设计决策逻辑单测/u);
+  assert.match(protocolDoc, /L2 · 端到端陌生 Holdout 实画盲测/u);
 
   const archDoc = await readFile(path.join(REPO_ROOT, "docs", "design-resource-architecture.md"), "utf8");
   assert.equal(leakRe.exec(archDoc), null, "Project/framework-specific leak in docs/design-resource-architecture.md");
@@ -602,6 +834,7 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.match(archDoc, /（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
   assert.match(archDoc, /分层契约总表/u);
   assert.match(archDoc, /防劣化体系/u);
+  assert.match(archDoc, /docs\/design-resource-anti-degradation\.md/u);
   assert.match(archDoc, /设计资源生命周期与上下文卫生治理/u);
   assert.match(archDoc, /不限制内容总量|而不是卡死整个知识库的总容量/u);
   assert.match(archDoc, /绝不为了余量不够而强行有损压缩/u);
@@ -846,6 +1079,135 @@ test("token-lint.mjs catches raw literals, undefined vars, JSON token sources, e
     { encoding: "utf8", windowsHide: true },
   );
   assert.equal(missingSurfRes.status, 2, `Missing --surface dir must exit 2, got ${missingSurfRes.status}`);
+
+  // 10. Full-page / CSS <feTurbulence> noise filter interception (with zero false positives on comments & small <=128px icons)
+  const turbDir = await createTempDir("wf-token-lint-turb-");
+  t.after(async () => cleanupTempDir(turbDir));
+  const b64TurbSvg = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.8"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`,
+  ).toString("base64");
+
+  await writeFile(path.join(turbDir, "tokens.css"), ":root { --c: #141923; }\n", "utf8");
+  await writeFile(
+    path.join(turbDir, "clean-turb.html"),
+    `<!doctype html><head><style>
+      /* url("data:image/svg+xml,<svg><feTurbulence/></svg>") commented out must not trigger */
+      body { background: var(--c); }
+    </style></head><body>
+      <!-- <svg width="100%" height="100%"><filter id="c"><feTurbulence/></filter></svg> -->
+      <svg width="48" height="48" viewBox="0 0 48 48"><defs><filter id="small-n"><feTurbulence baseFrequency="0.9"/></filter></defs><rect width="48" height="48" filter="url(#small-n)"/></svg>
+      <img width="48" height="48" src="data:image/svg+xml;base64,${b64TurbSvg}" alt="icon">
+    </body>`,
+    "utf8",
+  );
+  const turbCleanRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(turbDir, "tokens.css"), "--fail-on-raw", "--json", path.join(turbDir, "clean-turb.html")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(turbCleanRes.status, 0, `Clean small <=128px SVG/img & commented feTurbulence must exit 0: ${turbCleanRes.stdout}${turbCleanRes.stderr}`);
+  assert.deepEqual(JSON.parse(turbCleanRes.stdout).svgNoiseFilters, []);
+
+  await writeFile(
+    path.join(turbDir, "css-turb.css"),
+    `body::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise'/%3E%3C/filter%3E%3C/svg%3E"); }\n`,
+    "utf8",
+  );
+  const cssTurbRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(turbDir, "tokens.css"), "--fail-on-raw", "--json", path.join(turbDir, "css-turb.css")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(cssTurbRes.status, 1, `URL-encoded CSS data:image/svg+xml feTurbulence must fail --fail-on-raw: ${cssTurbRes.stdout}`);
+  assert.equal(JSON.parse(cssTurbRes.stdout).svgNoiseFilters.length, 1);
+  assert.equal(JSON.parse(cssTurbRes.stdout).svgNoiseFilters[0].kind, "css-data-uri");
+
+  await writeFile(
+    path.join(turbDir, "b64-turb.css"),
+    `body::after { background-image: url("data:image/svg+xml;base64,${b64TurbSvg}"); }\n`,
+    "utf8",
+  );
+  const b64TurbRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(turbDir, "tokens.css"), "--fail-on-raw", "--json", path.join(turbDir, "b64-turb.css")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(b64TurbRes.status, 1, `Base64 CSS data:image/svg+xml feTurbulence must fail --fail-on-raw: ${b64TurbRes.stdout}`);
+  assert.equal(JSON.parse(b64TurbRes.stdout).svgNoiseFilters[0].kind, "css-data-uri");
+
+  await writeFile(
+    path.join(turbDir, "zero-svg.html"),
+    `<!doctype html><body><svg width="0" height="0"><defs><filter id="hidden-n"><feTurbulence/></filter></defs></svg></body>`,
+    "utf8",
+  );
+  const zeroSvgRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(turbDir, "tokens.css"), "--fail-on-raw", "--json", path.join(turbDir, "zero-svg.html")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(zeroSvgRes.status, 1, `Zero-sized hidden filter <svg width="0" height="0"> must fail --fail-on-raw: ${zeroSvgRes.stdout}`);
+  assert.equal(JSON.parse(zeroSvgRes.stdout).svgNoiseFilters.length, 1);
+
+  await writeFile(
+    path.join(turbDir, "inline-ref.html"),
+    `<!doctype html><body><svg width="48" height="48"><defs><filter id="in-n"><feTurbulence/></filter></defs></svg><main style="filter: url(#in-n)">x</main></body>`,
+    "utf8",
+  );
+  const inlineRefRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(turbDir, "tokens.css"), "--fail-on-raw", "--json", path.join(turbDir, "inline-ref.html")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(inlineRefRes.status, 1, `Inline style filter:url(#id) referencing 48px <svg> must fail: ${inlineRefRes.stdout}`);
+  assert.equal(JSON.parse(inlineRefRes.stdout).svgNoiseFilters[0].kind, "svg-filter-ref");
+
+  await writeFile(
+    path.join(turbDir, "pct-style.html"),
+    `<!doctype html><body><svg width="64" height="64" style="width:100%;height:100%"><defs><filter id="p-n"><feTurbulence/></filter></defs><rect width="100%" height="100%" filter="url(#p-n)"/></svg></body>`,
+    "utf8",
+  );
+  const pctStyleRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(turbDir, "tokens.css"), "--fail-on-raw", "--json", path.join(turbDir, "pct-style.html")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(pctStyleRes.status, 1, `Inline style width:100% overriding 64px attr must fail: ${pctStyleRes.stdout}`);
+
+  await writeFile(
+    path.join(turbDir, "img-turb.html"),
+    `<!doctype html><body><img src="data:image/svg+xml;base64,${b64TurbSvg}" style="position:fixed;inset:0;width:100vw;height:100vh"></body>`,
+    "utf8",
+  );
+  const imgTurbRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--tokens", path.join(turbDir, "tokens.css"), "--fail-on-raw", "--json", path.join(turbDir, "img-turb.html")],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(imgTurbRes.status, 1, `Full-page <img> base64 feTurbulence must fail: ${imgTurbRes.stdout}`);
+  assert.equal(JSON.parse(imgTurbRes.stdout).svgNoiseFilters[0].kind, "img-data-uri");
+
+  await mkdir(path.join(turbDir, "prototype"), { recursive: true });
+  await writeFile(
+    path.join(turbDir, "prototype", "ext.css"),
+    `.page { filter: url(#ext-grain); }\n`,
+    "utf8",
+  );
+  await writeFile(
+    path.join(turbDir, "prototype", "full-turb.html"),
+    `<!doctype html><head><link rel="stylesheet" href="ext.css"></head><body>
+      <svg width="48" height="48"><svg width="16" height="16"><circle cx="8" cy="8" r="4"/></svg><defs><filter id="ext-grain"><feTurbulence type="fractalNoise" baseFrequency="0.8"/></filter></defs></svg>
+    </body>`,
+    "utf8",
+  );
+  const surfTurbRes = spawnSync(
+    process.execPath,
+    [tokenLint, "--surface", turbDir, "--fail-on-hygiene", "--json"],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(surfTurbRes.status, 1, `--surface --fail-on-hygiene must catch cross-file CSS url(#id) SVG feTurbulence: ${surfTurbRes.stdout}`);
+  const surfTurbJson = JSON.parse(surfTurbRes.stdout);
+  assert.equal(surfTurbJson.surface.svgNoiseFilters.length, 1);
+  assert.equal(surfTurbJson.surface.svgNoiseFilters[0].kind, "svg-filter-ref");
 });
 
 

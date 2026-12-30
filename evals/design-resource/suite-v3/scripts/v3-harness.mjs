@@ -1011,7 +1011,13 @@ function gradeTrace(traceFile) {
         if (refM) {
           readDrawers.add(refM[1]);
           const lowerRef = refM[1].toLowerCase();
-          if (lowerRef === "design-reasoning.md" || lowerRef === "design-reasoning-visual.md") readDesignReasoning = true;
+          if (
+            lowerRef === "design-reasoning.md" ||
+            lowerRef === "design-reasoning-visual.md" ||
+            lowerRef === "framing-and-conflict.md"
+          ) {
+            readDesignReasoning = true;
+          }
         }
       }
     }
@@ -1046,9 +1052,12 @@ function gradeTrace(traceFile) {
   const experienceDrawers = [...readDrawers].filter(
     (d) =>
       ![
+        "framing-and-conflict.md",
         "design-reasoning.md",
         "design-reasoning-visual.md",
+        "ui-compilation.md",
         "verification.md",
+        "project-setup.md",
         "adoption.md",
         "reference-routing.md",
         "sources.md",

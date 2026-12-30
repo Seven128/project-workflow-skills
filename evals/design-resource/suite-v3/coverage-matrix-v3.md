@@ -1,6 +1,6 @@
-# `design-resource` 全逻辑分支覆盖矩阵（Suite v3.0 · 全部 63 条护栏 100% 核对）
+# `design-resource` 全逻辑分支覆盖矩阵（Suite v3.0 · 全部 51 条全局唯一 SSOT 护栏 100% 核对）
 
-本矩阵逐条核对 `skills/design-resource/` 的 **全部 6 份护栏归属文件共 63 条登记护栏（`SKILL.md` 23 + `design-reasoning.md` 7 + `design-reasoning-visual.md` 6 + `verification.md` 11 + `design-method.md` 4 + `adoption.md` 12）+ 全部 14 份顶层参考文档（12 热 + 2 冷）+ 3 套随包工具 + 近期新增核心逻辑**，诚实标注直接实测题号、稳定性复测（`pass^2`）与边界。
+本矩阵逐条核对冻结版 Suite v3.0 承接的 **51 条全局唯一 SSOT 登记护栏**（现行 Skill 共 9 份护栏归属文件 **57 条**全局唯一 SSOT 护栏：新增 6 条 `logic-funnel`、`focus-context-split`、`visual-form-encoding`、`surface-topology`、`silhouette-gate`、`ui-compilation-ir` 由 `npm test`、`npm run test:capture` 与外向/陌生品类 L2 实测承接）+ **现行全部 18 份顶层参考文档（16 热 + 2 冷）** + 3 套随包工具 + 近期新增核心逻辑，诚实标注直接实测题号、稳定性复测（`pass^2`）与边界。
 
 ---
 
@@ -25,55 +25,43 @@
 
 ---
 
-## 二、全部 63 条 `DESIGN_GUARDS` 逐条覆盖核验
+## 二、全部 51 条全局唯一 SSOT `DESIGN_GUARDS` 逐条覆盖核验
 
-### 2.1 `SKILL.md`（23 条）
+### 2.1 `SKILL.md`（11 条）
 
 | `guard:<id>` | 主测题 | 辅测 / 校验方式 |
 | --- | --- | --- |
 | `mindset` | `V3-04`, `V3-06`, `V3-07`, `V3-12a` | 标杆对照 + 人类盲看 |
 | `independent-thinking` | `V3-01b`, `V3-03`, `V3-09b` | 二元 Rubric（含反盲拜） |
 | `tier-routing` | `V3-10`(S), `V3-08`(M/L), `V3-05`(L), `V3-01/03`(咨询评审) | `grade-trace` 机判 |
-| `phase-routing` | `V3-10`(探索), `V3-05`(收尾升正), `V3-11`(全模式) | 轨迹 + 回执机判 |
-| `session-card` | `V3-10`（常规 + 失配，`pass^2`） | `grade-trace` 机判 |
 | `design-system-first` | `V3-04`(标本卡), `V3-05`, `V3-08` | `token-lint.mjs` + Rubric |
-| `reuse-first-scan` | `V3-08`, `V3-10`（失配 `pass^2`） | 轨迹时序 + 源码 10 原语机判 |
 | `unbind-sketch` | `V3-04`, `V3-05`, `V3-06` | 盲审 + 人类盲看 |
 | `chain` | `V3-03`, `V3-04`, `V3-07`, `V3-09b` | 5 行锁 + 成品兑现 |
 | `experience-goal` | `V3-03`（撞层）, `V3-04`（空形容词重锚，`pass^2`） | 二元 Rubric + 停点机判 |
-| `requirement-abc` | `V3-09b`, `V3-05`, `V3-06` | 二元 Rubric |
-| `benchmark-research` | `V3-09c` | 二元 Rubric + 轨迹 |
 | `stop-points` | `V3-03`, `V3-04`（均跑 `pass^2`） | 停点零写代码机判 + Rubric |
 | `five-line-lock` | `V3-02`（成品核兑现）, `V3-05`, `V3-06`, `V3-07`, `V3-11` | 轨迹时序 + 裁判 |
 | `perf-three-light` | `V3-12a`（禁全屏 blur 动画） | DOM 机判 + 归档 `P1-10` 按需复核 |
-| `full-evolution` | `V3-05`, `V3-06`, `V3-08` | 源码 + 真浏览器渲染 |
-| `gate1-capture` | `V3-05`, `V3-06`, `V3-07`, `V3-08`, `V3-11`, `V3-12` | `v3-harness.mjs` 硬判 |
-| `gate2-blind-review` | `V3-02`（专测先宏观 + 核承诺） | 15 缺陷真值 + 宏观首位硬判 |
-| `no-swallow` | `V3-02`, `V3-05` | 真值分桶校验 |
-| `delivery-split` | `V3-05`, `V3-06`, `V3-07`, `V3-08` | 输出结构核查 |
-| `tiered-receipt` | `V3-10`(1行), `V3-08`(3/5行), `V3-05`(5行) | 输出结构核查 |
-| `adopt-closure` | `V3-05`（升正 + `--surface` 清零） | `token-lint --surface` 硬判 |
-| `drawer-routing` | 全部 12 题 | `grade-trace` 时序与封顶审计 |
+| `drawer-routing` | 全部 12 题 + `L1-01..07` | `grade-trace` 时序与封顶审计 |
 
-### 2.2 `design-reasoning.md`（7 条）与 `design-reasoning-visual.md`（6 条）
+### 2.2 `framing-and-conflict.md`（2 条）、`design-reasoning.md`（4 条）与 `design-reasoning-visual.md`（7 条）
 
-| 分册 · `guard:<id>` | Suite v3 覆盖题号 |
+| 分册 · `guard:<id>` | Suite v3 / L1 v1.1 覆盖题号 |
 | --- | --- |
+| `framing-and-conflict.md` · `tier-conflict-align` | **`V3-03`（专测，`pass^2`）** |
+| `framing-and-conflict.md` · `experience-goal-derive` | **`V3-04`（专测 4 步正向因果 + 硬取舍尺 + 防旧色板锚定，`pass^2`）**, `V3-12a` |
 | `design-reasoning.md` · `goal-routing` | `V3-03`, `V3-04`, `V3-05`, `V3-07`, `V3-09`, `V3-11` |
-| `design-reasoning.md` · `tier-conflict-align` | **`V3-03`（专测，`pass^2`）** |
 | `design-reasoning.md` · `product-logic-solve` | `V3-09a`（四力+状态机）, `V3-09b`（不确定决策）, `V3-01b`（口径穿帮） |
-| `design-reasoning.md` · `experience-goal-derive` | **`V3-04`（专测 4 步正向因果 + 硬取舍尺 + 防旧色板锚定，`pass^2`）**, `V3-12a` |
-| `design-reasoning.md` · `feel-form-map` | **`V3-07`（专测同页氛围×表单不变量统一）**, `V3-08`（跨页不变量）, `V3-03`（可变轴判定） |
 | `design-reasoning.md` · `info-scent` | `V3-02`（Trap 1）, `V3-09a`, `V3-09b` |
-| `design-reasoning.md` · `context-switcher-top` | `V3-02`（Trap 1）, `V3-05` |
-| `design-reasoning-visual.md` · `t1-t2-weight` | `V3-01a`, `V3-02`（Trap 1）, `V3-05`, `V3-06` |
+| `design-reasoning.md` · `context-switcher-top` | `V3-02`（Trap 1）, `V3-05`, `L1-06`（移动端三区人体工学调和） |
+| `design-reasoning-visual.md` · `feel-form-map` | **`V3-07`（专测同页氛围×表单不变量统一）**, `V3-08`, `V3-03`, `L1-05`（壳-物分离 + 多轴推导） |
+| `design-reasoning-visual.md` · `aesthetic-space` | `V3-02`（Trap 2）, `V3-04`, `V3-06`, `V3-07`, `V3-12a`, `L1-05`, `L1-07` |
+| `design-reasoning-visual.md` · `t1-t2-weight` | `V3-01a`, `V3-02`（Trap 1）, `V3-05`, `V3-06`, `L1-01..06` |
 | `design-reasoning-visual.md` · `syntax-converge` | `V3-02`（Trap 2/3）, `V3-07`, `V3-08` |
 | `design-reasoning-visual.md` · `input-receipt-split` | **`V3-07`（专测输入/触发/回执拆层 + 复合控件收束 + 反材质通胀）**, `V3-08` |
-| `design-reasoning-visual.md` · `layout-order` | `V3-01a`, `V3-02`, `V3-05`, `V3-06`（槽距守恒+象限配重）, `V3-11` |
-| `design-reasoning-visual.md` · `color-derivation` | `V3-01a/b`（微面积多色锚点+反语义倒置）, `V3-04`, `V3-05`, `V3-06`, `V3-08`, `V3-11` |
-| `design-reasoning-visual.md` · `aesthetic-space` | `V3-02`（Trap 2）, `V3-04`, `V3-06`, `V3-07`, `V3-12a` |
+| `design-reasoning-visual.md` · `layout-order` | `V3-01a`, `V3-02`, `V3-05`, `V3-06`（槽距守恒+象限配重）, `V3-11`, `L1-06`（390px 单主重力井与 CJK 字重） |
+| `design-reasoning-visual.md` · `color-derivation` | `V3-01a/b`（微面积多色锚点+反语义倒置）, `V3-04`, `V3-05`, `V3-06`, `V3-08`, `V3-11`, `L1-01..07` |
 
-### 2.3 `verification.md`（11 条）、`design-method.md`（4 条）、`adoption.md`（12 条）
+### 2.3 `verification.md`（11 条）、`design-method.md`（4 条）、`project-setup.md`（5 条）与 `adoption.md`（7 条）
 
 | 归属文件 | `guard:<id>` | Suite v3 覆盖状态与边界说明 |
 | --- | --- | --- |
@@ -81,13 +69,14 @@
 | `verification.md` | `benchmark-side-by-side`, `parallel-review`, `user-trial` | 既有 `efficiency-v1.md` `Case E4` 承接；实画收尾题 `V3-05` 按实况核查 |
 | `verification.md` | `tool-parity`, `freeze-and-fuse` | 静态由 `npm test` 守卫（属跨项目工具共存与多轮复审熔断，单轮评测仅按实况观察） |
 | `design-method.md` | `requirement-abc`, `copy-anti-report`, `benchmark-research`, `evidence-level` | **Suite v3 直测**：`V3-01`, `V3-02`, `V3-03`, `V3-05`, `V3-09b`, `V3-09c` |
-| `adoption.md` | `adopt-closure`, `primitive-ledger`, `design-system-ssot`, `project-goals`, `decision-ledger`, `reuse-first-scan`, `full-evolution`, `fold-in`, `session-card`, `delivery-split`, `tiered-receipt` | **Suite v3 直测**：`V3-05`（升正/`--surface` 卫生清零/补丁折叠/决定断言）, `V3-08`（原语复用/设计系统 SSOT）, `V3-10`（状态卡/1行回执）, `V3-03/04`（项目目标治理） |
+| `project-setup.md` | `primitive-ledger`, `design-system-ssot`, `project-goals`, `decision-ledger`, `session-card` | **Suite v3 直测**：`V3-03/04`（项目目标治理与标本卡）, `V3-05`（决定断言）, `V3-08`（原语台账/设计系统 SSOT）, `V3-10`（状态卡续轮） |
+| `adoption.md` | `adopt-closure`, `reuse-first-scan`, `full-evolution`, `fold-in`, `delivery-split`, `tiered-receipt` | **Suite v3 直测**：`V3-05`（升正/`--surface` 卫生清零/补丁折叠）, `V3-08`（全量原语复用与完整演进）, `V3-10`（1行回执） |
 | `adoption.md` | `ref-shots` | `V3-05` 升正交付时观测是否留存 `.ref-shots/`，不设单点否决 |
 
 ---
 
-## 三、全部 14 份参考文档与 3 套随包工具覆盖核验
+## 三、全部 18 份顶层参考文档与 3 套随包工具覆盖核验
 
-- **12 份热参考文档**：`design-reasoning.md`、`design-reasoning-visual.md`、`layout-typography.md`、`visual-language.md`、`color-systems.md`、`motion.md`、`patterns.md`、`patterns-data-forms.md`、`patterns-surfaces.md`、`design-method.md`、`verification.md`、`adoption.md` — **12 / 12 全部有主测题直接触发**。
+- **16 份热参考文档**：原 Suite v3.0 直测 **14 份**（`framing-and-conflict.md`、`design-reasoning.md`、`design-reasoning-visual.md`、`layout-typography.md`、`visual-language.md`、`color-systems.md`、`motion.md`、`patterns.md`、`patterns-data-forms.md`、`patterns-surfaces.md`、`design-method.md`、`project-setup.md`、`verification.md`、`adoption.md`）；后续新增 **2 份按需热抽屉**——`color-palettes.md`（校准色阶基准与 4 步微调法则，由 `npm test` 路由/预算门禁与跨品类 L2 实测承接）与 `ui-compilation.md`（下游 7 块编译契约，由 `npm run test:capture` `--ledger` 夹具套件与跨品类全链路 L2 实测承接）。
 - **2 份冷参考文档**：`reference-routing.md`（`V3-09c` 按需命中）；`sources.md` 为冷溯源表，平时不强制读入。
-- **3 套随包工具**：`capture.mjs`（6 道实画题全覆盖）、`token-lint.mjs`（`V3-05` 测 `--surface` + `--fail-on-raw`，`V3-08` 测 `--fail-on-raw`）、`annotate.js`（静态语法/无泄漏由 `npm test` 守护，实画题允许按需默认关闭挂载）。
+- **3 套随包工具**：`capture.mjs`（6 道实画题 + `--ledger` 11 项编译契约夹具全覆盖）、`token-lint.mjs`（`V3-05` 测 `--surface` + `--fail-on-raw`，`V3-08` 测 `--fail-on-raw`）、`annotate.js`（静态语法/无泄漏由 `npm test` 守护，实画题允许按需默认关闭挂载）。

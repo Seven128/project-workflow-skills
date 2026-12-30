@@ -263,6 +263,113 @@
       "url": "ellipsis-modal-focus.html?confirm-no-form",
       "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
       "fullPage": false
+    },
+    {
+      // calibrated aesthetic clean dark: 6 modular sizes, dark 12% light hairlines, pure inset slot, 4 categorical swatches/charts, cross-polarity warm/cool, tiny 48px feTurbulence -> 0 A & 0 false positives
+      "name": "aesthetic-clean-dark",
+      "url": "aesthetic-calibration.html?dark-clean",
+      "colorScheme": "dark",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // calibrated warm-on-cool clean: single warm ticket on cool shell + explicit data-warm-cool-ok -> 0 A & 0 gray-temperature
+      "name": "aesthetic-clean-warm-cool",
+      "url": "aesthetic-calibration.html?warm-on-cool",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // calibrated defects: 7 font sizes (>6), 4 wide rainbow buttons (accent-budget), double outer drop-shadow nested cards, full-page body::before feTurbulence
+      "name": "aesthetic-defects",
+      "url": "aesthetic-calibration.html?defects",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // calibrated dark harsh defects: 4 harsh 28% dark hairlines, muddled same-tier dark warm+cool grays, full-viewport inline SVG feTurbulence
+      "name": "aesthetic-dark-harsh-defects",
+      "url": "aesthetic-calibration.html?dark-harsh",
+      "colorScheme": "dark",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // calibrated edge defects: multi-layer base64 feTurbulence, interactive buttons inside data-chart (accent-budget), light gradient over dark fallback (hairline-borders), body+card muddled light grays (gray-temperature)
+      "name": "aesthetic-edge-defects",
+      "url": "aesthetic-calibration.html?edge-defects",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // calibrated bypass defects: small host fixed ::before + full-viewport base64 img (fe-turbulence), wide text banners inside .chart-card (accent-budget), same-tier muddled neutral text grays (gray-temperature)
+      "name": "aesthetic-bypass-defects",
+      "url": "aesthetic-calibration.html?bypass-defects",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // bounded [data-artifact-zone] positive: square warm ticket (<45% viewport) inside cool rounded shell -> 0 A, 0 gray-temperature, 0 corner-mismatch
+      "name": "artifact-zone-clean",
+      "url": "aesthetic-calibration.html?artifact-clean",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // bounded [data-artifact-zone] negative: defects OUTSIDE the bounded zone must still trigger gray-temperature & corner-mismatch
+      "name": "artifact-zone-outside-defects",
+      "url": "aesthetic-calibration.html?artifact-outside",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // [data-artifact-zone] root abuse guard: placing attribute on <main> must NOT exempt gray-temperature or corner-mismatch
+      "name": "artifact-zone-root-abuse",
+      "url": "aesthetic-calibration.html?artifact-root-abuse",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // [data-artifact-zone] oversized abuse guard: container >=45% viewport area must NOT exempt gray-temperature or corner-mismatch
+      "name": "artifact-zone-oversized-abuse",
+      "url": "aesthetic-calibration.html?artifact-oversized-abuse",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // [data-artifact-zone] body abuse guard: placing attribute on <body> must NOT exempt gray-temperature or corner-mismatch
+      "name": "artifact-zone-body-abuse",
+      "url": "aesthetic-calibration.html?artifact-body-abuse",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // [data-artifact-zone] display:contents abuse guard: non-box wrapper must NOT exempt gray-temperature or corner-mismatch
+      "name": "artifact-zone-contents-abuse",
+      "url": "aesthetic-calibration.html?artifact-contents-abuse",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // [data-artifact-zone] escaping child abuse guard: position:fixed children escaping a tiny 16x16 wrapper must NOT be exempted
+      "name": "artifact-zone-escape-abuse",
+      "url": "aesthetic-calibration.html?artifact-escape-abuse",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // accent-budget same-hue flood guard: 4 separate wide high-chroma UI blocks of the SAME hue must trigger C:accent-budget
+      "name": "accent-same-hue-flood",
+      "url": "aesthetic-calibration.html?accent-same-hue-flood",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
+    },
+    {
+      // accent-budget nested child dedup guard: 2 top-level high-chroma containers with nested high-chroma children must stay info (not C)
+      "name": "accent-nested-clean",
+      "url": "aesthetic-calibration.html?accent-nested-clean",
+      "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
+      "fullPage": true
     }
   ]
 }

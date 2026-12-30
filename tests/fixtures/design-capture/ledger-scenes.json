@@ -1,0 +1,22 @@
+{
+  "baseUrl": "ledger-fixture.html",
+  "out": ".capture-ledger",
+  "viewport": { "width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": true },
+  "colorScheme": "light",
+  "gutter": 20,
+  "tokens": false,
+  "scenes": [
+    { "name": "clean-normal", "url": "?mode=clean-normal", "fullPage": true },
+    { "name": "clean-action", "url": "?mode=clean-action", "fullPage": true },
+    { "name": "clean-dark", "url": "?mode=clean-dark", "colorScheme": "dark", "fullPage": true },
+    { "name": "clean-subtle-compact", "url": "?mode=clean-subtle-compact", "fullPage": true },
+    { "name": "clean-indicator-only", "url": "?mode=clean-indicator-only", "fullPage": true },
+    { "name": "clean-pseudo-opacity", "url": "?mode=clean-pseudo-opacity", "fullPage": true },
+    { "name": "clean-flex-rows", "url": "?mode=clean-flex-rows", "fullPage": true },
+    { "name": "defects-stuffed-active", "url": "?mode=defects-stuffed-active", "fullPage": true },
+    { "name": "defects-base", "url": "?mode=defects-base", "fullPage": true },
+    { "name": "defects-shifted", "url": "?mode=defects-shifted", "fullPage": true },
+    { "name": "defects-dark", "url": "?mode=defects-dark", "colorScheme": "dark", "fullPage": true },
+    { "name": "defects-polarity-lock", "url": "?mode=defects-polarity-lock", "colorScheme": "dark", "fullPage": true }
+  ]
+}

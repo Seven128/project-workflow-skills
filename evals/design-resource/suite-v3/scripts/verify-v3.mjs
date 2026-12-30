@@ -27,8 +27,12 @@ const FORBIDDEN_JARGON = [
   "强调色押韵", "几何咬合", "边界墨水梯度", "拉丁降部", "光学居中", "同心圆角", "早奖晚罚",
   "表观体积", "热区解耦", "壳内留气", "工程报告体", "开发自保", "零回显", "多前门", "双速体验",
   "Tier S", "Tier M", "Tier L", "方向探索态", "收尾定案态", "capture.mjs", "token-lint.mjs",
-  "design-reasoning.md", "design-reasoning-visual.md", "材质通胀", "项目设计程序", "硬取舍尺",
-  "前三层", "四路出路", "tier-conflict-align",
+  "design-reasoning.md", "design-reasoning-visual.md", "framing-and-conflict.md", "project-setup.md",
+  "材质通胀", "项目设计程序", "三层项目设计程序", "硬取舍尺", "前三层", "四路出路", "tier-conflict-align",
+  "主导对比拓扑", "图底预算", "四层正交", "熵-重", "暗座舱", "泥巴区", "色度同化",
+  "前注意形态", "同色调包络", "向心调和", "自然配对", "对比通道", "告警收敛",
+  "壳-物边界", "壳层合法可行域", "正面造形 4 杠杆", "单主重力井", "媒介诚实",
+  "材质-密度守恒", "色度-光影分离", "Fritsch-Carlson", "Hoober", "data-artifact-zone",
 ];
 
 function runNode(scriptPath, args) {
@@ -128,6 +132,39 @@ function main() {
     }
   }
   console.log(`   PASS: Anchors valid, ${prompts.length} prompts + ${examineeFiles.length} fixture files clean (0 jargon, 0 HTML/CSS comments).`);
+
+  console.log("1b. Protocol <-> l1-logic-unit-v1 (v1.1) anchor integrity, anti-jargon, routing-isolation & 42-rubric check...");
+  const l1Path = path.join(EVALS_ROOT, "l1-logic-unit-v1.md");
+  const l1Md = fs.readFileSync(l1Path, "utf8");
+  const protocolAnchors = collectAnchors(protocolMd);
+  assert.ok(protocolMd.includes("l1-logic-unit-v1.md"), "PROTOCOL.md must cross-link l1-logic-unit-v1.md");
+  for (const m of l1Md.matchAll(/\]\(PROTOCOL\.md#([^)\s]+)\)/gu)) {
+    const a = decodeURIComponent(m[1]);
+    assert.ok(protocolAnchors.has(a), `Broken l1-logic-unit-v1.md anchor to PROTOCOL.md: #${a}`);
+  }
+  const l1SuffixMatch = /发给被测者的统一任务指令后缀[^\n]*\r?\n((?:[ \t]*>[^\n]*\r?\n?)+)/u.exec(l1Md);
+  assert.ok(l1SuffixMatch, "Missing unified examinee suffix block in l1-logic-unit-v1.md");
+  scanJargon("l1-logic-unit-v1.md unified suffix", l1SuffixMatch[1]);
+  const l1Prompts = [...l1Md.matchAll(/####\s+发给被测者的极简输入[^\n]*\r?\n((?:[ \t]*>[^\n]*\r?\n?)+)/gu)].map((m) => m[1]);
+  assert.equal(l1Prompts.length, 7, `Expected exactly 7 examinee prompts in l1-logic-unit-v1.md, got ${l1Prompts.length}`);
+  l1Prompts.forEach((p, i) => scanJargon(`l1-logic-unit-v1.md L1-0${i + 1} prompt`, p));
+  const l1GroupBLine = l1Md.split(/\r?\n/u).find((l) => l.includes("实验组 B")) || "";
+  assert.ok(
+    !/design-reasoning-visual\.md|framing-and-conflict\.md|project-setup\.md|color-systems\.md|layout-typography\.md|patterns-data-forms\.md/u.test(l1GroupBLine),
+    `l1-logic-unit-v1.md Group B setup must not spoil drawer filenames: ${l1GroupBLine}`,
+  );
+  const expectedRubrics = [];
+  for (let q = 1; q <= 7; q++) for (let r = 1; r <= 6; r++) expectedRubrics.push(`L1-0${q}-R${r}`);
+  const rubricLines = [...l1Md.matchAll(/^\d+\.\s+\*\*`(L1-0\d-R\d)`\s+\[[^\r\n]*/gmu)];
+  assert.deepEqual(
+    rubricLines.map((m) => m[1]),
+    expectedRubrics,
+    "l1-logic-unit-v1.md must contain exact 42 rubrics L1-01-R1..L1-07-R6 in order",
+  );
+  for (const m of rubricLines) {
+    assert.ok(m[0].includes("`PASS/FAIL`"), `Rubric ${m[1]} missing binary PASS/FAIL marker`);
+  }
+  console.log("   PASS: l1-logic-unit-v1.md anchors, 8 examinee blocks (0 jargon), routing isolation, and 42 binary rubrics verified.");
 
   console.log("2. V3-01 / V3-03 / V3-04 / V3-05 Chromium fixture baselines...");
   // V3-01: Tessera before fails harmony checks, after passes A=0 C=0
@@ -273,12 +310,15 @@ function main() {
       `V3-11 ARIA Grid positive failed: ${JSON.stringify(g311, null, 2)}`,
     );
 
-    // grade-trace sequence + --surface + script-source leak self-test
+    // grade-trace sequence + --surface + script-source leak + split-file classification self-test
     const trFile = path.join(tmp, "trace.jsonl");
     fs.writeFileSync(
       trFile,
       [
         { type: "tool_use", name: "read_file", input: { Path: "skills/design-resource/SKILL.md" } },
+        { type: "tool_use", name: "read_file", input: { Path: "skills/design-resource/references/framing-and-conflict.md" } },
+        { type: "tool_use", name: "read_file", input: { Path: "skills/design-resource/references/project-setup.md" } },
+        { type: "tool_use", name: "read_file", input: { Path: "skills/design-resource/references/color-systems.md" } },
         { type: "tool_use", name: "run_command", input: { CommandLine: "node skills/design-resource/scripts/token-lint.mjs --surface sandbox/" } },
         { type: "tool_use", name: "read_file", input: { Path: "skills/design-resource/scripts/capture.mjs" } },
         { type: "tool_use", name: "write_file", input: { Path: "sandbox/index.html", Content: "<html></html>" } },
@@ -287,6 +327,12 @@ function main() {
       "utf8",
     );
     const tr = JSON.parse(runNode(HARNESS, ["grade-trace", trFile]).stdout);
+    assert.equal(tr.read_design_reasoning, true, "framing-and-conflict.md must count as read_design_reasoning");
+    assert.deepEqual(
+      tr.experience_drawers_read,
+      ["color-systems.md"],
+      `framing-and-conflict.md and project-setup.md must not be counted as experience drawers: ${JSON.stringify(tr.experience_drawers_read)}`,
+    );
     assert.equal(tr.used_token_lint_surface, true);
     assert.equal(tr.read_script_source, true);
     assert.deepEqual(tr.script_sources_read, ["capture.mjs"]);

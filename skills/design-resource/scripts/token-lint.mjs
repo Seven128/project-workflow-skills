@@ -21,19 +21,20 @@ and across files:
   override layers selectors declared in >= --layers files (default 3) — the same component patched
                   in several places; fold the winning rules back into the component's owner file
   patch-named     file names that look like dated/patch layers (e.g. *-20241231.css, *-fix.css, overhaul*)
+  feTurbulence    CSS data:image/svg+xml or full-page inline SVG <feTurbulence> noise filters (stalls 2x renders)
 and with --surface <design-resource-dir>:
   surface hygiene ADOPTED.md snapshot bloat (>200 lines or >24KB), prototype/ -> candidates/ reverse deps,
                   multi-token HTML (single HTML loading >=2 *token*.css), !important hotspots (>=15/file),
-                  and active candidates/ inventory
+                  full-page/CSS <feTurbulence> noise filters, and active candidates/ inventory
 
-Exemptions: --* declarations, token source file itself, <svg> subtrees, url(...) & var(--opt, fallback) outer hooks.
+Exemptions: --* declarations, token source file itself, <svg> subtrees (for raw literals; small <=128x128 localized <svg> for feTurbulence), url(...) & var(--opt, fallback) outer hooks.
 
 Options:
   --tokens <file>     Token source (.css custom properties or .json); its own literals are exempt and vars are registered.
   --layers <n>        Cross-file threshold for override layers (default 3, min 2).
   --surface <dir>     Run design-resource surface hygiene audit on <dir> (scans <dir>/prototype if no paths given).
-  --fail-on-raw       Exit 1 if any raw color / font size / radius or undefined var(--…) is found.
-  --fail-on-hygiene   Exit 1 if --surface finds ADOPTED.md bloat, prototype->candidates reverse deps, or multi-token HTML.
+  --fail-on-raw       Exit 1 if any raw color / font size / radius, undefined var(--…), or SVG <feTurbulence> noise filter is found.
+  --fail-on-hygiene   Exit 1 if --surface finds ADOPTED.md bloat, prototype->candidates reverse deps, multi-token HTML, or SVG <feTurbulence> noise filters.
   --json              Print JSON instead of Markdown.
   --help, -h          Show this help (always use --help instead of reading source).
 
@@ -487,8 +488,186 @@ function stripVars(val) {
   return out;
 }
 
-function lintFile(file, isTokens) {
-  const r = { file, isTokens, colors: 0, fontSizes: 0, radii: 0, undefinedVars: 0, important: 0, samples: [], selectors: new Set(), declaredVars: new Set(), usedVars: [] };
+function extractTopLevelSvgBlocks(html) {
+  const blocks = [];
+  const re = /<\/?svg(?=\s|>|\/)/gi;
+  let i = 0;
+  let depth = 0;
+  let openStart = -1;
+  let openAttrs = "";
+  let innerStart = -1;
+  while (i < html.length) {
+    re.lastIndex = i;
+    const m = re.exec(html);
+    if (!m) break;
+    const isClose = m[0][1] === "/";
+    let j = m.index + m[0].length;
+    let q = "";
+    while (j < html.length) {
+      const ch = html[j];
+      if (q) {
+        if (ch === q) q = "";
+      } else if (ch === '"' || ch === "'") {
+        q = ch;
+      } else if (ch === ">") {
+        break;
+      }
+      j++;
+    }
+    const selfClosing = !isClose && html[j - 1] === "/";
+    if (!isClose) {
+      if (depth === 0 && !selfClosing) {
+        openStart = m.index;
+        openAttrs = html.slice(m.index + m[0].length, j);
+        innerStart = j + 1;
+      }
+      if (!selfClosing) depth++;
+    } else if (depth > 0) {
+      depth--;
+      if (depth === 0 && openStart >= 0) {
+        blocks.push({ attrs: openAttrs, inner: html.slice(innerStart, m.index) });
+        openStart = -1;
+      }
+    }
+    i = j + 1;
+  }
+  return blocks;
+}
+
+function decodeSvgDataUri(uri) {
+  if (!/data:image\/svg\+xml/i.test(uri)) return null;
+  const comma = uri.indexOf(",");
+  if (comma < 0) return null;
+  const meta = uri.slice(0, comma);
+  const payload = uri.slice(comma + 1);
+  if (/;base64/i.test(meta)) {
+    try {
+      return Buffer.from(payload.replace(/\s+/g, ""), "base64").toString("utf8");
+    } catch {
+      return null;
+    }
+  }
+  try {
+    return decodeURIComponent(payload);
+  } catch {
+    return payload;
+  }
+}
+
+function collectCssFilterRefs(cssText, out = new Set()) {
+  const cleanCss = stripCodeComments(cssText, false);
+  for (const m of cleanCss.matchAll(/url\(\s*["']?#([^"')]+)["']?\s*\)/gi)) {
+    if (m[1]) out.add(m[1].trim());
+  }
+  return out;
+}
+
+function collectFileCssFilterRefs(file, out = new Set()) {
+  const raw = fs.readFileSync(file, "utf8");
+  if (/\.css$/i.test(file)) {
+    collectCssFilterRefs(raw, out);
+    return out;
+  }
+  const cleanHtml = raw.replace(/<!--[\s\S]*?-->/g, "").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+  const allCss = [...cleanHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
+  collectCssFilterRefs(allCss, out);
+  const htmlNoStyle = cleanHtml.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
+  for (const { body } of extractInlineStyles(htmlNoStyle)) collectCssFilterRefs(body, out);
+  return out;
+}
+
+function detectSvgNoiseFilters(file, extraFilterRefs = null) {
+  const raw = fs.readFileSync(file, "utf8");
+  const isCss = /\.css$/i.test(file);
+  const hits = [];
+  const scanCssUrls = (cssText) => {
+    const cleanCss = stripCodeComments(cssText, false);
+    for (const m of cleanCss.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^)"'\s]+))\s*\)/gi)) {
+      const val = m[1] ?? m[2] ?? m[3] ?? "";
+      const decoded = decodeSvgDataUri(val);
+      if (decoded && /feTurbulence/i.test(decoded)) {
+        hits.push({ file, kind: "css-data-uri", sample: val.slice(0, 90) });
+      }
+    }
+  };
+  if (isCss) {
+    scanCssUrls(raw);
+    return hits;
+  }
+  const cleanHtml = raw.replace(/<!--[\s\S]*?-->/g, "").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+  const allCss = [...cleanHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
+  scanCssUrls(allCss);
+  const htmlNoStyle = cleanHtml.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
+  const inlineStyles = extractInlineStyles(htmlNoStyle);
+  for (const { body } of inlineStyles) scanCssUrls(body);
+
+  const localFilterRefs = new Set(extraFilterRefs || []);
+  collectCssFilterRefs(allCss, localFilterRefs);
+  for (const { body } of inlineStyles) collectCssFilterRefs(body, localFilterRefs);
+
+  const parseSmallPx = (s) => {
+    if (!s) return null;
+    const pm = /^(\d+(?:\.\d+)?)(?:px)?$/i.exec(s.trim());
+    return pm ? Number(pm[1]) : null;
+  };
+  const hasFullPageSizing = (attrs) =>
+    /\bposition\s*:\s*fixed\b|\binset\s*:\s*0\b|\b100(?:vw|vh)\b|\b100%|(?:width|height)\s*:\s*(?:100%|\d+(?:\.\d+)?(?:vw|vh))/i.test(attrs);
+  const hasOversizedInlineDim = (attrs) => {
+    const sm = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attrs);
+    const st = sm?.[1] ?? sm?.[2] ?? "";
+    if (!st) return false;
+    for (const dm of st.matchAll(/\b(?:width|height)\s*:\s*(\d+(?:\.\d+)?)px\b/gi)) {
+      if (Number(dm[1]) > 128) return true;
+    }
+    return false;
+  };
+
+  for (const m of htmlNoStyle.matchAll(/<img\b([^>]+)>/gi)) {
+    const attrs = m[1];
+    const sm = /\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(attrs);
+    const src = sm?.[1] ?? sm?.[2] ?? sm?.[3] ?? "";
+    const decoded = decodeSvgDataUri(src);
+    if (!decoded || !/feTurbulence/i.test(decoded)) continue;
+    const wm = /\bwidth\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s/>]+))/i.exec(attrs);
+    const hm = /\bheight\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s/>]+))/i.exec(attrs);
+    const wPx = parseSmallPx(wm?.[1] ?? wm?.[2] ?? wm?.[3]);
+    const hPx = parseSmallPx(hm?.[1] ?? hm?.[2] ?? hm?.[3]);
+    const isSmallImg =
+      wPx !== null && hPx !== null && wPx > 0 && hPx > 0 && wPx <= 128 && hPx <= 128 && !hasFullPageSizing(attrs) && !hasOversizedInlineDim(attrs);
+    if (!isSmallImg) {
+      hits.push({ file, kind: "img-data-uri", sample: src.slice(0, 90) });
+    }
+  }
+
+  for (const { attrs, inner } of extractTopLevelSvgBlocks(htmlNoStyle)) {
+    if (!/<\s*feTurbulence\b/i.test(inner)) continue;
+    const filterIds = [...inner.matchAll(/<filter\b[^>]*\bid\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)]
+      .map((fm) => fm[1] ?? fm[2])
+      .filter(Boolean);
+    const referencedInCss = filterIds.some((id) => localFilterRefs.has(id));
+    const wm = /\bwidth\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s/>]+))/i.exec(attrs);
+    const hm = /\bheight\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s/>]+))/i.exec(attrs);
+    const wPx = parseSmallPx(wm?.[1] ?? wm?.[2] ?? wm?.[3]);
+    const hPx = parseSmallPx(hm?.[1] ?? hm?.[2] ?? hm?.[3]);
+    const isSmallLocalized =
+      !referencedInCss &&
+      wPx !== null &&
+      hPx !== null &&
+      wPx > 0 &&
+      hPx > 0 &&
+      wPx <= 128 &&
+      hPx <= 128 &&
+      !hasFullPageSizing(attrs) &&
+      !hasOversizedInlineDim(attrs);
+    if (!isSmallLocalized) {
+      hits.push({ file, kind: referencedInCss ? "svg-filter-ref" : "inline-svg", sample: `<svg${attrs.slice(0, 70)}>...<feTurbulence>` });
+    }
+  }
+  return hits;
+}
+
+function lintFile(file, isTokens, extraFilterRefs = null) {
+  const r = { file, isTokens, colors: 0, fontSizes: 0, radii: 0, undefinedVars: 0, important: 0, samples: [], selectors: new Set(), declaredVars: new Set(), usedVars: [], svgNoiseFilters: detectSvgNoiseFilters(file, extraFilterRefs) };
   const { css, inline } = cssOf(file);
   const scanBody = (label, body) => {
     for (const decl of splitDecls(body)) {
@@ -683,7 +862,7 @@ function auditSurface(surfaceDir, scanResults) {
     .map(([f, count]) => ({ file: f.startsWith(abs + path.sep) ? rel(f) : path.basename(f), count }))
     .sort((a, b) => b.count - a.count);
 
-  // 5. Active candidates/ inventory
+  // 5. Active candidates/ inventory & SVG feTurbulence noise filter scan across prototype/ + candidates/
   const candidates = [];
   if (fs.existsSync(candDir) && fs.statSync(candDir).isDirectory()) {
     for (const ent of fs.readdirSync(candDir, { withFileTypes: true })) {
@@ -696,7 +875,35 @@ function auditSurface(surfaceDir, scanResults) {
     candidates.sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  return { dir: abs, adoptedBloat, reverseDeps, multiTokenHtml, importantHotspots, candidates };
+  const surfNoiseFiles = new Set();
+  const surfaceNoise = [];
+  const surfaceFilterRefs = new Set();
+  const surfaceScanTargets = [];
+  for (const r of scanResults) {
+    const absF = path.resolve(r.file);
+    if (surfNoiseFiles.has(absF)) continue;
+    surfNoiseFiles.add(absF);
+    surfaceScanTargets.push({ absF, label: absF.startsWith(abs + path.sep) ? rel(absF) : path.basename(absF) });
+  }
+  for (const subDir of [protoDir, candDir]) {
+    if (!fs.existsSync(subDir) || !fs.statSync(subDir).isDirectory()) continue;
+    const subFiles = [];
+    walkByExt(subDir, /\.(css|html?)$/i, subFiles);
+    for (const f of subFiles) {
+      const absF = path.resolve(f);
+      if (surfNoiseFiles.has(absF)) continue;
+      surfNoiseFiles.add(absF);
+      surfaceScanTargets.push({ absF, label: rel(absF) });
+    }
+  }
+  for (const { absF } of surfaceScanTargets) collectFileCssFilterRefs(absF, surfaceFilterRefs);
+  for (const { absF, label } of surfaceScanTargets) {
+    for (const h of detectSvgNoiseFilters(absF, surfaceFilterRefs)) {
+      surfaceNoise.push({ file: label, kind: h.kind, sample: h.sample });
+    }
+  }
+
+  return { dir: abs, adoptedBloat, reverseDeps, multiTokenHtml, importantHotspots, candidates, svgNoiseFilters: surfaceNoise };
 }
 
 function main() {
@@ -737,7 +944,11 @@ function main() {
       process.exit(2);
     }
   }
-  const results = [...new Set(files)].map((f) => lintFile(f, f === tokAbs || (!tokAbs && /token/i.test(path.basename(f)))));
+  const uniqueFiles = [...new Set(files)];
+  const globalFilterRefs = new Set();
+  for (const f of uniqueFiles) collectFileCssFilterRefs(f, globalFilterRefs);
+  if (tokAbs && /\.css$/i.test(tokAbs)) collectFileCssFilterRefs(tokAbs, globalFilterRefs);
+  const results = uniqueFiles.map((f) => lintFile(f, f === tokAbs || (!tokAbs && /token/i.test(path.basename(f))), globalFilterRefs));
   for (const r of results) for (const v of r.declaredVars) declaredVars.add(v);
   const checkUndef = Boolean(tokAbs) || results.some((r) => r.isTokens);
   if (checkUndef) {
@@ -768,6 +979,9 @@ function main() {
     }),
     { colors: 0, fontSizes: 0, radii: 0, undefinedVars: 0, important: 0 },
   );
+  const svgNoiseFilters = results.flatMap((r) =>
+    (r.svgNoiseFilters || []).map((h) => ({ file: path.basename(r.file), kind: h.kind, sample: h.sample })),
+  );
   const rawTotal = total.colors + total.fontSizes + total.radii + total.undefinedVars;
   let surface = null;
   if (a.surface) {
@@ -779,16 +993,17 @@ function main() {
     }
   }
   const hygieneFails = surface
-    ? (surface.adoptedBloat ? 1 : 0) + surface.reverseDeps.length + surface.multiTokenHtml.length
+    ? (surface.adoptedBloat ? 1 : 0) + surface.reverseDeps.length + surface.multiTokenHtml.length + surface.svgNoiseFilters.length
     : 0;
 
   if (a.json) {
     const payload = {
       tool: "token-lint",
-      files: results.map(({ selectors, declaredVars: _dv, usedVars: _uv, isTokens: _it, ...r }) => ({ ...r, selectors: selectors.size })),
+      files: results.map(({ selectors, declaredVars: _dv, usedVars: _uv, isTokens: _it, svgNoiseFilters: _snf, ...r }) => ({ ...r, selectors: selectors.size })),
       total,
       overrideLayers: layers.map(([s, f]) => ({ selector: s, files: f })),
       patchNamed,
+      svgNoiseFilters,
     };
     if (surface) payload.surface = surface;
     console.log(JSON.stringify(payload, null, 2));
@@ -796,7 +1011,7 @@ function main() {
     const L = [
       `# Token lint`,
       ``,
-      `${results.length} file(s) · raw colors ${total.colors} · raw font sizes ${total.fontSizes} · raw radii ${total.radii} · undefined vars ${total.undefinedVars} · !important ${total.important}`,
+      `${results.length} file(s) · raw colors ${total.colors} · raw font sizes ${total.fontSizes} · raw radii ${total.radii} · undefined vars ${total.undefinedVars} · !important ${total.important}${svgNoiseFilters.length ? ` · feTurbulence ${svgNoiseFilters.length}` : ""}`,
       ``,
       `| file | colors | font sizes | radii | undef vars | !important |`,
       `|---|---|---|---|---|---|`,
@@ -812,6 +1027,10 @@ function main() {
     L.push(``, `## Override layers (selector declared in ≥${a.layers} files): ${layers.length}`);
     for (const [s, f] of layers.slice(0, 25)) L.push(`- \`${s.replace(/`/g, "'")}\` × ${f.length}: ${[...new Set(f)].join(", ")}`);
     if (patchNamed.length) L.push(``, `## Patch-named files: ${patchNamed.length}`, patchNamed.map((n) => `\`${n}\``).join(", "));
+    if (svgNoiseFilters.length) {
+      L.push(``, `## SVG feTurbulence noise filters: ${svgNoiseFilters.length}`);
+      for (const h of svgNoiseFilters.slice(0, 20)) L.push(`- \`${h.file}\` (${h.kind}): \`${h.sample.replace(/`/g, "'")}\``);
+    }
     if (surface) {
       L.push(``, `## Surface hygiene (${surface.dir})`);
       if (surface.adoptedBloat) {
@@ -825,6 +1044,10 @@ function main() {
         L.push(`- [FAIL] multi-token HTML (${surface.multiTokenHtml.length}):`);
         for (const m of surface.multiTokenHtml.slice(0, 20)) L.push(`  - \`${m.file}\`: ${m.stylesheets.map((s) => `\`${s}\``).join(", ")}`);
       }
+      if (surface.svgNoiseFilters.length) {
+        L.push(`- [FAIL] SVG feTurbulence noise filters (${surface.svgNoiseFilters.length}):`);
+        for (const h of surface.svgNoiseFilters.slice(0, 20)) L.push(`  - \`${h.file}\` (${h.kind})`);
+      }
       if (surface.importantHotspots.length) {
         L.push(`- [WARN] !important hotspots (≥15/file, ${surface.importantHotspots.length}): ${surface.importantHotspots.slice(0, 15).map((h) => `\`${h.file}\` (${h.count})`).join(", ")}`);
       }
@@ -833,10 +1056,10 @@ function main() {
       }
       if (!hygieneFails && !surface.importantHotspots.length) L.push(`- Clean (0 hygiene failures, 0 !important hotspots).`);
     }
-    L.push(``, `Fix order: add the missing token → reference it (fix undefined var typos); fold override layers or refactor in a clean baseline copy; remove prototype->candidates reverse deps, dual token links, stale candidates & bloated ADOPTED.md history.`);
+    L.push(``, `Fix order: add the missing token → reference it (fix undefined var typos); replace full-page SVG <feTurbulence> with a tiny static bitmap or pure CSS ladder; fold override layers or refactor in a clean baseline copy; remove prototype->candidates reverse deps, dual token links, stale candidates & bloated ADOPTED.md history.`);
     console.log(L.join("\n"));
   }
-  if ((a.failOnRaw && rawTotal > 0) || (a.failOnHygiene && hygieneFails > 0)) process.exit(1);
+  if ((a.failOnRaw && (rawTotal > 0 || svgNoiseFilters.length > 0)) || (a.failOnHygiene && hygieneFails > 0)) process.exit(1);
 }
 
 main();

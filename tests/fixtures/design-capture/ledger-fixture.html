@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ledger Fixture</title>
+  <style>
+    :root {
+      --bg-canvas: #f2f4f7;
+      --bg-surface: #ffffff;
+      --bg-tint: #dbe6fa;
+      --ink-main: #18202b;
+      --ink-sub: #535e6e;
+      --accent: #1d5ae0;
+      --dark-bar: #18202b;
+      --border-soft: rgba(24, 32, 43, 0.08);
+      --r-card: 16px;
+      --r-row: 12px;
+      --fs-hero: 44px;
+      --fs-title: 16px;
+      --fs-body: 14px;
+      --fs-sub: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 390px;
+      min-height: 844px;
+      background: var(--bg-canvas);
+      color: var(--ink-main);
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+      font-size: var(--fs-body);
+      line-height: 1.5;
+    }
+    .stage { width: 390px; padding: 0 20px 24px; }
+    .safe-top { height: 44px; display: flex; align-items: center; justify-content: space-between; }
+    .meta-row { font-size: var(--fs-sub); color: var(--ink-sub); margin-bottom: 10px; }
+    .hero { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+    .hero.stacked { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .hero-num { display: flex; align-items: baseline; font-size: var(--fs-hero); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+    .hero-note { font-size: var(--fs-title); font-weight: 600; line-height: 1.35; }
+    .chart-card {
+      background: var(--bg-surface);
+      border-radius: var(--r-card);
+      border: 1px solid var(--border-soft);
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    .extra-card {
+      background: var(--bg-surface);
+      border-radius: var(--r-card);
+      border: 1px solid var(--border-soft);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .row { padding: 10px 12px; border-radius: var(--r-row); }
+    .row[data-active="true"] { background: var(--bg-tint); }
+    .row-title { font-size: var(--fs-title); font-weight: 600; color: var(--ink-main); }
+    .row[data-active="false"] .row-title { font-weight: 400; color: var(--ink-sub); }
+    .row-detail { font-size: var(--fs-sub); color: var(--ink-sub); margin-top: 4px; }
+    .row[data-active="false"] .row-detail { display: none; }
+    .flat-mode .row[data-active="true"] { background: transparent; }
+    .flat-mode .row[data-active="false"] .row-title { font-weight: 600; color: var(--ink-main); }
+    .flat-mode .row[data-active="false"] .row-detail { display: block; }
+    .toast-light {
+      background: var(--bg-tint);
+      color: var(--ink-main);
+      border-radius: var(--r-row);
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      font-size: var(--fs-sub);
+    }
+    .toast-dark {
+      background: var(--dark-bar);
+      color: var(--bg-surface);
+      border-radius: var(--r-row);
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      font-size: var(--fs-sub);
+    }
+    .cta {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: var(--r-row);
+      font-size: var(--fs-title);
+      font-weight: 600;
+      color: var(--bg-surface);
+      background: var(--accent);
+    }
+    .cta.dark { background: var(--dark-bar); }
+    .heavy-700 { font-weight: 700; }
+    .dark-mode { background: #161a20; color: #e8edf4; }
+    .dark-mode .dark-card { background: #1f252e; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; color: #e8edf4; }
+    .dark-mode .dark-muted-bar { background: #222933; border-radius: 12px; height: 44px; padding: 10px 14px; color: #c7d0dd; }
+    .dark-mode .white-brick { background: #f5f7fa; color: #161a20; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
+    .dark-mode .white-cta { width: 100%; height: 48px; border: none; border-radius: 12px; background: #ffffff; color: #161a20; font-size: 15px; font-weight: 600; }
+    .tall-spacer { height: 260px; }
+    .shift-down { margin-top: 24px; }
+    .white-panel { background: var(--bg-surface); border-radius: var(--r-card); padding: 12px; }
+    .subtle-tint-mode .row[data-active="true"] { background: #eff5ff; }
+    .indicator-mode .row[data-active="true"] { background: transparent; border-left: 3px solid var(--accent); padding-left: 9px; border-radius: 0; }
+    .pseudo-op-mode .row { position: relative; background: transparent; }
+    .pseudo-op-mode .row::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; height: 24px; border-radius: 2px; background: var(--accent); opacity: 0; }
+    .pseudo-op-mode .row[data-active="true"]::before { opacity: 1; }
+    .stuffed-mode .row[data-active="true"] { background: #eff5ff; }
+    .stuffed-mode .row[data-active="false"] .row-title { font-weight: 600; color: var(--ink-main); }
+    .flex-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .flex-row-left { display: flex; align-items: center; gap: 6px; }
+    .flex-badge { font-size: var(--fs-sub); color: var(--accent); background: #dbe6fa; padding: 1px 6px; border-radius: 6px; }
+    .flex-metric { font-size: var(--fs-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .flex-sub-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-sub); color: var(--ink-sub); margin-top: 4px; }
+    .micro-btn { width: 44px; height: 44px; border: none; background: transparent; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+    .micro-shell { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #9aa4b2; display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-body); }
+    .micro-dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid #9aa4b2; display: inline-block; }
+    .micro-track { width: 48px; height: 1px; border-top: 1px solid #b5bec9; display: inline-block; }
+  </style>
+</head>
+<body>
+  <div id="root" class="stage"></div>
+  <script>
+    const mode = new URLSearchParams(location.search).get("mode") || "clean-normal";
+    const root = document.getElementById("root");
+    if (mode === "clean-dark" || mode === "defects-dark" || mode === "defects-polarity-lock") {
+      document.body.classList.add("dark-mode");
+      root.innerHTML = mode === "clean-dark" ? `
+        <div class="safe-top" aria-hidden="true"></div>
+        <div class="meta-row" data-slot="meta" style="color:#b8c2d0">总计 480 min</div>
+        <div class="dark-card">常规暗底卡一（相邻 8px 绝不误报）</div>
+        <div class="dark-card">常规暗底卡二（相邻 8px 绝不误报）</div>
+        <div class="dark-muted-bar" data-primary-cta>静默暗底状态条（非重钮）</div>
+      ` : mode === "defects-polarity-lock" ? `
+        <div class="safe-top" aria-hidden="true"></div>
+        <div class="meta-row" data-slot="meta" style="color:#b8c2d0">总计 480 min</div>
+        <div class="dark-card">误切暗底的深块一</div>
+        <div class="dark-card">误切暗底的深块二</div>
+        <div class="dark-muted-bar" data-primary-cta>显式 light 极性下不可被静默当 dark 豁免</div>
+      ` : `
+        <div class="safe-top" aria-hidden="true"></div>
+        <div class="meta-row" data-slot="meta" style="color:#b8c2d0">缺少约定数字触发 0 命中</div>
+        <div class="white-brick">高反差纯白提示砖</div>
+        <button class="white-cta" data-primary-cta>暗底纯白重主钮</button>
+      `;
+    } else if (mode === "clean-normal" || mode === "clean-action") {
+      root.innerHTML = `
+        <div class="safe-top" aria-hidden="true"></div>
+        <div class="meta-row" data-slot="meta"><span style="display:contents">总计 480<br>min · 进展平稳</span></div>
+        <div class="hero">
+          <div class="hero-num" data-slot="hero-num">
+            <span>86</span>
+            <span style="font-size:24px">%</span>
+          </div>
+          <div class="hero-note" data-slot="hero-note">当前余量充足</div>
+        </div>
+        <div class="chart-card" data-slot="chart-box">
+          <svg data-slot="main-chart" viewBox="0 0 322 130" width="322" height="130">
+            <line x1="36" y1="104" x2="306" y2="104" stroke="#d0d7e2" stroke-width="1"/>
+            <path d="M36 42 C110 56, 210 68, 306 78" fill="none" stroke="#1d5ae0" stroke-width="2.2"/>
+            <text x="6" y="30" font-size="11" fill="#535e6e">100%</text>
+            <text x="12" y="106" font-size="11" fill="#535e6e">0%</text>
+            <text x="44" y="124" font-size="11" fill="#535e6e">起点</text>
+            <text x="276" y="124" font-size="11" fill="#535e6e">终点</text>
+          </svg>
+        </div>
+        <div class="list" data-list="items">
+          <div class="row" data-item data-active="true">
+            <div class="row-title">节点甲</div>
+            <div class="row-detail">余量 74% 预计 12 分钟完成</div>
+          </div>
+          <div class="row" data-item data-active="false">
+            <div class="row-title">节点乙 52%</div>
+            <div class="row-detail">折叠明细</div>
+          </div>
+          <div class="row" data-item data-active="false">
+            <div class="row-title">节点丙 38%</div>
+            <div class="row-detail">折叠明细</div>
+          </div>
+        </div>
+        ${mode === "clean-action" ? `
+          <div class="toast-light">已切换至节点甲，随时可撤销</div>
+          <button class="cta" data-primary-cta>确认切换方案</button>
+        ` : ``}
+      `;
+    } else if (mode === "clean-flex-rows") {
+      root.innerHTML = `
+        <div class="safe-top" aria-hidden="true"></div>
+        <div class="meta-row" data-slot="meta">总计 480 min</div>
+        <div class="hero">
+          <div class="hero-num" data-slot="hero-num"><span>86</span><span style="font-size:24px">%</span></div>
+          <div class="hero-note" data-slot="hero-note">当前余量充足</div>
+        </div>
+        <div class="white-panel">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <span class="micro-dot" aria-hidden="true"></span>
+            <span class="micro-track" aria-hidden="true"></span>
+            <span class="micro-dot" aria-hidden="true"></span>
+            <button type="button" class="micro-btn" aria-label="减一"><span class="micro-shell">−</span></button>
+            <button type="button" class="micro-btn" aria-label="加一"><span class="micro-shell">+</span></button>
+          </div>
+          <div class="list" data-list="items" style="margin-bottom:0">
+            <div class="row" data-item data-active="true">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <div>
+                  <div class="flex-row-left"><span class="row-title">节点甲</span><span class="flex-badge">推荐</span></div>
+                  <div class="flex-sub-line" style="justify-content:flex-start;gap:24px"><span>5/6 空闲</span><span>绕行 1 km</span><span>充 16 分</span></div>
+                </div>
+                <span class="flex-metric">+18 分钟</span>
+              </div>
+            </div>
+            <div class="row" data-item data-active="false">
+              <div class="flex-row-top">
+                <span class="flex-row-left"><span class="row-title">节点乙</span><span>绕行 4 km</span></span>
+                <span class="flex-metric">+21 分钟</span>
+              </div>
+            </div>
+            <div class="row" data-item data-active="false">
+              <div class="flex-row-top">
+                <span class="flex-row-left"><span class="row-title">节点丙</span><span>排队 14 分</span></span>
+                <span class="flex-metric">+31 分钟</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (mode === "clean-subtle-compact" || mode === "clean-indicator-only" || mode === "clean-pseudo-opacity" || mode === "defects-stuffed-active") {
+      if (mode === "clean-subtle-compact") root.classList.add("subtle-tint-mode");
+      if (mode === "clean-indicator-only") root.classList.add("indicator-mode");
+      if (mode === "clean-pseudo-opacity") root.classList.add("pseudo-op-mode");
+      if (mode === "defects-stuffed-active") root.classList.add("stuffed-mode");
+      root.innerHTML = `
+        <div class="safe-top" aria-hidden="true"></div>
+        <div class="meta-row" data-slot="meta">总计 480 min</div>
+        <div class="hero">
+          <div class="hero-num" data-slot="hero-num"><span>86</span><span style="font-size:24px">%</span></div>
+          <div class="hero-note" data-slot="hero-note">当前余量充足</div>
+        </div>
+        <div class="white-panel">
+          <div class="list" data-list="items" style="margin-bottom:0">
+            <div class="row" data-item data-active="true">
+              <div class="row-title">节点甲</div>
+              ${mode === "defects-stuffed-active" ? `<div class="row-detail" style="margin-top:0;font-size:12px;line-height:1.1">紧行高二行甲<br>紧行高三行乙</div>` : ``}
+            </div>
+            <div class="row" data-item data-active="false">
+              <div class="row-title">节点乙</div>
+              ${mode === "defects-stuffed-active" ? `<span style="display:contents"><div>隐藏于 display-contents 的第二行</div></span>` : ``}
+            </div>
+            <div class="row" data-item data-active="false">
+              <div class="row-title">节点丙</div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      const shifted = mode === "defects-shifted";
+      root.classList.add("flat-mode");
+      root.innerHTML = `
+        <div class="safe-top status-bar"><span>09:42</span><span>5G</span></div>
+        <div class="meta-row" data-slot="meta">总计 480 min</div>
+        <div class="hero stacked">
+          <div class="hero-num" data-slot="hero-num">86%</div>
+          <div class="hero-note heavy-700" data-slot="hero-note">预计耗时 480 min 可直接完成</div>
+        </div>
+        <div class="chart-card ${shifted ? "shift-down" : ""}" data-slot="chart-box">
+          <svg data-slot="main-chart" viewBox="0 0 322 130" width="322" height="130">
+            <path d="M20 40 L300 90" fill="none" stroke="#1d5ae0" stroke-width="2"/>
+            <text x="120" y="55" font-size="11" fill="#18202b">浮字一</text>
+            <text x="175" y="68" font-size="11" fill="#18202b">浮字二</text>
+            <text x="220" y="80" font-size="11" fill="#18202b">浮字三</text>
+          </svg>
+        </div>
+        <div class="extra-card">多余的第二个带框圆角卡片</div>
+        <div class="list" data-list="items">
+          <div class="row" data-item data-active="true">
+            <div class="row-title">节点甲</div>
+            <div class="row-detail">项目一 · 项目二 · 项目三</div>
+          </div>
+          <div class="row" data-item data-active="false">
+            <div class="row-title">节点乙</div>
+            <div class="row-detail">项目一 · 项目二 · 项目三</div>
+          </div>
+        </div>
+        <div class="toast-dark">深炭黑回执条</div>
+        <button class="cta dark" data-primary-cta>无操作态黑大按钮</button>
+        <div class="tall-spacer"></div>
+      `;
+    }
+  </script>
+</body>
+</html>

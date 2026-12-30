@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "stage": {
+    "viewport": { "width": 390, "height": 844 },
+    "noScroll": true,
+    "polarity": "light",
+    "forbidFakeStatusBar": true,
+    "maxEnclosedBoxes": 1
+  },
+  "slots": [
+    { "id": "hero-num", "selector": "[data-slot='hero-num']", "role": "focus", "surface": "canvas" },
+    { "id": "hero-note", "selector": "[data-slot='hero-note']", "role": "focus", "surface": "canvas" },
+    { "id": "primary-cta", "selector": "[data-primary-cta]", "role": "action", "surface": "solid-heavy", "scenes": ["clean-action"] }
+  ],
+  "geometry": [
+    { "relation": "right-of", "a": "[data-slot='hero-num']", "b": "[data-slot='hero-note']", "why": "结论须紧贴主数字右侧同行" }
+  ],
+  "facts": [
+    { "pattern": "480\\s+min", "owner": "[data-slot='meta']", "maxOccurrences": 1, "why": "总时长仅归顶行显示一次（覆盖 display:contents 与 <br> 换行分词）" },
+    { "pattern": "(?<!\\d)86%", "owner": "[data-slot='hero-num']", "minOccurrences": 1, "maxOccurrences": 1, "scenes": ["clean-normal", "clean-action", "clean-subtle-compact", "clean-indicator-only", "clean-pseudo-opacity", "clean-flex-rows"], "why": "水平 flex 块化内联小号百分号子标签须与主数字无缝拼接匹配" }
+  ],
+  "focusGroups": [
+    {
+      "name": "items",
+      "container": "[data-list='items']",
+      "item": "[data-item]",
+      "active": "[data-item][data-active='true']",
+      "maxActive": 1,
+      "forbidMiddotChain": true,
+      "requireContrastDelta": true,
+      "maxInactiveLines": 1,
+      "maxActiveLines": 2
+    }
+  ],
+  "surfaces": {
+    "forbidAdjacentDarkBlocks": true,
+    "minDarkBlockGapPx": 18,
+    "maxFontWeight": 600
+  },
+  "charts": [
+    { "selector": "[data-slot='main-chart']", "maxInteriorLabels": 1, "why": "图腹净空，刻度归轴" }
+  ],
+  "states": {
+    "clean-normal": {
+      "requiresAction": false,
+      "primaryCta": "[data-primary-cta]",
+      "anchors": ["[data-slot='hero-num']", "[data-slot='chart-box']"]
+    },
+    "clean-action": {
+      "requiresAction": true,
+      "primaryCta": "[data-primary-cta]",
+      "anchorBase": "clean-normal",
+      "maxAnchorShiftPx": 2
+    },
+    "clean-dark": {
+      "polarity": "dark",
+      "requiresAction": false,
+      "primaryCta": "[data-primary-cta]"
+    },
+    "clean-subtle-compact": {
+      "requiresAction": false,
+      "primaryCta": "[data-primary-cta]"
+    },
+    "clean-indicator-only": {
+      "requiresAction": false,
+      "primaryCta": "[data-primary-cta]"
+    },
+    "clean-pseudo-opacity": {
+      "requiresAction": false,
+      "primaryCta": "[data-primary-cta]"
+    },
+    "clean-flex-rows": {
+      "requiresAction": false,
+      "primaryCta": "[data-primary-cta]"
+    },
+    "defects-stuffed-active": {
+      "requiresAction": false,
+      "primaryCta": "[data-primary-cta]"
+    },
+    "defects-base": {
+      "requiresAction": false,
+      "primaryCta": "[data-primary-cta]",
+      "anchors": ["[data-slot='chart-box']"]
+    },
+    "defects-shifted": {
+      "requiresAction": false,
+      "primaryCta": "[data-primary-cta]",
+      "anchorBase": "defects-base",
+      "maxAnchorShiftPx": 2
+    },
+    "defects-dark": {
+      "polarity": "dark",
+      "requiresAction": false,
+      "primaryCta": "[data-primary-cta]"
+    },
+    "defects-polarity-lock": {
+      "requiresAction": false,
+      "primaryCta": "[data-primary-cta]"
+    }
+  }
+}

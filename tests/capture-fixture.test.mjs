@@ -22,6 +22,7 @@ const NEW_CRAFT_RULES = [
   "top-safe-area",
   "uncaptured-scroll",
   "sibling-gap-mismatch",
+  "fe-turbulence",
 ];
 
 test("capture.mjs detects every planted defect in the fixture without false positives", async () => {
@@ -78,6 +79,18 @@ test("capture.mjs detects every planted defect in the fixture without false posi
     "safe-scroll-paired-bottom",
     "sibling-gap-defects",
     "sibling-gap-clean",
+    "aesthetic-clean-dark",
+    "aesthetic-clean-warm-cool",
+    "aesthetic-defects",
+    "aesthetic-dark-harsh-defects",
+    "aesthetic-edge-defects",
+    "aesthetic-bypass-defects",
+    "artifact-zone-clean",
+    "artifact-zone-outside-defects",
+    "artifact-zone-root-abuse",
+    "artifact-zone-oversized-abuse",
+    "accent-same-hue-flood",
+    "accent-nested-clean",
   ]) {
     assert.ok(byName.has(name), `Missing scene "${name}" in report.json`);
     await access(path.join(OUT_DIR, `${name}.png`));
@@ -413,4 +426,213 @@ test("capture.mjs detects every planted defect in the fixture without false posi
       `False positive modal-focus-close on ${cleanScene}: ${JSON.stringify(findRule(cleanScene, "modal-focus-close"))}`,
     );
   }
+
+  // 10. Aesthetic calibration (Phase 0): zero false positives on dark hairlines, 6 modular sizes, pure inset slots,
+  //     categorical micro-swatches/charts, cross-polarity warm/cool, localized 48px feTurbulence; 100% catch on real defects.
+  assert.equal(
+    byName.get("aesthetic-clean-dark").counts.A,
+    0,
+    `aesthetic-clean-dark had [A] findings: ${JSON.stringify(byName.get("aesthetic-clean-dark").findings.filter((f) => f.severity === "A"))}`,
+  );
+  for (const rule of ["font-sizes", "type-half-step", "type-hero-jump", "hairline-borders", "nested-cards", "accent-budget", "gray-temperature", "fe-turbulence"]) {
+    const cHits = findRule("aesthetic-clean-dark", rule).filter((f) => f.severity === "C");
+    assert.equal(
+      cHits.length,
+      0,
+      `False positive C:${rule} on aesthetic-clean-dark: ${JSON.stringify(cHits)}`,
+    );
+  }
+
+  assert.equal(
+    byName.get("aesthetic-clean-warm-cool").counts.A,
+    0,
+    `aesthetic-clean-warm-cool had [A] findings: ${JSON.stringify(byName.get("aesthetic-clean-warm-cool").findings.filter((f) => f.severity === "A"))}`,
+  );
+  assert.equal(
+    findRule("aesthetic-clean-warm-cool", "gray-temperature").length,
+    0,
+    `False positive gray-temperature on aesthetic-clean-warm-cool: ${JSON.stringify(findRule("aesthetic-clean-warm-cool", "gray-temperature"))}`,
+  );
+  assert.equal(
+    findRule("aesthetic-clean-warm-cool", "hairline-borders").filter((f) => f.severity === "C").length,
+    0,
+    `False positive C:hairline-borders on dark-gradient cards in aesthetic-clean-warm-cool: ${JSON.stringify(findRule("aesthetic-clean-warm-cool", "hairline-borders"))}`,
+  );
+
+  const defRules = new Set(rulesOf("aesthetic-defects"));
+  for (const expected of ["C:font-sizes", "C:accent-budget", "C:nested-cards", "C:fe-turbulence"]) {
+    assert.ok(defRules.has(expected), `aesthetic-defects missed expected finding ${expected}; got ${JSON.stringify([...defRules])}`);
+  }
+
+  const darkHarshRules = new Set(rulesOf("aesthetic-dark-harsh-defects"));
+  for (const expected of ["C:hairline-borders", "C:gray-temperature", "C:fe-turbulence"]) {
+    assert.ok(darkHarshRules.has(expected), `aesthetic-dark-harsh-defects missed expected finding ${expected}; got ${JSON.stringify([...darkHarshRules])}`);
+  }
+
+  const edgeDefRules = new Set(rulesOf("aesthetic-edge-defects"));
+  for (const expected of ["C:fe-turbulence", "C:accent-budget", "C:hairline-borders", "C:gray-temperature"]) {
+    assert.ok(edgeDefRules.has(expected), `aesthetic-edge-defects missed expected finding ${expected}; got ${JSON.stringify([...edgeDefRules])}`);
+  }
+
+  const bypassDefRules = new Set(rulesOf("aesthetic-bypass-defects"));
+  for (const expected of ["C:fe-turbulence", "C:accent-budget", "C:gray-temperature", "C:hairline-borders"]) {
+    assert.ok(bypassDefRules.has(expected), `aesthetic-bypass-defects missed expected finding ${expected}; got ${JSON.stringify([...bypassDefRules])}`);
+  }
+  const bypassHairDetail = findRule("aesthetic-bypass-defects", "hairline-borders")[0]?.detail || "";
+  assert.ok(
+    bypassHairDetail.includes("bypass-wide-shell") && bypassHairDetail.includes("bypass-standalone-box") && bypassHairDetail.includes("bypass-long-rule"),
+    `aesthetic-bypass-defects must catch non-exempt bordered boxes; got: ${bypassHairDetail}`,
+  );
+  const bypassTurbDetail = findRule("aesthetic-bypass-defects", "fe-turbulence")[0]?.detail || "";
+  assert.ok(
+    bypassTurbDetail.includes("tiny-host::before") && bypassTurbDetail.includes("img.full-noise-img"),
+    `aesthetic-bypass-defects must catch both tiny-host::before and full-noise-img; got: ${bypassTurbDetail}`,
+  );
+
+  // 11. Bounded local physical domain object exemption ([data-artifact-zone]): exempts gray-temperature & corner-mismatch inside bounded non-root <45% viewport containers, while blocking root & oversized abuse and keeping outside checks active.
+  assert.equal(
+    byName.get("artifact-zone-clean").counts.A,
+    0,
+    `artifact-zone-clean had [A] findings: ${JSON.stringify(byName.get("artifact-zone-clean").findings.filter((f) => f.severity === "A"))}`,
+  );
+  assert.equal(
+    findRule("artifact-zone-clean", "gray-temperature").length,
+    0,
+    `False positive gray-temperature inside bounded [data-artifact-zone]: ${JSON.stringify(findRule("artifact-zone-clean", "gray-temperature"))}`,
+  );
+  assert.equal(
+    findRule("artifact-zone-clean", "corner-mismatch").length,
+    0,
+    `False positive corner-mismatch inside bounded [data-artifact-zone]: ${JSON.stringify(findRule("artifact-zone-clean", "corner-mismatch"))}`,
+  );
+
+  for (const negScene of [
+    "artifact-zone-outside-defects",
+    "artifact-zone-root-abuse",
+    "artifact-zone-oversized-abuse",
+    "artifact-zone-body-abuse",
+    "artifact-zone-contents-abuse",
+    "artifact-zone-escape-abuse",
+  ]) {
+    const negRules = new Set(rulesOf(negScene));
+    assert.ok(
+      negRules.has("C:gray-temperature"),
+      `${negScene} must still detect C:gray-temperature; got ${JSON.stringify([...negRules])}`,
+    );
+    assert.ok(
+      negRules.has("C:corner-mismatch"),
+      `${negScene} must still detect C:corner-mismatch; got ${JSON.stringify([...negRules])}`,
+    );
+  }
+
+  // 12. Same-hue multi-block high-chroma flooding: >=4 separate wide high-chroma UI blocks of 1 hue must trigger C:accent-budget; nested children deduped
+  assert.ok(
+    new Set(rulesOf("accent-same-hue-flood")).has("C:accent-budget"),
+    `accent-same-hue-flood must trigger C:accent-budget even with 1 hue bucket; got ${JSON.stringify(rulesOf("accent-same-hue-flood"))}`,
+  );
+  assert.equal(
+    findRule("accent-nested-clean", "accent-budget").filter((f) => f.severity === "C").length,
+    0,
+    `accent-nested-clean (2 top-level high-chroma blocks with nested children) must not trigger C:accent-budget; got ${JSON.stringify(findRule("accent-nested-clean", "accent-budget"))}`,
+  );
+});
+
+test("capture.mjs --ledger detects all 11 compilation-contract violations with zero false positives", async () => {
+  const ledgerScenes = path.join(FIXTURE_DIR, "ledger-scenes.json");
+  const ledgerContract = path.join(FIXTURE_DIR, "ledger-contract.json");
+  const ledgerOut = path.join(FIXTURE_DIR, ".capture-ledger");
+
+  // 1. Clean scenes (light + dark polarity + subtle compact tint + indicator-only + opacity:0->1 pseudo-bar + horizontal flex rows & micro-control shells) must exit 0 with zero [A] and zero [C]
+  const cleanRes = spawnSync(
+    process.execPath,
+    [CAPTURE_CLI, "--config", ledgerScenes, "--ledger", ledgerContract, "--only", "clean-normal,clean-action,clean-dark,clean-subtle-compact,clean-indicator-only,clean-pseudo-opacity,clean-flex-rows"],
+    { cwd: REPO_ROOT, encoding: "utf8", windowsHide: true, timeout: 60000 },
+  );
+  assert.equal(
+    cleanRes.status,
+    0,
+    `Clean --ledger scenes must exit 0, got ${cleanRes.status}\nstdout:\n${cleanRes.stdout}\nstderr:\n${cleanRes.stderr}`,
+  );
+  const cleanRep = JSON.parse(await readFile(path.join(ledgerOut, "report.json"), "utf8"));
+  for (const name of ["clean-normal", "clean-action", "clean-dark", "clean-subtle-compact", "clean-indicator-only", "clean-pseudo-opacity", "clean-flex-rows"]) {
+    const sc = cleanRep.scenes.find((s) => s.name === name);
+    assert.ok(sc, `Missing ${name} in ledger report`);
+    assert.equal(sc.counts.A, 0, `${name} had false-positive [A] findings: ${JSON.stringify(sc.findings)}`);
+    assert.equal(sc.counts.C, 0, `${name} had false-positive [C] findings: ${JSON.stringify(sc.findings)}`);
+  }
+
+  // 2. Planted defect scenes with --no-lint must STILL exit 1 and catch ALL 11 [A] ledger-* rules (proving --no-lint never skips [A] ledger rules)
+  const defRes = spawnSync(
+    process.execPath,
+    [CAPTURE_CLI, "--config", ledgerScenes, "--ledger", ledgerContract, "--no-lint", "--only", "defects-base,defects-shifted,defects-dark,defects-polarity-lock,defects-stuffed-active"],
+    { cwd: REPO_ROOT, encoding: "utf8", windowsHide: true, timeout: 60000 },
+  );
+  assert.equal(
+    defRes.status,
+    1,
+    `Defective --ledger --no-lint scenes must exit 1, got ${defRes.status}\nstdout:\n${defRes.stdout}\nstderr:\n${defRes.stderr}`,
+  );
+  const defRep = JSON.parse(await readFile(path.join(ledgerOut, "report.json"), "utf8"));
+  const baseDef = defRep.scenes.find((s) => s.name === "defects-base");
+  const shiftedDef = defRep.scenes.find((s) => s.name === "defects-shifted");
+  const darkDef = defRep.scenes.find((s) => s.name === "defects-dark");
+  const polLockDef = defRep.scenes.find((s) => s.name === "defects-polarity-lock");
+  const stuffedDef = defRep.scenes.find((s) => s.name === "defects-stuffed-active");
+  assert.ok(baseDef && shiftedDef && darkDef && polLockDef && stuffedDef, "Missing defect scenes in ledger report");
+
+  const baseRules = new Set(baseDef.findings.map((f) => `${f.severity}:${f.rule}`));
+  for (const expected of [
+    "A:ledger-no-scroll",
+    "A:ledger-fake-status-bar",
+    "A:ledger-enclosed-boxes",
+    "A:ledger-geometry",
+    "A:ledger-fact-ownership",
+    "A:ledger-focus-contrast",
+    "A:ledger-adjacent-dark-blocks",
+    "A:ledger-action-gating",
+    "A:ledger-font-weight",
+    "A:ledger-chart-interior",
+  ]) {
+    assert.ok(baseRules.has(expected), `defects-base missed ${expected}; got ${JSON.stringify([...baseRules])}`);
+  }
+  const shiftedRules = new Set(shiftedDef.findings.map((f) => `${f.severity}:${f.rule}`));
+  assert.ok(
+    shiftedRules.has("A:ledger-anchor-continuity"),
+    `defects-shifted missed A:ledger-anchor-continuity; got ${JSON.stringify([...shiftedRules])}`,
+  );
+  const darkRules = new Set(darkDef.findings.map((f) => `${f.severity}:${f.rule}`));
+  for (const expected of ["A:ledger-fact-ownership", "A:ledger-adjacent-dark-blocks", "A:ledger-action-gating"]) {
+    assert.ok(darkRules.has(expected), `defects-dark missed ${expected}; got ${JSON.stringify([...darkRules])}`);
+  }
+  const polLockRules = new Set(polLockDef.findings.map((f) => `${f.severity}:${f.rule}`));
+  for (const expected of ["A:ledger-adjacent-dark-blocks", "A:ledger-action-gating"]) {
+    assert.ok(
+      polLockRules.has(expected),
+      `defects-polarity-lock (explicit stage.polarity=light on accidental dark page) must NOT silently flip to dark; missed ${expected}; got ${JSON.stringify([...polLockRules])}`,
+    );
+  }
+  const stuffedFocus = stuffedDef.findings.filter((f) => f.rule === "ledger-focus-contrast");
+  assert.ok(
+    stuffedFocus.some((f) => /maxActiveLines/.test(f.detail)),
+    `defects-stuffed-active must catch tight-leading 3-line active row exceeding maxActiveLines; got ${JSON.stringify(stuffedFocus)}`,
+  );
+  assert.ok(
+    stuffedFocus.some((f) => /maxInactiveLines/.test(f.detail)),
+    `defects-stuffed-active must catch display:contents 2nd line in inactive row exceeding maxInactiveLines; got ${JSON.stringify(stuffedFocus)}`,
+  );
+  assert.ok(
+    stuffedFocus.some((f) => /separation too weak/.test(f.detail)),
+    `defects-stuffed-active must NOT let text bloat bypass visual contrast separation; got ${JSON.stringify(stuffedFocus)}`,
+  );
+
+  // 3. Re-running --only defects-shifted must stay idempotent (no duplicated ledger-anchor-continuity)
+  const rerunRes = spawnSync(
+    process.execPath,
+    [CAPTURE_CLI, "--config", ledgerScenes, "--ledger", ledgerContract, "--no-lint", "--only", "defects-shifted"],
+    { cwd: REPO_ROOT, encoding: "utf8", windowsHide: true, timeout: 60000 },
+  );
+  assert.equal(rerunRes.status, 1, `Rerun --only defects-shifted must exit 1`);
+  const rerunRep = JSON.parse(await readFile(path.join(ledgerOut, "report.json"), "utf8"));
+  const rerunCont = rerunRep.scenes.find((s) => s.name === "defects-shifted").findings.filter((f) => f.rule === "ledger-anchor-continuity");
+  assert.equal(rerunCont.length, 1, `Expected exactly 1 ledger-anchor-continuity after --only rerun (no duplicates), got ${rerunCont.length}`);
 });
