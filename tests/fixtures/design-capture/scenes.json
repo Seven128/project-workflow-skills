@@ -370,6 +370,34 @@
       "url": "aesthetic-calibration.html?accent-nested-clean",
       "viewport": { "width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false },
       "fullPage": true
+    },
+    {
+      // sticky bottom bar on tall page: viewport fold keeps fixed bar at bottom of 844px viewport
+      "name": "sticky-fullpage-fold",
+      "url": "sticky-fullpage.html",
+      "viewport": { "width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true },
+      "fullPage": false
+    },
+    {
+      // sticky bottom bar on tall page: fullPage auto-docks fixed bar to doc bottom (no mid-page stamp at y=812) and restores before audit
+      "name": "sticky-fullpage-full",
+      "url": "sticky-fullpage.html",
+      "viewport": { "width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true },
+      "fullPage": true
+    },
+    {
+      // sticky bottom bar opt-out via [data-capture-keep-fixed]: keeps fixed bar at viewport bottom y=812 during fullPage capture
+      "name": "sticky-fullpage-keep-fixed",
+      "url": "sticky-fullpage.html?keep-fixed",
+      "viewport": { "width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true },
+      "fullPage": true
+    },
+    {
+      // centered floating fixed bar (left:50% + translateX(-50%)): fullPage must dock cleanly centered at bottom without double-shifting left
+      "name": "sticky-fullpage-centered",
+      "url": "sticky-fullpage.html?centered",
+      "viewport": { "width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true },
+      "fullPage": true
     }
   ]
 }

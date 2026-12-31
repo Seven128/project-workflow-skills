@@ -4,6 +4,49 @@ import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { inflateSync } from "node:zlib";
+
+function samplePngPixel(buf, x, y) {
+  let off = 8;
+  let width = 0, height = 0, colorType = 0;
+  const idat = [];
+  while (off < buf.length) {
+    const len = buf.readUInt32BE(off);
+    const type = buf.toString("ascii", off + 4, off + 8);
+    const data = buf.subarray(off + 8, off + 8 + len);
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      colorType = data[9];
+    } else if (type === "IDAT") {
+      idat.push(data);
+    } else if (type === "IEND") break;
+    off += 12 + len;
+  }
+  const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : 4;
+  const stride = width * bpp;
+  const raw = inflateSync(Buffer.concat(idat));
+  const recon = Buffer.alloc(height * stride);
+  const paeth = (a, b, c) => {
+    const p = a + b - c;
+    const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+    return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+  };
+  for (let row = 0; row < height; row++) {
+    const f = raw[row * (stride + 1)];
+    const src = row * (stride + 1) + 1;
+    const dst = row * stride;
+    for (let i = 0; i < stride; i++) {
+      const a = i >= bpp ? recon[dst + i - bpp] : 0;
+      const b = row > 0 ? recon[dst - stride + i] : 0;
+      const c = row > 0 && i >= bpp ? recon[dst - stride + i - bpp] : 0;
+      const v = raw[src + i];
+      recon[dst + i] = (f === 0 ? v : f === 1 ? v + a : f === 2 ? v + b : f === 3 ? v + ((a + b) >> 1) : v + paeth(a, b, c)) & 0xff;
+    }
+  }
+  const idx = y * stride + x * bpp;
+  return { width, height, r: recon[idx], g: recon[idx + 1], b: recon[idx + 2] };
+}
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CAPTURE_CLI = path.join(REPO_ROOT, "skills", "design-resource", "scripts", "capture.mjs");
@@ -91,6 +134,10 @@ test("capture.mjs detects every planted defect in the fixture without false posi
     "artifact-zone-oversized-abuse",
     "accent-same-hue-flood",
     "accent-nested-clean",
+    "sticky-fullpage-fold",
+    "sticky-fullpage-full",
+    "sticky-fullpage-keep-fixed",
+    "sticky-fullpage-centered",
   ]) {
     assert.ok(byName.has(name), `Missing scene "${name}" in report.json`);
     await access(path.join(OUT_DIR, `${name}.png`));
@@ -535,6 +582,37 @@ test("capture.mjs detects every planted defect in the fixture without false posi
     0,
     `accent-nested-clean (2 top-level high-chroma blocks with nested children) must not trigger C:accent-budget; got ${JSON.stringify(findRule("accent-nested-clean", "accent-budget"))}`,
   );
+
+  // 13. Full-page bottom-pinned position:fixed bar docking: fold keeps fixed bar at bottom of viewport (y=812),
+  //     fullPage auto-docks it to document bottom without stamping mid-page (y=812 stays light, bottom stays dark) and restores live DOM before audit;
+  //     [data-capture-keep-fixed] opts out cleanly.
+  for (const sName of ["sticky-fullpage-fold", "sticky-fullpage-full", "sticky-fullpage-keep-fixed", "sticky-fullpage-centered"]) {
+    assert.equal(byName.get(sName).counts.A, 0, `${sName} had [A] findings: ${JSON.stringify(byName.get(sName).findings)}`);
+    assert.equal(byName.get(sName).counts.C, 0, `${sName} had [C] findings: ${JSON.stringify(byName.get(sName).findings)}`);
+  }
+  const foldPng = await readFile(path.join(OUT_DIR, "sticky-fullpage-fold.png"));
+  const foldBottomPx = samplePngPixel(foldPng, 10, 812);
+  assert.ok(foldBottomPx.r < 40 && foldBottomPx.g < 40 && foldBottomPx.b < 45, `fold viewport bottom (y=812) must show dark fixed bar, got ${JSON.stringify(foldBottomPx)}`);
+
+  const fullPng = await readFile(path.join(OUT_DIR, "sticky-fullpage-full.png"));
+  const fullMidPx = samplePngPixel(fullPng, 10, 812);
+  assert.ok(fullMidPx.height > 1100, `sticky-fullpage-full must be tall fullPage PNG, got height=${fullMidPx.height}`);
+  assert.ok(fullMidPx.r > 230 && fullMidPx.g > 230 && fullMidPx.b > 230, `fullPage mid-page (y=812) must NOT be stamped by fixed bar, got ${JSON.stringify(fullMidPx)}`);
+  const fullEndPx = samplePngPixel(fullPng, 10, fullMidPx.height - 24);
+  assert.ok(fullEndPx.r < 40 && fullEndPx.g < 40 && fullEndPx.b < 45, `fullPage document bottom must show docked dark bar, got ${JSON.stringify(fullEndPx)}`);
+
+  const keepPng = await readFile(path.join(OUT_DIR, "sticky-fullpage-keep-fixed.png"));
+  const keepMidPx = samplePngPixel(keepPng, 10, 812);
+  assert.ok(keepMidPx.r < 40 && keepMidPx.g < 40 && keepMidPx.b < 45, `data-capture-keep-fixed must preserve fixed bar at y=812, got ${JSON.stringify(keepMidPx)}`);
+
+  const centeredPng = await readFile(path.join(OUT_DIR, "sticky-fullpage-centered.png"));
+  const centeredMidPx = samplePngPixel(centeredPng, 195, 796);
+  assert.ok(centeredMidPx.height > 1100, `sticky-fullpage-centered must be tall fullPage PNG, got height=${centeredMidPx.height}`);
+  assert.ok(centeredMidPx.r > 230 && centeredMidPx.g > 230 && centeredMidPx.b > 230, `centered fullPage mid-page (x=195,y=796) must NOT be stamped by fixed bar, got ${JSON.stringify(centeredMidPx)}`);
+  const centeredLeftMarginPx = samplePngPixel(centeredPng, 10, centeredMidPx.height - 40);
+  assert.ok(centeredLeftMarginPx.r > 230 && centeredLeftMarginPx.g > 230 && centeredLeftMarginPx.b > 230, `centered bar must NOT double-shift into left margin (x=10), got ${JSON.stringify(centeredLeftMarginPx)}`);
+  const centeredCenterPx = samplePngPixel(centeredPng, 195, centeredMidPx.height - 40);
+  assert.ok(centeredCenterPx.r < 40 && centeredCenterPx.g < 40 && centeredCenterPx.b < 45, `centered bar must dock cleanly at bottom center (x=195), got ${JSON.stringify(centeredCenterPx)}`);
 });
 
 test("capture.mjs --ledger detects all 11 compilation-contract violations with zero false positives", async () => {

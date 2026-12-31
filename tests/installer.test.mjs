@@ -350,7 +350,11 @@ const DESIGN_GUARDS = {
 
 // Verbatim eval prompt/feedback phrases that must never leak back into generic skills/design-resource/** files.
 const FORBIDDEN_EVAL_LEAK_RE =
-  /离开喧嚣两日|住进山林与光影里|择一处静谧建筑|2026\s*春夏|NH920|栖居|\bOB-0[1-9]\b|\bL1-0[1-7]\b|马拉松配速|补给站|关门时间|产科门诊|医疗候诊|过号|产检|准妈妈|峰谷电费|能耗复盘|空调待机|胶片校色|专业校色|暗房|把一整句无关紧要的说明文字做成大号黑体加粗|纸质书|暖米纸\s*[+/／、与和]\s*深松绿|暖纸松绿|黑曜炭\s*[+/／、与和]\s*香槟金|黑胶唱片|品相评级签|压片编号|晚高峰|临时甩站|末班车|车厢拥挤度|浓缩咖啡机|9\s*bar|预浸泡|萃出液重|粉水比|拉丝黄铜|电车|超充|续航余量|杭瑞|黄山|昱岭关/u;
+  /离开喧嚣两日|住进山林与光影里|择一处静谧建筑|2026\s*春夏|NH920|栖居|\bOB-0[1-9]\b|\bL1-0[1-7]\b|马拉松配速|补给站|关门时间|产科门诊|医疗候诊|过号|产检|准妈妈|峰谷电费|能耗复盘|空调待机|胶片校色|专业校色|暗房|把一整句无关紧要的说明文字做成大号黑体加粗|纸质书|暖米纸\s*[+/／、与和]\s*深松绿|暖纸松绿|黑曜炭\s*[+/／、与和]\s*香槟金|黑胶唱片|品相评级签|压片编号|晚高峰|临时甩站|末班车|车厢拥挤度|浓缩咖啡机|9\s*bar|预浸泡|萃出液重|粉水比|拉丝黄铜|电车|超充|续航余量|杭瑞|黄山|昱岭关|迎宾茶点|点选实时预演|按耗时排序|可即时确认|随时可恢复|写入审计日志|老墨绿|工地土黄|松间白院|莫干山|阳澄湖服务区|芳茂山|窦庄|checkout-api/u;
+
+// Anti-pollution guard: block rigid industry-to-skin hard bans from creeping back into generic skill docs.
+const FORBIDDEN_RIGID_SKIN_BAN_RE =
+  /(?:建筑民宿|精品酒店|家居零售|摄影画廊)[^\n。；;]{0,36}(?:一律|绝不误套|绝不用|严禁)|(?:一律|绝不误套|绝不用|严禁)[^\n。；;]{0,36}(?:建筑民宿|精品酒店|家居零售|摄影画廊)/u;
 
 // Abstract logic engines must stay pure causal mechanisms: zero author names, zero brand names, zero raw hex codes.
 const ABSTRACT_LOGIC_FORBIDDEN_RE =
@@ -373,9 +377,11 @@ const FILE_BULLET_CAP_OVERRIDES = {
   "references/patterns-data-forms.md": 260,
   "references/ui-compilation.md": 260,
 };
-// Strong prohibition density cap (per 1,000 non-ws chars; Phase 1/2 target ratchets toward <=1.5/1k).
-const MAX_PROHIBITION_PER_1K = 2.6;
-const STRONG_PROHIBITION_RE = /严禁|绝不|切勿|不得|禁止/gu;
+// Strong prohibition density cap (per 1,000 non-ws chars; tightened ratchet including 一律).
+const MAX_PROHIBITION_PER_1K = 2.0;
+const STRONG_PROHIBITION_RE = /严禁|绝不|切勿|不得|禁止|一律/gu;
+// Blind-review 7-question block hard volume ceiling (prevents re-bloating into a historical bug checklist).
+const BLIND_7Q_MAX_CHARS = 1100;
 // Dual-track runtime core base ceiling (SKILL.md + 2 reasoning engines + visual-language + ui-compilation + verification).
 const CORE_RUNTIME_BASE_FILES = [
   "SKILL.md",
@@ -480,7 +486,7 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     }
   }
 
-  // 1b. Exam-leak guard: verbatim eval prompts/feedback must never leak into skills/design-resource/**.
+  // 1b. Exam-leak & rigid industry-skin-ban guard: verbatim eval prompts/feedback & rigid industry-to-skin bans must never leak into skills/design-resource/**.
   for (const file of skill.files) {
     if (!/\.(md|m?js)$/iu.test(file.relative)) continue;
     const text = file.data.toString("utf8");
@@ -490,6 +496,14 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
       null,
       `Eval prompt/feedback leak ("${evalLeak?.[0]}") in design-resource/${file.relative}; generalize into causal design logic/experience`,
     );
+    if (file.relative.endsWith(".md") && !file.relative.startsWith("references/upstream/") && !COLD_REFERENCE_FILES.has(file.relative)) {
+      const skinBan = FORBIDDEN_RIGID_SKIN_BAN_RE.exec(stripHtmlComments(text));
+      assert.equal(
+        skinBan,
+        null,
+        `Rigid industry-to-skin hard ban ("${skinBan?.[0]}") in design-resource/${file.relative}; replace with continuous optical/contextual causal logic`,
+      );
+    }
   }
 
   // 1c. Abstract logic purity guard: zero author names, brand names, or raw hexes in abstract logic engines.
@@ -639,13 +653,18 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     assert.ok(skillMd.includes(`必读 \`${drawer}\``), `SKILL.md routing table missing 必读 \`${drawer}\``);
   }
 
-  // 5. Verbatim blind-review block: exactly 7 numbered questions, image-only (no doc links), dual buckets declared.
+  // 5. Verbatim blind-review block: exactly 7 numbered questions, image-only (no doc links), dual buckets declared, and compact volume cap (anti-checklist bloat).
   const block = /<!-- blind-7q:start -->([\s\S]*?)<!-- blind-7q:end -->/u.exec(verification);
   assert.ok(block, "verification.md missing blind-7q markers");
   const numbered = [...block[1].matchAll(/^(\d)\.\s+\*\*/gmu)].map((m) => Number(m[1]));
   assert.deepEqual(numbered, [1, 2, 3, 4, 5, 6, 7], "Blind-review block must contain exactly questions 1–7");
   assert.doesNotMatch(block[1], /\]\([^)]*\.md/u, "Blind-review block must not embed doc links (image-only critic, 2-step budget)");
   assert.ok(block[1].includes("[A. 硬伤阻断]") && block[1].includes("[B. 体验与高级感提纯]"));
+  const blindChars = countNonWs(block[1]);
+  assert.ok(
+    blindChars <= BLIND_7Q_MAX_CHARS,
+    `verification.md blind-7q block has ${blindChars} non-ws chars (> ${BLIND_7Q_MAX_CHARS} anti-checklist-bloat cap); keep blind review contextual and free of historical bug blacklists`,
+  );
 
   // 6. Anchor integrity across all design-resource markdown (incl. same-file anchors).
   const anchorCache = new Map();

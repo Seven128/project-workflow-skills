@@ -44,7 +44,8 @@ Minimal scenes.json:
   }
 
 Scene keys: name (required, [A-Za-z0-9._-]), url (relative/?query/#hash/abs), viewport, colorScheme ("light"|"dark"),
-  fullPage (bool), clip (CSS selector string; shoots high-DPI close-up at viewport.deviceScaleFactor), critical, steps.
+  fullPage (bool; auto-docks bottom position:fixed bars to doc bottom during PNG capture and restores before audit; opt out with [data-capture-keep-fixed]),
+  clip (CSS selector string; shoots high-DPI close-up at viewport.deviceScaleFactor), critical, steps.
 Config keys: baseUrl, out, viewport (default 390x844@2 mobile:true), colorScheme, critical, ignore, gutter (default 12),
   bleed (selectors exempt from edge-hug; also [data-bleed]; bounded physical objects <45% viewport use [data-artifact-zone]), tokens ("auto" [default] | true | false | {"sheets":["tokens.css"]}).
 
@@ -3791,19 +3792,116 @@ async function shootScene(cdp, scene, outDir, lint, ledger = null) {
     }
     // screenshot
     const shot = { format: "png", captureBeyondViewport: false };
-    if (scene.clip) {
-      const r = await evalIn(cdp, sid, `(()=>{const e=document.querySelector(${JSON.stringify(scene.clip)});if(!e)return null;const r=e.getBoundingClientRect();return {x:r.left+scrollX,y:r.top+scrollY,width:r.width,height:r.height};})()`).catch(() => null);
-      if (r && r.width >= 1 && r.height >= 1) Object.assign(shot, { clip: { ...r, scale: 1 }, captureBeyondViewport: true });
-      else A("step-failed", `clip selector not found or empty: ${scene.clip}`);
-    } else if (scene.fullPage) {
-      const m = await cdp.send("Page.getLayoutMetrics", {}, sid);
-      const cssSize = m.cssContentSize || m.contentSize;
-      const maxH = Math.floor(16000 / (vp.deviceScaleFactor || 1));
-      Object.assign(shot, { clip: { x: 0, y: 0, width: Math.ceil(cssSize.width), height: Math.min(Math.ceil(cssSize.height), maxH), scale: 1 }, captureBeyondViewport: true });
+    let dockedFixed = false;
+    try {
+      if (scene.clip) {
+        const r = await evalIn(cdp, sid, `(()=>{const e=document.querySelector(${JSON.stringify(scene.clip)});if(!e)return null;const r=e.getBoundingClientRect();return {x:r.left+scrollX,y:r.top+scrollY,width:r.width,height:r.height};})()`).catch(() => null);
+        if (r && r.width >= 1 && r.height >= 1) Object.assign(shot, { clip: { ...r, scale: 1 }, captureBeyondViewport: true });
+        else A("step-failed", `clip selector not found or empty: ${scene.clip}`);
+      } else if (scene.fullPage) {
+        // Temporarily dock bottom-pinned position:fixed bars to document bottom for fullPage PNG capture
+        // so Chromium does not stamp them across mid-page at viewport height, then restore before pageAudit.
+        dockedFixed = await evalIn(cdp, sid, `(async () => {
+          const vw = window.innerWidth, vh = window.innerHeight;
+          const de = document.documentElement, body = document.body;
+          const origDocH = Math.max(de.scrollHeight, body ? body.scrollHeight : 0);
+          if (origDocH <= vh + 24) return false;
+          const bars = [];
+          for (const el of document.querySelectorAll("*")) {
+            if (el.hasAttribute("data-capture-keep-fixed")) continue;
+            const cs = getComputedStyle(el);
+            if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) continue;
+            if (el.matches("[aria-modal='true'], dialog[open]")) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width < 1 || r.height < 24) continue;
+            const explicit = el.hasAttribute("data-capture-flow-in-fullpage");
+            const isBottomBar = r.height <= Math.min(200, vh * 0.28) && r.width >= vw * 0.4 && r.bottom >= vh - 48 && r.top >= vh * 0.5;
+            if (!explicit && !isBottomBar) continue;
+            if (bars.some((b) => b.el.contains(el))) continue;
+            bars.push({ el, r, style: el.getAttribute("style") });
+          }
+          if (!bars.length) return false;
+          let maxContentBottom = 0;
+          for (const el of document.querySelectorAll("body *")) {
+            if (bars.some((b) => b.el === el || b.el.contains(el))) continue;
+            const cs = getComputedStyle(el);
+            if (cs.position === "fixed" || cs.display === "none" || cs.visibility === "hidden") continue;
+            const hasLeaf = el.matches("img,svg,canvas,video,input,button,textarea,select,hr") ||
+              Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim().length > 0);
+            if (!hasLeaf) continue;
+            const r = el.getBoundingClientRect();
+            if (r.height > 0 && r.width > 0) {
+              const absBottom = r.bottom + window.scrollY;
+              if (absBottom > maxContentBottom) maxContentBottom = absBottom;
+            }
+          }
+          const maxBarH = Math.max(...bars.map((b) => b.r.height));
+          const origDeStyle = de.getAttribute("style");
+          let docH = origDocH;
+          const neededH = Math.ceil(maxContentBottom + maxBarH + 16);
+          if (neededH > docH) {
+            const curPad = parseFloat(getComputedStyle(de).paddingBottom) || 0;
+            de.style.paddingBottom = (curPad + (neededH - docH)) + "px";
+            docH = Math.max(de.scrollHeight, body ? body.scrollHeight : 0, neededH);
+          }
+          for (const b of bars) {
+            const bottomGap = Math.max(0, vh - b.r.bottom);
+            const targetTop = Math.max(0, docH - b.r.height - bottomGap);
+            const targetLeft = b.r.left + window.scrollX;
+            b.el.style.position = "absolute";
+            const op = b.el.offsetParent;
+            let opTop = 0, opLeft = 0;
+            if (op && op !== document.documentElement) {
+              const opCs = getComputedStyle(op);
+              if (op !== document.body || opCs.position !== "static") {
+                const opRect = op.getBoundingClientRect();
+                opTop = opRect.top + window.scrollY + (parseFloat(opCs.borderTopWidth) || 0);
+                opLeft = opRect.left + window.scrollX + (parseFloat(opCs.borderLeftWidth) || 0);
+              }
+            }
+            const initTop = targetTop - opTop;
+            const initLeft = targetLeft - opLeft;
+            b.el.style.top = initTop + "px";
+            b.el.style.bottom = "auto";
+            b.el.style.left = initLeft + "px";
+            b.el.style.width = b.r.width + "px";
+            b.el.style.right = "auto";
+            // Compensate for any active CSS transform/margin (e.g. left:50% + translateX(-50%) centered dock)
+            const nr = b.el.getBoundingClientRect();
+            const dx = (nr.left + window.scrollX) - targetLeft;
+            const dy = (nr.top + window.scrollY) - targetTop;
+            if (Math.abs(dx) > 0.5) b.el.style.left = (initLeft - dx) + "px";
+            if (Math.abs(dy) > 0.5) b.el.style.top = (initTop - dy) + "px";
+          }
+          window.__captureDockedFixed = { bars, origDeStyle };
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          return true;
+        })()`, true).catch(() => false);
+        const m = await cdp.send("Page.getLayoutMetrics", {}, sid);
+        const cssSize = m.cssContentSize || m.contentSize;
+        const maxH = Math.floor(16000 / (vp.deviceScaleFactor || 1));
+        Object.assign(shot, { clip: { x: 0, y: 0, width: Math.ceil(cssSize.width), height: Math.min(Math.ceil(cssSize.height), maxH), scale: 1 }, captureBeyondViewport: true });
+      }
+      const { data } = await cdp.send("Page.captureScreenshot", shot, sid, 60000);
+      png = `${scene.name}.png`;
+      fs.writeFileSync(path.join(outDir, png), Buffer.from(data, "base64"));
+    } finally {
+      if (dockedFixed) {
+        await evalIn(cdp, sid, `(() => {
+          const st = window.__captureDockedFixed;
+          if (!st) return false;
+          for (const b of st.bars) {
+            if (b.style === null) b.el.removeAttribute("style");
+            else b.el.setAttribute("style", b.style);
+          }
+          const de = document.documentElement;
+          if (st.origDeStyle === null) de.removeAttribute("style");
+          else de.setAttribute("style", st.origDeStyle);
+          delete window.__captureDockedFixed;
+          return true;
+        })()`, false).catch(() => false);
+      }
     }
-    const { data } = await cdp.send("Page.captureScreenshot", shot, sid, 60000);
-    png = `${scene.name}.png`;
-    fs.writeFileSync(path.join(outDir, png), Buffer.from(data, "base64"));
     // audit
     const opts = { critical: scene.critical, ignore: scene.ignore, bleed: scene.bleed, gutter: scene.gutter, tokens: scene.tokens, mobile: !!vp.mobile, fullPage: scene.fullPage, clip: scene.clip, lint, expectWidth: vp.width, ledger: ledger ? ledger.data : null, sceneName: scene.name };
     const auditRes = await evalIn(cdp, sid, `(${pageAudit.toString()})(${JSON.stringify(opts)})`).catch((e) => {

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sticky bottom bar fullPage capture fixture</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f5f5f7;
+      --ink: #18181b;
+      --muted: #52525b;
+      --bar: #18181b;
+      --bar-ink: #ffffff;
+      --fs-body: 14px;
+      --fs-title: 32px;
+      --r-md: 12px;
+      --r-dock: 18px;
+      --r-btn: 8px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+      font-size: var(--fs-body);
+      line-height: 1.6;
+    }
+    .shell {
+      position: relative;
+      width: 390px;
+      margin: 0 auto;
+      padding: 48px 20px 104px;
+    }
+    h1 {
+      margin: 0 0 16px;
+      font-size: var(--fs-title);
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .block {
+      margin-bottom: 20px;
+      padding: 20px;
+      border-radius: var(--r-md);
+      background: var(--surface);
+    }
+    .block p { margin: 0 0 10px; color: var(--muted); }
+    .block p:last-child { margin-bottom: 0; }
+    .sticky-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 64px;
+      background: var(--bar);
+      color: var(--bar-ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 10;
+    }
+    .sticky-bar.is-centered {
+      left: 50%;
+      right: auto;
+      bottom: 16px;
+      width: 300px;
+      transform: translateX(-50%);
+      border-radius: var(--r-dock);
+    }
+    .sticky-bar.is-centered button {
+      border-radius: var(--r-btn);
+    }
+    .sticky-bar button {
+      min-height: 44px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: var(--r-md);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: var(--fs-body);
+      font-weight: 600;
+    }
+    .sticky-bar button:focus-visible { outline: 2px solid var(--bg); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <h1>长页吸底栏夹具</h1>
+    <section class="block">
+      <p>首屏内容段一：用于验证常规视口截图中固定吸底栏保持在首屏底端可见。</p>
+      <p>该段包含充足自然行高与正常图文流，避免人工拉伸造成的卡片底部空洞。</p>
+      <p>页面总高度超过一千二百像素，跨越八百四十四像素首屏折线。</p>
+    </section>
+    <section class="block">
+      <p>中段内容段二：承接行程、配置与透明明细结构，验证长页浏览连续性。</p>
+      <p>真实移动端详情页需要在首屏就让用户看到总价与主操作入口。</p>
+      <p>不应为了规避截图脚本叠压而强行取消产品真实的吸底确认栏。</p>
+    </section>
+    <section class="block">
+      <p>中段内容段三：专门覆盖首屏底部八百一十二像素附近的中段像素区域。</p>
+      <p>在整页长图模式下，该区域必须保持浅色正文内容而不被深色固定栏横压。</p>
+      <p>同时在拍摄结束后，页面原始固定定位样式须完整恢复供后续机械审计。</p>
+    </section>
+    <section class="block">
+      <p>中段内容段四：展示退改承诺、入住时段与服务说明等核验前信息。</p>
+      <p>全站保持单一浅中性表面层与高对比墨色正文，零边框堆叠与溢出。</p>
+      <p>底部留足与吸底栏等高的自然文档安全内边距，防止尾段被遮挡。</p>
+    </section>
+    <section class="block">
+      <p>尾段内容段五：整页长图拍摄时，原本固定于视口的深色吸底栏应平稳沉落到本段正下方。</p>
+      <p>若显式标注保留固定定位属性，则允许按原样保留在视口高度处拍摄。</p>
+      <p>所有交互控件保四十四像素触控热区与清晰键盘聚焦环。</p>
+    </section>
+  </main>
+  <footer class="sticky-bar" id="sticky-bar" data-bleed>
+    <span>合计 ¥1,280</span>
+    <button type="button">立即确认</button>
+  </footer>
+  <script>
+    const bar = document.getElementById("sticky-bar");
+    if (location.search.includes("keep-fixed")) {
+      bar.setAttribute("data-capture-keep-fixed", "");
+    }
+    if (location.search.includes("centered")) {
+      bar.classList.add("is-centered");
+      bar.removeAttribute("data-bleed");
+    }
+  </script>
+</body>
+</html>
