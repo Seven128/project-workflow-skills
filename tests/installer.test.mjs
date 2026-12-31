@@ -952,7 +952,8 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.match(antiDegDoc, /清淤三步闸门/u);
   assert.match(antiDegDoc, /双轨上下文预算/u);
   assert.match(antiDegDoc, /流程执行层的核心职责\/目标与 6 条防劣化红线/u);
-  assert.match(antiDegDoc, /核心目标与唯一职责就是尽可能保证主体专业内核在真实运行时的“逻辑生效性”/u);
+  assert.match(antiDegDoc, /首要目标——尽可能保证主体专业内核在真实运行时的“逻辑生效性”/u);
+  assert.match(antiDegDoc, /在保证上述逻辑生效性目标的前提下，尽可能保证执行效率/u);
   assert.match(antiDegDoc, /上下文过大导致模型注意力不集中/u);
   assert.match(antiDegDoc, /逻辑生效性/u);
   assert.match(antiDegDoc, /未验证变更禁发红线/u);
