@@ -281,6 +281,7 @@ const DESIGN_GUARDS = {
   "SKILL.md": [
     "mindset",
     "independent-thinking",
+    "decoupled-execution",
     "tier-routing",
     "design-system-first",
     "unbind-sketch",
@@ -376,6 +377,7 @@ const FILE_BULLET_CAP_OVERRIDES = {
   "references/color-palettes.md": 260,
   "references/patterns-data-forms.md": 260,
   "references/ui-compilation.md": 260,
+  "references/execution-flow.md": 260,
 };
 // Strong prohibition density cap (per 1,000 non-ws chars; tightened ratchet including 一律).
 const MAX_PROHIBITION_PER_1K = 2.0;
@@ -413,7 +415,27 @@ const DESIGN_BUDGETS = {
   "references/layout-typography.md": 12000,
   "references/motion.md": 12000,
   "references/ui-compilation.md": 10000,
+  "references/execution-flow.md": 10000,
 };
+// Core knowledge references must stay 100% free of execution-layer orchestration coupling.
+const CORE_KERNEL_REFERENCE_FILES = [
+  "references/framing-and-conflict.md",
+  "references/design-reasoning.md",
+  "references/design-reasoning-visual.md",
+  "references/visual-language.md",
+  "references/layout-typography.md",
+  "references/color-systems.md",
+  "references/color-palettes.md",
+  "references/patterns.md",
+  "references/patterns-data-forms.md",
+  "references/patterns-surfaces.md",
+  "references/motion.md",
+  "references/design-method.md",
+  "references/project-setup.md",
+  "references/adoption.md",
+  "references/ui-compilation.md",
+];
+const KERNEL_FORBIDDEN_ORCHESTRATION_RE = /(?:slice-context\.mjs|slice-map\.json|execution-flow\.md|工位\s*[1234]|三工位|\bsubagent\b)/iu;
 const COLD_REFERENCE_FILES = new Set(["references/sources.md", "references/reference-routing.md"]);
 
 const stripHtmlComments = (s) => s.replace(/<!--[\s\S]*?-->/gu, "");
@@ -488,7 +510,7 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
 
   // 1b. Exam-leak & rigid industry-skin-ban guard: verbatim eval prompts/feedback & rigid industry-to-skin bans must never leak into skills/design-resource/**.
   for (const file of skill.files) {
-    if (!/\.(md|m?js)$/iu.test(file.relative)) continue;
+    if (!/\.(md|m?js|json)$/iu.test(file.relative)) continue;
     const text = file.data.toString("utf8");
     const evalLeak = FORBIDDEN_EVAL_LEAK_RE.exec(text);
     assert.equal(
@@ -514,6 +536,17 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
       hit,
       null,
       `Abstract logic layer violation ("${hit?.[0]}") in design-resource/${rel}; move author/brand citations to sources.md or experience drawers`,
+    );
+  }
+
+  // 1d. Plane decoupling guard: core professional-kernel reference docs must stay completely free of execution-layer orchestration terms.
+  for (const rel of CORE_KERNEL_REFERENCE_FILES) {
+    const plain = stripHtmlComments(read(rel));
+    const hit = KERNEL_FORBIDDEN_ORCHESTRATION_RE.exec(plain);
+    assert.equal(
+      hit,
+      null,
+      `Execution-layer coupling leak ("${hit?.[0]}") in core kernel doc design-resource/${rel}; keep orchestration solely in SKILL.md, references/execution-flow.md, and scripts/slice-*`,
     );
   }
 
@@ -649,6 +682,7 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     "adoption.md",
     "ui-compilation.md",
     "verification.md",
+    "execution-flow.md",
   ]) {
     assert.ok(skillMd.includes(`必读 \`${drawer}\``), `SKILL.md routing table missing 必读 \`${drawer}\``);
   }
@@ -686,13 +720,86 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     }
   }
 
-  // 7. Bundled tools exist, parse, stay generic, and the capture CLI works without a browser (--help / --dry-run).
+  // 7. Bundled tools exist, parse, stay generic, and the capture/slicer CLIs work offline (--help / --dry-run / --validate).
   const leakRe = /微信|wechat|wxss|wxml|miniprogram|<map>|starward/iu;
-  for (const rel of ["scripts/capture.mjs", "scripts/token-lint.mjs", "scripts/annotate.js"]) {
+  for (const rel of ["scripts/capture.mjs", "scripts/token-lint.mjs", "scripts/slice-context.mjs", "scripts/annotate.js"]) {
     const text = read(rel);
     assert.equal(leakRe.exec(text), null, `Project/framework-specific leak in design-resource/${rel}`);
     const check = spawnSync(process.execPath, ["--check", path.join(skill.sourceDir, rel)], { encoding: "utf8", windowsHide: true });
     assert.equal(check.status, 0, `node --check failed for ${rel}: ${check.stderr}`);
+  }
+  const sliceMapText = read("scripts/slice-map.json");
+  assert.equal(leakRe.exec(sliceMapText), null, "Project/framework-specific leak in design-resource/scripts/slice-map.json");
+  assert.doesNotThrow(() => JSON.parse(sliceMapText), "scripts/slice-map.json must be valid JSON");
+
+  const slicer = path.join(skill.sourceDir, "scripts", "slice-context.mjs");
+  const slHelp = spawnSync(process.execPath, [slicer, "--help"], { encoding: "utf8", windowsHide: true });
+  assert.equal(slHelp.status, 0, `slice-context.mjs --help failed: ${slHelp.stderr}`);
+  assert.match(slHelp.stdout, /--validate/u);
+  assert.match(slHelp.stdout, /--stage/u);
+  const slNoArgs = spawnSync(process.execPath, [slicer], { encoding: "utf8", windowsHide: true });
+  assert.equal(slNoArgs.status, 2, `slice-context.mjs without args should exit 2, got ${slNoArgs.status}`);
+  const slList = spawnSync(process.execPath, [slicer, "--list"], { encoding: "utf8", windowsHide: true });
+  assert.equal(slList.status, 0, `slice-context.mjs --list failed: ${slList.stderr}`);
+  assert.ok(JSON.parse(slList.stdout).stages.build, "slice-context.mjs --list must list build stage");
+  for (const badArgs of [
+    ["--stage", "bogus"],
+    ["--stage", "frame", "--device", "mobile"],
+    ["--stage", "build", "--device", "watch"],
+    ["--stage", "build", "--polarity", "neon"],
+    ["--stage", "build", "--features", "nonexistent"],
+  ]) {
+    const badRes = spawnSync(process.execPath, [slicer, ...badArgs], { encoding: "utf8", windowsHide: true });
+    assert.equal(badRes.status, 2, `slice-context.mjs ${badArgs.join(" ")} must exit 2, got ${badRes.status}`);
+  }
+  const slVal = spawnSync(process.execPath, [slicer, "--validate"], { encoding: "utf8", windowsHide: true });
+  assert.equal(slVal.status, 0, `slice-context.mjs --validate failed (broken slice-map heading?):\n${slVal.stderr}${slVal.stdout}`);
+  const slOutDir = await createTempDir("wf-slice-out-");
+  try {
+    const outFile = path.join(slOutDir, "frame.md");
+    const outRes = spawnSync(process.execPath, [slicer, "--stage", "frame", "--out", outFile], { encoding: "utf8", windowsHide: true });
+    assert.equal(outRes.status, 0, `slice-context.mjs --out failed: ${outRes.stderr}`);
+    const outMeta = JSON.parse(outRes.stdout);
+    assert.equal(outMeta.out, outFile);
+    assert.ok((await readFile(outFile, "utf8")).includes("从产品目标推导体验目标"));
+  } finally {
+    await cleanupTempDir(slOutDir);
+  }
+  for (const [args, maxBudget, mustContain, mustNotContain] of [
+    [["--stage", "frame"], 18000, ["从产品目标推导体验目标", "信息设计"], ["暗色模式 5 角色", "execution-flow.md"]],
+    [
+      ["--stage", "build", "--device", "desktop", "--polarity", "light-warm", "--features", "form,filter,modal"],
+      22000,
+      ["亮色模式 5 角色", "8 套场景布局构图骨架", "未装入书架目录"],
+      ["暗色模式 5 角色", "移动端 390px 竖屏构图", "execution-flow.md", "verification.md"],
+    ],
+    [
+      ["--stage", "build", "--device", "mobile", "--polarity", "dark", "--features", "svg-micro,state-feedback"],
+      22000,
+      ["暗色模式 5 角色", "移动端 390px 竖屏构图", "纯内联 SVG 高频微图形精确工艺"],
+      ["亮色模式 5 角色", "8 套场景布局构图骨架", "execution-flow.md", "verification.md"],
+    ],
+    [["--stage", "critique"], 2000, ["盲审 7 问"], ["暗色模式 5 角色", "亮色模式 5 角色"]],
+    [["--stage", "consult-visual", "--polarity", "dark"], 18000, ["暗色模式 5 角色"], ["亮色模式 5 角色"]],
+    [["--stage", "consult-product"], 18000, ["前三层核对与冲突对齐"], ["暗色模式 5 角色", "高频视觉与几何工艺"]],
+  ]) {
+    const jsonRes = spawnSync(process.execPath, [slicer, ...args, "--json"], { encoding: "utf8", windowsHide: true });
+    assert.equal(jsonRes.status, 0, `slice-context.mjs ${args.join(" ")} --json failed: ${jsonRes.stderr}`);
+    const meta = JSON.parse(jsonRes.stdout);
+    assert.ok(meta.nonWsChars > 0 && meta.nonWsChars <= maxBudget, `Slice ${args.join(" ")} chars=${meta.nonWsChars} exceeded cap ${maxBudget}`);
+    assert.equal(meta.overBudget, false, `Slice ${args.join(" ")} flagged overBudget`);
+    const mdRes = spawnSync(process.execPath, [slicer, ...args], { encoding: "utf8", windowsHide: true });
+    assert.equal(mdRes.status, 0, `slice-context.mjs ${args.join(" ")} markdown failed: ${mdRes.stderr}`);
+    const [mainBody, escapeCatalog = ""] = mdRes.stdout.split(/^## 未装入书架目录/mu);
+    for (const kw of mustContain) {
+      assert.ok(mdRes.stdout.includes(kw), `Slice ${args.join(" ")} missing expected content: ${kw}`);
+    }
+    for (const kw of mustNotContain) {
+      assert.ok(!mainBody.includes(kw), `Slice ${args.join(" ")} main body leaked excluded content: ${kw}`);
+      if (kw === "execution-flow.md" || kw === "verification.md") {
+        assert.ok(!escapeCatalog.includes(kw), `Slice ${args.join(" ")} escape catalog leaked excluded doc: ${kw}`);
+      }
+    }
   }
   const capture = path.join(skill.sourceDir, "scripts", "capture.mjs");
   const help = spawnSync(process.execPath, [capture, "--help"], { encoding: "utf8", windowsHide: true });
@@ -801,7 +908,7 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
     await cleanupTempDir(badConfigDir);
   }
 
-  // 8. Root repo contract (repo-wide scope + mandatory skill-doc pointers) & design-resource governance/architecture docs stay aligned
+  // 8. Root repo contract (repo-wide scope + mandatory skill-doc pointers) & unified design-resource docs/ folder stay aligned
   //    and strictly outside packaged runtime skill files.
   const repoAgentsMd = await readFile(path.join(REPO_ROOT, "AGENTS.md"), "utf8");
   assert.equal(leakRe.exec(repoAgentsMd), null, "Project/framework-specific leak in AGENTS.md");
@@ -809,16 +916,28 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.match(repoAgentsMd, /绝不硬搞脚本/u);
   assert.match(repoAgentsMd, /迭代防过拟合与评测实事求是/u);
   assert.match(repoAgentsMd, /熟题与生题分账/u);
-  assert.match(repoAgentsMd, /docs\/design-resource-anti-degradation\.md/u);
-  assert.match(repoAgentsMd, /docs\/design-resource-architecture\.md/u);
+  assert.match(repoAgentsMd, /docs\/design-resource\/README\.md/u);
+  assert.match(repoAgentsMd, /docs\/design-resource\/anti-degradation\.md/u);
+  assert.match(repoAgentsMd, /docs\/design-resource\/architecture\.md/u);
   assert.doesNotMatch(
     repoAgentsMd,
     /^#{2,4}\s*(?:变更范围与防劣化分档|核心架构与护栏变更门禁)/mu,
-    "design-resource-specific anti-degradation sections belong in docs/design-resource-anti-degradation.md, not repo-level AGENTS.md",
+    "design-resource-specific anti-degradation sections belong in docs/design-resource/anti-degradation.md, not repo-level AGENTS.md",
   );
 
-  const antiDegDoc = await readFile(path.join(REPO_ROOT, "docs", "design-resource-anti-degradation.md"), "utf8");
-  assert.equal(leakRe.exec(antiDegDoc), null, "Project/framework-specific leak in docs/design-resource-anti-degradation.md");
+  // Legacy split doc paths must be cleanly retired after consolidation into docs/design-resource/
+  assert.equal(await lstatOrNull(path.join(REPO_ROOT, "docs", "design-resource-anti-degradation.md")), null, "Legacy docs/design-resource-anti-degradation.md must be retired");
+  assert.equal(await lstatOrNull(path.join(REPO_ROOT, "docs", "design-resource-architecture.md")), null, "Legacy docs/design-resource-architecture.md must be retired");
+
+  const docsReadme = await readFile(path.join(REPO_ROOT, "docs", "design-resource", "README.md"), "utf8");
+  assert.equal(leakRe.exec(docsReadme), null, "Project/framework-specific leak in docs/design-resource/README.md");
+  assert.match(docsReadme, /anti-degradation\.md/u);
+  assert.match(docsReadme, /architecture\.md/u);
+  assert.match(docsReadme, /每次修改或更新.*必须先完整阅读/u);
+  assert.match(docsReadme, /最大化主体专业内核的逻辑生效性/u);
+
+  const antiDegDoc = await readFile(path.join(REPO_ROOT, "docs", "design-resource", "anti-degradation.md"), "utf8");
+  assert.equal(leakRe.exec(antiDegDoc), null, "Project/framework-specific leak in docs/design-resource/anti-degradation.md");
   assert.match(antiDegDoc, /1–5 层全链统一的「设计逻辑定义约束」/u);
   assert.match(antiDegDoc, /去禁令正向推导/u);
   assert.match(antiDegDoc, /正向可推导测试（去禁令检测/u);
@@ -832,34 +951,36 @@ test("design-resource keeps guard tags, structure, budgets, anchors, vocabulary 
   assert.match(antiDegDoc, /严禁为了腾出单文件字数余量而强行有损压缩信息/u);
   assert.match(antiDegDoc, /清淤三步闸门/u);
   assert.match(antiDegDoc, /双轨上下文预算/u);
+  assert.match(antiDegDoc, /流程执行层的核心职责\/目标与 6 条防劣化红线/u);
+  assert.match(antiDegDoc, /核心目标与唯一职责就是尽可能保证主体专业内核在真实运行时的“逻辑生效性”/u);
+  assert.match(antiDegDoc, /上下文过大导致模型注意力不集中/u);
+  assert.match(antiDegDoc, /逻辑生效性/u);
   assert.match(antiDegDoc, /未验证变更禁发红线/u);
   assert.match(antiDegDoc, /8 类系统性根因清单/u);
   assert.match(antiDegDoc, /两级评测金字塔/u);
   assert.match(antiDegDoc, /L1 · 2 分钟「设计决策逻辑单测」/u);
   assert.match(antiDegDoc, /绝不意味着“扎实的第一性原理视觉因果逻辑已触及天花板”/u);
-  assert.ok(
-    !skill.files.some((f) => f.relative.includes("design-resource-anti-degradation")),
-    "docs/design-resource-anti-degradation.md must stay outside packaged runtime skill files",
-  );
 
   const protocolDoc = await readFile(path.join(REPO_ROOT, "evals", "design-resource", "PROTOCOL.md"), "utf8");
   assert.match(protocolDoc, /两级评测金字塔/u);
   assert.match(protocolDoc, /L1 · 2 分钟设计决策逻辑单测/u);
   assert.match(protocolDoc, /L2 · 端到端陌生 Holdout 实画盲测/u);
 
-  const archDoc = await readFile(path.join(REPO_ROOT, "docs", "design-resource-architecture.md"), "utf8");
-  assert.equal(leakRe.exec(archDoc), null, "Project/framework-specific leak in docs/design-resource-architecture.md");
+  const archDoc = await readFile(path.join(REPO_ROOT, "docs", "design-resource", "architecture.md"), "utf8");
+  assert.equal(leakRe.exec(archDoc), null, "Project/framework-specific leak in docs/design-resource/architecture.md");
   assert.match(archDoc, /产品目标 → 体验目标 → 项目设计程序/u);
   assert.match(archDoc, /（产品目标 \+ 体验目标 \+ 项目设计程序）→ 抽象设计逻辑 → 设计经验/u);
   assert.match(archDoc, /分层契约总表/u);
-  assert.match(archDoc, /防劣化体系/u);
-  assert.match(archDoc, /docs\/design-resource-anti-degradation\.md/u);
+  assert.match(archDoc, /解耦执行调度层/u);
+  assert.match(archDoc, /最大化.*逻辑生效性|保证主体专业内核在运行时的“逻辑生效性”/u);
+  assert.match(archDoc, /上下文过大/u);
+  assert.match(archDoc, /anti-degradation\.md/u);
   assert.match(archDoc, /设计资源生命周期与上下文卫生治理/u);
-  assert.match(archDoc, /不限制内容总量|而不是卡死整个知识库的总容量/u);
-  assert.match(archDoc, /绝不为了余量不够而强行有损压缩/u);
+  assert.match(archDoc, /防巨型文件、控单次读入峰值，而非限制内容总量/u);
+  assert.match(archDoc, /绝不为了凑字数余量有损压缩/u);
   assert.ok(
-    !skill.files.some((f) => f.relative.includes("design-resource-architecture")),
-    "docs/design-resource-architecture.md must stay outside packaged runtime skill files",
+    !skill.files.some((f) => f.relative.includes("anti-degradation") || f.relative.includes("architecture")),
+    "docs/design-resource/* governance and architecture docs must stay outside packaged runtime skill files",
   );
 });
 

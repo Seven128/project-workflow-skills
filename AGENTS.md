@@ -20,9 +20,9 @@
 
 ## 2. 单 Skill 专属维护入口（动手改对应 Skill 前必读）
 
-| Skill | 专属防劣化与变更约束（每次修改前必读） | 架构与设计思路说明（改核心架构/讨论方向时查阅并同步） |
-| --- | --- | --- |
-| `design-resource` | **[`docs/design-resource-anti-degradation.md`](docs/design-resource-anti-degradation.md)**（唯一事实源：1–5 层设计逻辑定义约束、8 类失效根因与层间生效护栏、清淤三步闸门、A/B/C/D 改动分档与 D 档对齐门禁、双轨上下文预算、`<!-- guard:<id> -->` 规约、三层高效评测漏斗与真实失败回灌） | [`docs/design-resource-architecture.md`](docs/design-resource-architecture.md)（两段式上游 5 层推理链 + 下游编译核销层分层图谱、质量边界与设计取舍；不打包进运行时 Skill） |
+| Skill | 统一维护文档部分（不打包进运行时） | 每次更新必看（防劣化规范） | 架构与设计思路说明（改核心架构/讨论方向时查阅并同步） |
+| --- | --- | --- | --- |
+| `design-resource` | [`docs/design-resource/`](docs/design-resource/README.md) | **[`docs/design-resource/anti-degradation.md`](docs/design-resource/anti-degradation.md)**（唯一事实源：1–5 层设计逻辑定义约束、8 类失效根因、解耦执行层 6 条生效性红线、清淤三步闸门、A/B/C/D 改动分档与 D 档门禁、多轨上下文预算、`<!-- guard:<id> -->` 规约与三层评测漏斗） | [`docs/design-resource/architecture.md`](docs/design-resource/architecture.md)（专业内核〔上游两段五层 + 下游编译核销〕× 解耦执行层〔按节切片 + 三工位阶段隔离〕双平面图谱、质量边界与设计取舍） |
 
 > 其余 Skill（`solution-research` / `durable-goal` / `development-execution` / `handoff`）目前直接遵循第 1 节仓库通用红线、同 Skill 内联约束及 `tests/installer.test.mjs` 护栏；日后某 Skill 形成独立防劣化与评测体系时，按同样方式在 `docs/` 下独立建档并在此表登记入口，不往根 `AGENTS.md` 堆砌单 Skill 细节。
 

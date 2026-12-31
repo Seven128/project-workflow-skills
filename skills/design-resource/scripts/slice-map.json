@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "description": "Declarative section-level slice map for design-resource decoupled execution layer. Keeps core references/* completely free of orchestration logic while cutting per-stage context noise by 65%-80%.",
+  "stages": {
+    "frame": {
+      "label": "工位 1 · 产品与体验定调",
+      "budgetChars": 18000,
+      "sections": [
+        { "file": "framing-and-conflict.md", "heading": "## 前三层核对与冲突对齐" },
+        { "file": "framing-and-conflict.md", "heading": "## 从产品目标推导体验目标" },
+        { "file": "design-reasoning.md", "heading": "## 从目标进入逻辑" },
+        { "file": "design-reasoning.md", "heading": "## 用严密产品逻辑推导分层与冲突求解" },
+        { "file": "design-reasoning.md", "heading": "## 让用户理解对象并找到行动" },
+        { "file": "design-reasoning-visual.md", "heading": "## 从感受推导形式关系与风格边界" },
+        { "file": "design-reasoning-visual.md", "heading": "## 信息结构到视觉形态与微编码转化" },
+        { "file": "design-method.md", "heading": "## 信息设计" }
+      ]
+    },
+    "build": {
+      "label": "工位 2 · 一体化视觉系统与整屏落码",
+      "budgetChars": 22000,
+      "base": [
+        { "file": "design-reasoning-visual.md", "heading": "### 三态色彩动力学、跨区单峰焦点律与控件语法" },
+        { "file": "design-reasoning-visual.md", "heading": "### 表面分层拓扑正向三选一（依内容异构度与光感基调选解，废除封闭盒硬数）" },
+        { "file": "design-reasoning-visual.md", "heading": "### 第一步 · 四维背景正向推导（极性 × 浅/深 5 角色 × 按钮轻重分治）" },
+        { "file": "visual-language.md", "heading": "## 反 AI 默认味校准与正面视觉造形" },
+        { "file": "visual-language.md", "heading": "## 高频视觉与几何工艺" },
+        { "file": "visual-language.md", "heading": "## 图标与文字的光学间距" },
+        { "file": "layout-typography.md", "heading": "## 排版系统与中文/中西混排工艺" },
+        { "file": "color-palettes.md", "heading": "## 按体验目标微调的 4 步派生法则" },
+        { "file": "color-palettes.md", "heading": "### 基准 5 · 现代清澈语义与统一 `(L, C)` 数据包络（跨基准通用，按品牌向心微旋 `≤15°`）" },
+        { "file": "ui-compilation.md", "heading": "### 跨品类通用 7 块结构化契约（`ledger.json` Schema v1）" }
+      ]
+    },
+    "critique": {
+      "label": "工位 3 · 零规则包袱自由看图挑刺",
+      "budgetChars": 2000,
+      "sections": [
+        { "file": "verification.md", "heading": "## 盲审 7 问（先宏观后微观，原文透传禁缩写丢项）" }
+      ]
+    },
+    "consult-visual": {
+      "label": "纯视觉/色彩/排版咨询快车道切片",
+      "budgetChars": 18000,
+      "base": [
+        { "file": "design-reasoning-visual.md", "heading": "## 从感受推导形式关系与风格边界" },
+        { "file": "design-reasoning-visual.md", "heading": "## 让重点清楚，同时保持平静或丰富" },
+        { "file": "design-reasoning-visual.md", "heading": "## 用空间构图与排版建立秩序、平衡与张力" },
+        { "file": "design-reasoning-visual.md", "heading": "## 用色彩建立秩序、情绪与焦点" },
+        { "file": "visual-language.md", "heading": "## 共性硬标准与标准之上美学空间" },
+        { "file": "visual-language.md", "heading": "## 从局部观感定位修改" }
+      ]
+    },
+    "consult-product": {
+      "label": "纯产品/信息架构/冲突对齐咨询快车道切片",
+      "budgetChars": 18000,
+      "base": [
+        { "file": "framing-and-conflict.md", "heading": "## 前三层核对与冲突对齐" },
+        { "file": "framing-and-conflict.md", "heading": "## 从产品目标推导体验目标" },
+        { "file": "design-reasoning.md", "heading": "## 从目标进入逻辑" },
+        { "file": "design-reasoning.md", "heading": "## 用严密产品逻辑推导分层与冲突求解" },
+        { "file": "design-reasoning.md", "heading": "## 让用户理解对象并找到行动" },
+        { "file": "design-reasoning.md", "heading": "## 帮助用户比较并作出可靠判断" },
+        { "file": "design-method.md", "heading": "## 信息设计" },
+        { "file": "design-method.md", "heading": "## 按条件选择与取舍" }
+      ]
+    }
+  },
+  "dimensions": {
+    "device": {
+      "mobile": [
+        { "file": "layout-typography.md", "heading": "## 移动端 390px 竖屏构图、表面拓扑与三区人体工学" },
+        { "file": "layout-typography.md", "heading": "## 高密度单卡与微排印工艺" }
+      ],
+      "desktop": [
+        { "file": "layout-typography.md", "heading": "## 8 套场景布局构图骨架" },
+        { "file": "layout-typography.md", "heading": "## 隐形对齐、受控破格与主动留白工艺" }
+      ]
+    },
+    "polarity": {
+      "light": [
+        { "file": "color-systems.md", "heading": "### 亮色模式 5 角色编排、三态退色与动作形态分治（唯一 `H_neutral`）" },
+        { "file": "color-palettes.md", "heading": "### 基准 1 · 纯净现代浅中性 + 清透电驱蓝（日间消费、出行伴随、现代轻盈工具首选起点）" }
+      ],
+      "light-warm": [
+        { "file": "color-systems.md", "heading": "### 亮色模式 5 角色编排、三态退色与动作形态分治（唯一 `H_neutral`）" },
+        { "file": "color-palettes.md", "heading": "### 基准 3 · 温润浅暖中性（电子阅读器、票券/手账、或微调降彩后的温润人文空间）" }
+      ],
+      "light-cool": [
+        { "file": "color-systems.md", "heading": "### 亮色模式 5 角色编排、三态退色与动作形态分治（唯一 `H_neutral`）" },
+        { "file": "color-palettes.md", "heading": "### 基准 2 · 精密冷灰效率系 + 靛蓝微点缀（长时桌面工作台、研发/SaaS/专业台账）" }
+      ],
+      "dark": [
+        { "file": "color-systems.md", "heading": "### 暗色模式 5 角色色貌补偿矩阵（弃数学反相、盲降彩与大图形荧光化）" },
+        { "file": "color-palettes.md", "heading": "### 基准 4 · 纯净石墨暗色台（夜间弱光、暗舱仪表、暗色专业工作台）" }
+      ]
+    },
+    "features": {
+      "form": [
+        { "file": "patterns-data-forms.md", "heading": "## 表单与录入人体工学" }
+      ],
+      "filter": [
+        { "file": "patterns-data-forms.md", "heading": "## 筛选、列表翻阅与批量操作" }
+      ],
+      "data-viz": [
+        { "file": "patterns-data-forms.md", "heading": "### 数据可视化与仪表盘" },
+        { "file": "color-systems.md", "heading": "## 数据读数与色标" }
+      ],
+      "table": [
+        { "file": "patterns-data-forms.md", "heading": "### 高密度桌面数据表格与异步刷新工艺" }
+      ],
+      "svg-micro": [
+        { "file": "patterns-data-forms.md", "heading": "### 纯内联 SVG 高频微图形精确工艺" }
+      ],
+      "state-feedback": [
+        { "file": "patterns.md", "heading": "## 状态与反馈" }
+      ],
+      "modal": [
+        { "file": "patterns.md", "heading": "## 容器与上下文" }
+      ],
+      "nav": [
+        { "file": "patterns.md", "heading": "## 信息架构与导航拓扑" }
+      ],
+      "canvas": [
+        { "file": "patterns-surfaces.md", "heading": "## 全屏沉浸与画布优先界面" }
+      ],
+      "carousel": [
+        { "file": "patterns-surfaces.md", "heading": "## 集合浏览与轮播" }
+      ],
+      "ai-canvas": [
+        { "file": "patterns-surfaces.md", "heading": "## AI 协作与生成式交互模式（按需选用）" }
+      ],
+      "motion": [
+        { "file": "motion.md", "heading": "## 从运动意图到可运行状态" }
+      ]
+    }
+  }
+}
